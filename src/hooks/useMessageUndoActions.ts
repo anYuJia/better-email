@@ -68,8 +68,16 @@ export default function useMessageUndoActions({
         }
         await invoke(IPC.SetMessageRead, { messageId: snapshot.id, isRead: snapshot.is_read });
         await invoke(IPC.SetMessageStarred, { messageId: snapshot.id, isStarred: snapshot.is_starred });
+        const currentMsg = messages.find((m) => m.id === snapshot.id);
+        const currentLabels = currentMsg ? currentMsg.labels : null;
         for (const label of labels) {
           const shouldHaveLabel = snapshot.labels.includes(label.name);
+          if (currentLabels) {
+            const currentlyHas = currentLabels.includes(label.name);
+            if (currentlyHas === shouldHaveLabel) continue;
+          } else if (!shouldHaveLabel) {
+            continue;
+          }
           await invoke(shouldHaveLabel ? 'apply_label_to_message' : 'remove_label_from_message', {
             messageId: snapshot.id,
             labelId: label.id,

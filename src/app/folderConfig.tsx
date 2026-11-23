@@ -16,7 +16,7 @@ export function folderPreferenceKey(folder: Folder): string {
 }
 
 export function isMovableMessageFolder(folder: Folder): boolean {
-  return !folder.is_virtual && folder.role !== 'snoozed';
+  return !folder.is_virtual && !['snoozed', 'drafts', 'outbox'].includes(folder.role);
 }
 
 export function movableFoldersForMessage(folders: Folder[], message?: MessageSummary | null): Folder[] {

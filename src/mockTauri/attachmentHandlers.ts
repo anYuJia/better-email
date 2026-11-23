@@ -54,7 +54,10 @@ export const handlers: Record<string, MockCommandHandler> = {
   },
   'reveal_attachment_in_finder': (args) => {
     const attachment = attachments.find((item) => item.id === args?.attachmentId);
-    return `已在 Finder 中显示：${attachment?.filename ?? 'unknown'}`;
+    const isWindows = typeof document !== 'undefined' && document.body.classList.contains('platform-windows')
+      || (typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent));
+    const targetName = isWindows ? '文件资源管理器' : 'Finder';
+    return `已在 ${targetName} 中显示：${attachment?.filename ?? 'unknown'}`;
   },
   'copy_attachment_file_to_clipboard': (args) => {
     const attachment = attachments.find((item) => item.id === args?.attachmentId);

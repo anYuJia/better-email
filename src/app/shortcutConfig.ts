@@ -18,7 +18,7 @@ export const shortcutGroups = [
       { keys: ['C'], label: '写邮件' },
       { keys: ['R'], label: '回复' },
       { keys: ['A'], label: '回复全部' },
-      { keys: ['⇧', 'R'], label: '回复全部（兼容）' },
+      { keys: ['Shift', 'R'], label: '回复全部（兼容）' },
       { keys: ['F'], label: '转发' },
       { keys: ['⌘/Ctrl', ']'], label: '增加正文缩进' },
       { keys: ['⌘/Ctrl', '['], label: '减少正文缩进' },

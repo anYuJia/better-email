@@ -202,6 +202,7 @@ export default function AppTitlebar({
   };
 
   const shortcutLabel = platform === 'macos' ? '⌘K' : platform === 'windows' ? 'Ctrl K' : '⌘/Ctrl K';
+  const sidebarShortcut = platform === 'windows' ? 'Ctrl B' : platform === 'macos' ? '⌘B' : '⌘/Ctrl B';
   const isNativeTitlebar = platform !== 'web';
 
   return (
@@ -219,7 +220,7 @@ export default function AppTitlebar({
             <button
               type="button"
               className="titlebar-sidebar-toggle"
-              title={isSidebarCollapsed ? '展开侧边栏 (⌘B)' : '折叠侧边栏 (⌘B)'}
+              title={isSidebarCollapsed ? `展开侧边栏 (${sidebarShortcut})` : `折叠侧边栏 (${sidebarShortcut})`}
               aria-label={isSidebarCollapsed ? '展开侧边栏' : '折叠侧边栏'}
               aria-pressed={isSidebarCollapsed}
               onClick={onToggleSidebarCollapse}

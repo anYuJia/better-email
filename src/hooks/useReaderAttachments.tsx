@@ -189,6 +189,8 @@ export default function useReaderAttachments({
     const downloaded = attachment.is_downloaded;
     const downloading = downloadingAttachmentIds.has(attachment.id);
     const canPreview = attachmentKind(attachment) === 'image';
+    const isWindows = typeof document !== 'undefined' && document.body.classList.contains('platform-windows')
+      || (typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent));
     return [
       ...(canPreview ? [{
         id: 'preview',
@@ -206,8 +208,10 @@ export default function useReaderAttachments({
       },
       {
         id: 'open-with',
-        label: '选择 App 打开',
-        detail: downloaded ? '在 Finder 中定位后选择应用' : '先下载并定位文件',
+        label: isWindows ? '选择应用打开' : '选择 App 打开',
+        detail: downloaded
+          ? (isWindows ? '在文件资源管理器中定位后选择应用' : '在 Finder 中定位后选择应用')
+          : '先下载并定位文件',
         icon: <FolderOpen size={14} />,
         disabled: downloading,
         onSelect: () => { revealAttachmentInFinder(attachment).catch(() => undefined); },

@@ -184,7 +184,12 @@ export const SettingsSearch = memo(function SettingsSearch({
             <X size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         ) : (
-          <kbd className="settings-search-shortcut">⌘F</kbd>
+          <kbd className="settings-search-shortcut">
+            {typeof document !== 'undefined' && document.body.classList.contains('platform-windows')
+              || (typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent))
+              ? 'Ctrl F'
+              : '⌘F'}
+          </kbd>
         )}
       </div>}
       {mobile && expanded && (

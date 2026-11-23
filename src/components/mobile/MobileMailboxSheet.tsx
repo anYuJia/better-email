@@ -163,7 +163,13 @@ export default function MobileMailboxSheet({
             <PenLine size={20} strokeWidth={1.75} aria-hidden="true" />
             写邮件
           </button>
-          <button type="button" onClick={onOpenSettings}>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenSettings();
+            }}
+          >
             <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
             设置
           </button>

@@ -249,6 +249,7 @@ export default function ComposerAdvancedTools({
       closeRef.current();
     }
     function closeOnKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();

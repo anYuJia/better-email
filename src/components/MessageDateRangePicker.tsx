@@ -100,6 +100,7 @@ function CalendarSelect({
       setOpen(false);
     };
     const closeFromEscape = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();

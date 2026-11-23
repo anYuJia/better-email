@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { VolumeX } from 'lucide-react';
+import { MessageSquare, VolumeX } from 'lucide-react';
 import type { ThreadSummary } from '../app/types';
 import { formatDate, formatListDate } from '../mailUtils';
 import { calculateVisibleRange } from './messageListLayout';
@@ -259,7 +259,15 @@ export default function ThreadListView({
           })}
         </div>
       )}
-      {threads.length === 0 && <div className="empty-state">没有会话</div>}
+      {threads.length === 0 && (
+        <div className="empty-state mailbox-empty-state">
+          <div className="empty-state-mark">
+            <MessageSquare size={22} />
+          </div>
+          <strong>没有会话</strong>
+          <span>新会话会显示在这里。</span>
+        </div>
+      )}
     </div>
   );
 }

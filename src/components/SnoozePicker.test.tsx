@@ -95,6 +95,16 @@ describe('SnoozePicker modal focus management', () => {
     }
   });
 
+  it('keeps the snooze dialog open while Escape is pressed during IME composition', async () => {
+    render(<Harness />);
+    await flushEffects();
+    const firstPreset = dialog().querySelector('button') as HTMLElement;
+    fireEvent.keyDown(firstPreset, { key: 'Escape', isComposing: true, keyCode: 229 });
+    await flushEffects();
+
+    expect(document.querySelector('.snooze-dialog')).not.toBeNull();
+  });
+
   it('keeps focus inside the dialog when Tab would leave it', async () => {
     render(<Harness />);
     await flushEffects();

@@ -128,6 +128,7 @@ function TimeSelect({ active, ariaLabel, value, options, onChange }: TimeSelectP
       setOpen(false);
     }
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key !== 'Escape') return;
       event.stopImmediatePropagation();
       event.preventDefault();
@@ -279,6 +280,7 @@ export default function ComposerSchedulePicker({
       closeWithoutCommit();
     }
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key !== 'Escape') return;
       if (event.target instanceof Node && popoverRef.current?.querySelector('.composer-schedule-time-options')?.contains(event.target)) return;
       event.preventDefault();

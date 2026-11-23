@@ -507,6 +507,7 @@ export default function ComposerWindow({
       closeSendMenu();
     }
     function closeOnEscape(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();

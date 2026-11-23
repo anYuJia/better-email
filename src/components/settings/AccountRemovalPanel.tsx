@@ -41,6 +41,7 @@ export default function AccountRemovalPanel({
     if (embedded) return undefined;
     if (!dialogOpen) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape' && !pending) {
         // document 冒泡阶段在 window 之前：stopPropagation 后 SettingsFrame 的
         // window 级 Escape 不会把整个设置页一起关闭，本嵌套对话框拥有第一个 Escape。

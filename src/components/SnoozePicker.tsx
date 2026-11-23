@@ -122,6 +122,7 @@ export default function SnoozePicker({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape' && !submitting) {
         event.preventDefault();
         event.stopPropagation();

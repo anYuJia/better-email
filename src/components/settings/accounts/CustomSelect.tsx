@@ -393,6 +393,7 @@ export function CustomSelect({
       closeMenu();
     }
     function closeOnEscape(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         // A select opened inside a portal modal owns the first Escape. Without

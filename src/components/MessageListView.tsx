@@ -1,6 +1,6 @@
 import { anchoredScrollTop } from './messageListAnchor';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import { Inbox, RefreshCw, Search } from 'lucide-react';
 import type {
   FilterMode,
   MessageSummary,
@@ -849,7 +849,7 @@ export default function MessageListView({
       {messages.length === 0 && (
         <div className="empty-state mailbox-empty-state">
           <div className="empty-state-mark">
-            <Search size={22} />
+            {query.trim() || filter !== 'all' ? <Search size={22} /> : <Inbox size={22} />}
           </div>
           <strong>
             {query.trim() || filter !== 'all' ? '未找到匹配邮件' : '暂无邮件'}
@@ -859,7 +859,7 @@ export default function MessageListView({
               ? '当前搜索范围内没有匹配邮件，可以扩大范围继续查找。'
               : query.trim() || filter !== 'all'
               ? '可以清空搜索/筛选，或切回“全部”查看当前邮箱。'
-              : '该文件夹下暂无邮件。'}
+              : '新邮件会显示在这里。'}
           </span>
           <div className="empty-state-actions">
             {query.trim() && onExpandSearch && (

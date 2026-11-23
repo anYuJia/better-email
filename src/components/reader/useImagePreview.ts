@@ -147,6 +147,7 @@ export default function useImagePreview(
     if (!imagePreview && !imageContextMenu && !attachmentContextMenu) return undefined;
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         // 预览/上下文菜单是当前的模态交互。先在捕获阶段消费 Escape，
         // 避免 Settings、ContextMenu 等窗口级监听器同时关闭底层界面。

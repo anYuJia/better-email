@@ -11,6 +11,7 @@ export default function ContactSyncLoadingDialog({ open, onDismiss }: ContactSyn
   useEffect(() => {
     if (!open || !onDismiss) return;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onDismiss();

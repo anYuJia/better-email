@@ -30,6 +30,7 @@ import ReaderLabelMenu from './reader/ReaderLabelMenu';
 import ReaderSecurityBanner from './reader/ReaderSecurityBanner';
 import ReaderToolbar from './reader/ReaderToolbar';
 import ReaderSubject from './reader/ReaderSubject';
+import ReaderAccountSource from './reader/ReaderAccountSource';
 import SenderIdentity from './reader/SenderIdentity';
 import ReaderTranslationPanel from './reader/ReaderTranslationPanel';
 import useMessageTranslation from '../hooks/useMessageTranslation';
@@ -79,6 +80,7 @@ export type ReaderPaneProps = {
   onRetryDetail?: () => void;
   attachmentsLoaded: boolean;
   accountScope: AccountScope;
+  showAccountSource?: boolean;
   folders: Folder[];
   labels: Label[];
   attachments: Attachment[];
@@ -175,6 +177,7 @@ function ReaderPane({
   attachmentsLoaded,
   readTriggerKey,
   accountScope,
+  showAccountSource = accountScope === 'all',
   folders,
   labels,
   attachments,
@@ -466,6 +469,7 @@ function ReaderPane({
               threadMessages={threadMessages}
               activeThreadSelected={activeThreadSelected}
               selectedId={selectedId}
+              showAccountSource={showAccountSource}
               folders={folders}
               labels={labels}
               onSelectMessage={onSelectMessage}
@@ -494,7 +498,10 @@ function ReaderPane({
             <SenderIdentity message={summary} onComposeNew={onComposeNew} />
             <div className="reader-actions-placeholder" aria-hidden="true" />
             <div className="reader-context-row">
-              <div className="reader-meta"><time dateTime={summary.received_at}>{formatDate(summary.received_at)}</time></div>
+              <div className="reader-meta">
+                <time dateTime={summary.received_at}>{formatDate(summary.received_at)}</time>
+                {showAccountSource && summary.account_email && <ReaderAccountSource email={summary.account_email} />}
+              </div>
             </div>
           </header>
           {detailFailed ? <EmptyMessageBody role="alert" title="无法加载这封邮件" detail="邮件仍保留在列表中，请重试。"
@@ -573,7 +580,7 @@ function ReaderPane({
             <>
               <div className="reader-meta">
                 <time dateTime={selected.received_at}>{formatDate(selected.received_at)}</time>
-                {accountScope === 'all' && <span className="reader-account-source" title={`所属账号：${selected.account_email}`}>{selected.account_email}</span>}
+                {showAccountSource && selected.account_email && <ReaderAccountSource email={selected.account_email} />}
                 {selected.snoozed_until && <span>稍后到 {formatDate(selected.snoozed_until)}</span>}
               </div>
               <ReaderLabelMenu

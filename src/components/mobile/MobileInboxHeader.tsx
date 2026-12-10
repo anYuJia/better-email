@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { filters } from '../../app/appConfig';
 import type { FilterMode, ListMode, SearchScope } from '../../app/types';
-import { searchScopeOptions } from '../../app/appConfig';
+import { describeSearchScope } from '../../app/searchScopePresentation';
 import { smtpUploadPercent } from '../../app/smtpUploadProgress';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';
 import ContextMenu, { type ContextMenuItem } from '../ContextMenu';
@@ -24,6 +24,7 @@ type MobileInboxHeaderProps = {
   query: string;
   appliedQuery?: string;
   searchScope: SearchScope;
+  searchAccountEmail?: string | null;
   mailboxPending?: boolean;
   mailboxUnavailable?: boolean;
   selectionMode?: boolean;
@@ -57,6 +58,7 @@ export default function MobileInboxHeader({
   query,
   appliedQuery = '',
   searchScope,
+  searchAccountEmail,
   mailboxPending = false,
   mailboxUnavailable = false,
   selectionMode = false,
@@ -129,8 +131,7 @@ export default function MobileInboxHeader({
   }
 
   const activeFilter = filters.find((item) => item.id === filter) ?? filters[0];
-  const activeSearchScope = searchScopeOptions.find((option) => option.id === searchScope)
-    ?? searchScopeOptions[0];
+  const activeSearchScope = describeSearchScope(searchScope, searchAccountEmail);
   const hasFilter = filter !== 'all';
   const resultSummary = mailboxUnavailable ? (mailboxPending ? '正在加载…' : '加载未完成') : visibleListSummary;
   const secondarySummary = [
@@ -229,17 +230,17 @@ export default function MobileInboxHeader({
               aria-label={`搜索范围：${activeSearchScope.label}`}
               title={`搜索范围：${activeSearchScope.label}`}
             >
-              <span>{activeSearchScope.shortLabel}</span>
+              <span className="search-scope-value">{activeSearchScope.label}</span>
               <ChevronDown size={13} aria-hidden="true" />
             </summary>
             <div data-floating-menu-panel="true" role="menu" aria-label="搜索范围">
               <span className="menu-section-title">搜索范围</span>
-              {searchScopeOptions.map((option) => (
+              {activeSearchScope.options.map((option) => (
                 <button
                   type="button"
                   role="menuitemradio"
-                  aria-checked={option.id === searchScope}
-                  className={option.id === searchScope ? 'active' : ''}
+                  aria-checked={option.id === activeSearchScope.effectiveScope}
+                  className={option.id === activeSearchScope.effectiveScope ? 'active' : ''}
                   key={option.id}
                   onClick={() => {
                     onSearchScopeChange(option.id);
@@ -283,7 +284,7 @@ export default function MobileInboxHeader({
         </button>
         <div className="mobile-inbox-title">
           <span className="mobile-inbox-title-copy">
-            <strong>{currentViewLabel}</strong>
+            <strong>{appliedQuery.trim() ? "搜索结果" : currentViewLabel}</strong>
             <small>{secondarySummary}</small>
           </span>
         </div>

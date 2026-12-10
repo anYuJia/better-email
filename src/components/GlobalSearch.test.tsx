@@ -21,6 +21,16 @@ function SearchHarness(props: Partial<GlobalSearchProps> = {}) {
 }
 
 describe('GlobalSearch keyboard and focus continuity', () => {
+  it('shows the actual named inbox or the effective all-account fallback', () => {
+    const view = render(<SearchHarness searchScope="account" searchAccountEmail="work@example.com" />);
+    expect(screen.getByLabelText('搜索范围：work@example.com').textContent).toContain('work@example.com');
+    view.rerender(<SearchHarness searchScope="account" searchAccountEmail={null} />);
+    const scope = screen.getByLabelText('搜索范围：全部已同步邮箱');
+    fireEvent.click(scope);
+    expect(screen.getByRole('menuitemradio', { name: '全部账号' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByRole('menuitemradio', { name: '当前账号' })).toBeNull();
+  });
+
   it('does not replace the typed search when the pointer rests over a suggestion', () => {
     const applyShortcut = vi.fn();
     render(<SearchHarness onApplySearchShortcut={applyShortcut} />);

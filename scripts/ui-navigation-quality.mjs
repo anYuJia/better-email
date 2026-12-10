@@ -189,6 +189,195 @@ export async function runNavigationQuality(cdp, api) {
     })()`, `Compact selection stays aligned at ${width}x${height}, ${theme}, ${scale * 100}%`);
     await captureScreenshot(cdp, `selection-${width}-${height}-${theme}-${scale * 100}`);
   }
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    const mobile = width <= 720;
+    await setUiViewport(cdp, width, height);
+    await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+    await waitForExpression(cdp, "document.querySelector('.message-card-main')");
+    await evalInPage(cdp, `(async () => {
+      const state = await import('/src/mockTauri/state.ts');
+      const sample = state.messages[0];
+      for (const [i, account] of state.mockAccounts.slice(0, 2).entries()) {
+        const inbox = state.folders.find(folder => folder.account_id === account.id && folder.role === 'inbox');
+        state.messages.unshift({ ...sample, id: 99101 + i, account_id: account.id, account_email: account.email,
+          folder_id: inbox.id, subject: 'ScopeFixture ' + (i === 1 ? 'foreign' : 'current'), received_at: '2030-02-01T00:00:00Z' });
+      }
+    })()`);
+    if (mobile) {
+      await evalInPage(cdp, "document.querySelector('[aria-label=\"打开邮箱导航\"]').click()");
+      await waitForExpression(cdp, "document.querySelector('.mobile-mailbox-section button .mobile-mailbox-avatar')");
+      await evalInPage(cdp, "document.querySelector('.mobile-mailbox-section button .mobile-mailbox-avatar').closest('button').click()");
+      await waitForExpression(cdp, "!document.querySelector('.mobile-mailbox-sheet')");
+      await evalInPage(cdp, "document.querySelector('.mobile-inbox-actions [aria-label=\"搜索邮件\"]').click()");
+    } else {
+      await evalInPage(cdp, "document.querySelector('.sidebar .account-switcher-trigger').click()");
+      await waitForExpression(cdp, "document.querySelector('[data-context-item=\"account-scope-1\"]')");
+      await evalInPage(cdp, "document.querySelector('[data-context-item=\"account-scope-1\"]').click()");
+      await waitForExpression(cdp, "document.querySelector('.sidebar .account-switcher[data-account-scope=\"1\"]')");
+    }
+    const searchForm = mobile ? '.mobile-search-form' : '.global-search-box';
+    await waitForExpression(cdp, `document.querySelector('${searchForm} .search-scope-menu summary')`);
+    await evalInPage(cdp, `document.querySelector('${searchForm} .search-scope-menu summary').click()`);
+    await waitForExpression(cdp, `document.querySelector('${searchForm} .search-scope-menu[open] [role="menuitemradio"]')`);
+    await evalInPage(cdp, `[...document.querySelectorAll('${searchForm} .search-scope-menu [role="menuitemradio"]')].find(item => item.textContent.trim().startsWith('全部账号')).click()`);
+    await evalInPage(cdp, `(() => {
+      const input = document.querySelector('${searchForm} input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'ScopeFixture foreign');
+      input.dispatchEvent(new Event('input', { bubbles:true }));
+    })()`);
+    await evalInPage(cdp, `document.querySelector('${searchForm} input').form.requestSubmit()`);
+    await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"99102\"]') && document.querySelectorAll('.message-card').length === 1");
+    await assert(`(() => {
+      const row = document.querySelector('.message-card[data-message-id="99102"]');
+      return row.querySelector('.message-account-source')?.title.includes('design@better-email.local')
+        && row.querySelector('.message-card-main').getAttribute('aria-label').includes('来源邮箱：design@better-email.local');
+    })()`, `One cross-account search result keeps its mailbox visible and announced at ${width}px`);
+    if (mobile) {
+      await evalInPage(cdp, "document.querySelector('.mobile-inbox-header [aria-label=\"关闭搜索\"]').click()");
+      await waitForExpression(cdp, "document.querySelector('.mobile-inbox-title-copy small')?.textContent.startsWith('全部已同步邮箱') && document.querySelector('.message-card[data-message-id=\"99102\"]')");
+    }
+    await captureScreenshot(cdp, `cross-account-search-${width}`);
+    await evalInPage(cdp, "document.querySelector('.message-card[data-message-id=\"99102\"] .message-card-main').click()");
+    await waitForExpression(cdp, "document.querySelector('.reader h1')?.textContent.includes('ScopeFixture foreign')");
+    await assert("document.querySelector('.reader-account-source')?.textContent === 'design@better-email.local'", `The reader identifies the other account at ${width}px`);
+    if (!mobile) {
+      await evalInPage(cdp, `(() => {
+        const input = document.querySelector('.global-search-box input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'ScopeFixture');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`);
+      await evalInPage(cdp, "document.querySelector('.global-search-box input').form.requestSubmit()");
+      await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"99101\"]')");
+      await evalInPage(cdp, "document.querySelector('.list-control-tabs > button:last-of-type').click()");
+      await waitForExpression(cdp, "document.querySelector('.thread-card .thread-subject')?.textContent.includes('ScopeFixture')");
+      await evalInPage(cdp, "document.querySelector('.thread-card').click()");
+      await waitForExpression(cdp, "document.querySelector('.thread-stack .thread-message')");
+      await assert(`(() => {
+        const rows = [...document.querySelectorAll('.thread-message')];
+        return rows.some(row => row.getAttribute('aria-label')?.includes('ScopeFixture current')
+            && row.querySelector('.reader-account-source')?.textContent === 'demo@better-email.local')
+          && rows.some(row => row.getAttribute('aria-label')?.includes('ScopeFixture foreign')
+            && row.querySelector('.reader-account-source')?.textContent === 'design@better-email.local');
+      })()`, 'A cross-account conversation loads and identifies its messages from both accounts');
+      await captureScreenshot(cdp, 'cross-account-thread-1440');
+      await evalInPage(cdp, "document.querySelector('.global-search-box .search-scope-menu summary').click()");
+      await waitForExpression(cdp, "document.querySelector('.global-search-box .search-scope-menu[open] [role=menuitemradio]')");
+      await evalInPage(cdp, "[...document.querySelectorAll('.global-search-box .search-scope-menu [role=menuitemradio]')].find(item => item.textContent.trim().startsWith('当前账号')).click()");
+      await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"99101\"]') && !document.querySelector('.message-card[data-message-id=\"99102\"]') && !document.querySelector('.mailbox-list-content[hidden]')");
+      await evalInPage(cdp, "document.querySelector('.list-control-tabs > button:last-of-type').click()");
+      await waitForExpression(cdp, "document.querySelector('.thread-card .thread-subject')?.textContent === 'ScopeFixture current' && !document.querySelector('.thread-stack')");
+      await evalInPage(cdp, "document.querySelector('.thread-card').click()");
+      await waitForExpression(cdp, "document.querySelector('.thread-stack .thread-message')");
+      await assert(`(() => {
+        const rows = [...document.querySelectorAll('.thread-message')];
+        return rows.some(row => row.getAttribute('aria-label')?.includes('ScopeFixture current'))
+          && rows.every(row => !row.getAttribute('aria-label')?.includes('ScopeFixture foreign'));
+      })()`, 'Changing the search back to the current account narrows conversation membership');
+    }
+  }
+  await setUiViewport(cdp, 1440, 900);
+  await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+  await waitForExpression(cdp, "document.querySelectorAll('.message-card-main').length > 2");
+  await evalInPage(cdp, `(() => {
+    const [first, next] = document.querySelectorAll('.message-card');
+    window.__keyboardArchive = [first.dataset.messageId, next.dataset.messageId];
+    first.querySelector('.message-card-main').focus();
+  })()`);
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'F10', code: 'F10', windowsVirtualKeyCode: 121, modifiers: 8 });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'F10', code: 'F10', windowsVirtualKeyCode: 121, modifiers: 8 });
+  await waitForExpression(cdp, "document.querySelector('.context-menu [data-context-item=archive]')");
+  for (let step = 0; step < 20; step += 1) {
+    if (await evalInPage(cdp, "document.activeElement?.matches('.context-menu [data-context-item=archive]')")) break;
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 });
+  }
+  if (!await evalInPage(cdp, "document.activeElement?.matches('.context-menu [data-context-item=archive]')")) {
+    throw new Error('Keyboard navigation did not focus the Archive command');
+  }
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r',
+  });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await waitForExpression(cdp, "![...document.querySelectorAll('.message-card')].some(row => row.dataset.messageId === window.__keyboardArchive[0])");
+  await assert("document.activeElement?.closest('.message-card')?.dataset.messageId === window.__keyboardArchive[1]", 'Desktop keyboard archive hands focus to the next message');
+  await captureScreenshot(cdp, 'desktop-keyboard-archive');
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await setUiViewport(cdp, width, height);
+    await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+    await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"2\"] .message-select input')");
+    await evalInPage(cdp, `(() => {
+      window.__betterEmailMockCommandOverride = (command, args) => {
+        if (command === 'move_message_to_role' && args?.messageId === 2 && args.role === 'archive') {
+          throw new Error('第二封邮件同步失败');
+        }
+        return null;
+      };
+      for (const id of [1, 2]) document.querySelector('.message-card[data-message-id="' + id + '"] .message-select input').click();
+    })()`);
+    await waitForExpression(cdp, "document.querySelector('.bulk-toolbar [aria-label=\"对选中的邮件执行：归档\"]')");
+    if (width > 720) {
+      await evalInPage(cdp, `(() => {
+        const row = document.querySelector('.message-card:not(.is-selected)');
+        window.__beforeSingleMenu = document.querySelector('.reader h1')?.textContent;
+        row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 440, clientY: 330 }));
+      })()`);
+      await waitForExpression(cdp, "document.querySelector('.context-menu [data-context-item=archive]')");
+      await assert(`document.querySelectorAll('.message-card.is-selected').length === 2
+        && document.querySelector('.reader h1')?.textContent === window.__beforeSingleMenu`, 'Context click on another message preserves both selection and reader');
+      await evalInPage(cdp, "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true }))");
+      await waitForExpression(cdp, "!document.querySelector('.context-menu:not([aria-hidden=true])')");
+    }
+    await evalInPage(cdp, `(() => {
+      const failSecond = window.__betterEmailMockCommandOverride;
+      window.__betterEmailMockCommandOverride = async (command, args) => {
+        if (command === 'move_message_to_role' && args?.messageId === 1 && args.role === 'archive') {
+          await new Promise(resolve => { window.__releaseArchive = resolve; });
+        }
+        return failSecond(command, args);
+      };
+    })()`);
+
+    await evalInPage(cdp, "document.querySelector('.bulk-toolbar [aria-label=\"对选中的邮件执行：归档\"]').click()");
+    await waitForExpression(cdp, "window.__releaseArchive && document.querySelector('.bulk-action-progress')?.textContent.includes('正在归档 2 封')");
+    await assert("document.querySelector('.bulk-primary-action')?.disabled && document.querySelector('.bulk-more-menu > summary')?.getAttribute('aria-disabled') === 'true'", `Batch controls indicate pending work at ${width}px`);
+    await evalInPage(cdp, "window.__releaseArchive()");
+
+    await waitForExpression(cdp, `(() => {
+      const selected = [...document.querySelectorAll('.message-card.is-selected')];
+      return document.querySelector('.status-line')?.textContent.includes('已完成 1 封，1 封失败')
+        && !document.querySelector('.message-card[data-message-id="1"]')
+        && selected.length === 1 && selected[0].dataset.messageId === '2'
+        && document.querySelector('.undo-snackbar')?.textContent.includes('1 封邮件');
+    })()`);
+    checks.push(`Partial archive reports its outcome, refreshes the inbox and retains failed selection at ${width}px`);
+    if (width <= 720) {
+      await assert(`(() => {
+        const issue = document.querySelector('.bulk-action-issue');
+        const buttons = [...document.querySelectorAll('.mobile-selection-toolbar :is(.bulk-primary-action, .bulk-more-menu > summary)')];
+        return issue?.textContent.includes('已完成 1 封，1 封失败')
+          && !document.querySelector('.message-toast.toast-error')
+          && buttons.length > 0 && buttons.every(button => {
+            const box = button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+          });
+      })()`, 'Mobile bulk feedback leaves the retry controls reachable');
+    }
+    await captureScreenshot(cdp, `partial-bulk-archive-${width}`);
+    await evalInPage(cdp, "document.querySelector('.undo-snackbar-action').click()");
+    await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"1\"]') && document.querySelector('.message-card[data-message-id=\"2\"]') && document.querySelector('.status-line')?.textContent.includes('已撤销：批量归档')");
+    checks.push(`Undo after a partial archive restores the successful message at ${width}px`);
+    await evalInPage(cdp, `(() => {
+      window.__retryArchiveIds = [];
+      window.__betterEmailMockCommandOverride = (command, args) => {
+        if (command === 'move_message_to_role' && args?.role === 'archive') window.__retryArchiveIds.push(args.messageId);
+        return null;
+      };
+      [...document.querySelectorAll('.bulk-action-issue button')].find(button => button.textContent === '只重试失败项').click();
+    })()`);
+    await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"1\"]') && !document.querySelector('.message-card[data-message-id=\"2\"]') && !document.querySelector('.bulk-action-issue')");
+    await assert("JSON.stringify(window.__retryArchiveIds) === '[2]'", `Only the failed message is retried at ${width}px`);
+
+  }
   if (captureDir) {
     mkdirSync(captureDir, { recursive: true });
     writeFileSync(join(captureDir, 'navigation-quality.json'), JSON.stringify({ checks }, null, 2));

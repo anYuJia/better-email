@@ -324,6 +324,14 @@
   background: var(--quiet-row-hover);
 }
 
+.search-scope-menu > summary > .search-scope-value {
+  display: block;
+  max-inline-size: min(14ch, 22vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .search-scope-menu > summary svg {
   color: var(--ui-text-tertiary);
 }
@@ -3138,6 +3146,19 @@
   overflow-wrap: anywhere;
 }
 .message-list-refresh-error button { min-height: var(--ui-control-height-touch); }
+
+.bulk-action-progress {
+  flex: 0 0 auto;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  color: var(--ui-text-secondary);
+  border-bottom: 1px solid var(--ui-border);
+  font-size: var(--ui-font-size-meta);
+}
+
+.bulk-toolbar summary[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: wait;
+}
 
 .message-list { overflow-anchor: none; }
 

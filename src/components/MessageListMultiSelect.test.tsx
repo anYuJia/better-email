@@ -56,6 +56,20 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
     }
   }
 
+  it.each([false, true])('opens a menu without selecting the row (already checked: %s)', (isSelected) => {
+    const message = createSampleMessage();
+    const onSelectMessage = vi.fn(), onToggleMessageSelection = vi.fn(), onOpenMessageMenu = vi.fn();
+    const { container } = render(<MessageListCard message={message}
+      isCurrentMessage={false} isSelected={isSelected} isDragging={false} isNew={false} isSelectionMode
+      hasBulkSelection selectedMessageIdsRef={{ current: isSelected ? [101, 102] : [102, 103] }}
+      onSelectMessage={onSelectMessage} onToggleMessageSelection={onToggleMessageSelection}
+      onOpenMessageMenu={onOpenMessageMenu} onCloseMessageMenu={vi.fn()} onSetDraggingMessageIds={vi.fn()} />);
+    fireEvent.contextMenu(container.querySelector('.message-card')!, { clientX: 30, clientY: 40 });
+    expect(onOpenMessageMenu).toHaveBeenCalledWith(message, 30, 40, isSelected);
+    expect(onSelectMessage).not.toHaveBeenCalled();
+    expect(onToggleMessageSelection).not.toHaveBeenCalled();
+  });
+
   describe('Desktop behavior (Avatar / Checkbox Swap)', () => {
     it('shows avatar and hides checkbox by default when unselected', () => {
       injectStyles();
@@ -74,7 +88,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
             selectedMessageIdsRef={{ current: [] }}
             onSelectMessage={() => undefined}
             onToggleMessageSelection={() => undefined}
-            onToggleAllVisible={() => undefined}
             onOpenMessageMenu={() => undefined}
             onCloseMessageMenu={() => undefined}
             onSetDraggingMessageIds={() => undefined}
@@ -105,7 +118,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
             selectedMessageIdsRef={{ current: [101] }}
             onSelectMessage={() => undefined}
             onToggleMessageSelection={() => undefined}
-            onToggleAllVisible={() => undefined}
             onOpenMessageMenu={() => undefined}
             onCloseMessageMenu={() => undefined}
             onSetDraggingMessageIds={() => undefined}
@@ -138,7 +150,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
             selectedMessageIdsRef={{ current: [999] }}
             onSelectMessage={() => undefined}
             onToggleMessageSelection={() => undefined}
-            onToggleAllVisible={() => undefined}
             onOpenMessageMenu={() => undefined}
             onCloseMessageMenu={() => undefined}
             onSetDraggingMessageIds={() => undefined}
@@ -176,7 +187,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
               selectedMessageIdsRef={{ current: [] }}
               onSelectMessage={onSelectMessage}
               onToggleMessageSelection={onToggleMessageSelection}
-              onToggleAllVisible={() => undefined}
               onOpenMessageMenu={() => undefined}
               onCloseMessageMenu={() => undefined}
               onSetDraggingMessageIds={() => undefined}
@@ -220,7 +230,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
               selectedMessageIdsRef={{ current: [101] }}
               onSelectMessage={onSelectMessage}
               onToggleMessageSelection={onToggleMessageSelection}
-              onToggleAllVisible={() => undefined}
               onOpenMessageMenu={() => undefined}
               onCloseMessageMenu={() => undefined}
               onSetDraggingMessageIds={() => undefined}
@@ -238,7 +247,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
               selectedMessageIdsRef={{ current: [101] }}
               onSelectMessage={onSelectMessage}
               onToggleMessageSelection={onToggleMessageSelection}
-              onToggleAllVisible={() => undefined}
               onOpenMessageMenu={() => undefined}
               onCloseMessageMenu={() => undefined}
               onSetDraggingMessageIds={() => undefined}
@@ -293,7 +301,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
               selectedMessageIdsRef={{ current: [101] }}
               onSelectMessage={onSelectMessage}
               onToggleMessageSelection={onToggleMessageSelection}
-              onToggleAllVisible={() => undefined}
               onOpenMessageMenu={() => undefined}
               onCloseMessageMenu={() => undefined}
               onSetDraggingMessageIds={() => undefined}
@@ -330,7 +337,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
               selectedMessageIdsRef={{ current: [101] }}
               onSelectMessage={onSelectMessage}
               onToggleMessageSelection={onToggleMessageSelection}
-              onToggleAllVisible={() => undefined}
               onOpenMessageMenu={() => undefined}
               onCloseMessageMenu={() => undefined}
               onSetDraggingMessageIds={() => undefined}
@@ -367,7 +373,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
               selectedMessageIdsRef={{ current: [101] }}
               onSelectMessage={onSelectMessage}
               onToggleMessageSelection={onToggleMessageSelection}
-              onToggleAllVisible={() => undefined}
               onOpenMessageMenu={() => undefined}
               onCloseMessageMenu={() => undefined}
               onSetDraggingMessageIds={() => undefined}
@@ -395,7 +400,6 @@ describe('MessageListCard desktop vs mobile multi-select behavior', () => {
               selectedMessageIdsRef={{ current: [] }}
               onSelectMessage={onSelectMessage}
               onToggleMessageSelection={onToggleMessageSelection}
-              onToggleAllVisible={() => undefined}
               onOpenMessageMenu={() => undefined}
               onCloseMessageMenu={() => undefined}
               onSetDraggingMessageIds={() => undefined}

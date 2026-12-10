@@ -18,6 +18,8 @@ type MessageListToolbarProps = {
   listMode: ListMode;
   listSort: ListSort;
   currentViewLabel: string;
+  searchResultScope?: string;
+  bulkActionBusy?: boolean;
   visibleListSummary: string;
   messageListSummary: string;
   onShowMessages: () => void;
@@ -51,6 +53,8 @@ function MessageListToolbar({
   listMode,
   listSort,
   currentViewLabel,
+  searchResultScope,
+  bulkActionBusy,
   visibleListSummary,
   messageListSummary,
   onShowMessages,
@@ -110,7 +114,9 @@ function MessageListToolbar({
           </button>
         )}
         <div className="list-summary">
-          <h2 className="list-folder-title" title={currentViewLabel}>{currentViewLabel}</h2>
+          <h2 className="list-folder-title" title={searchResultScope ? `搜索结果 · ${searchResultScope}` : currentViewLabel}>
+            {searchResultScope ? `搜索结果 · ${searchResultScope}` : currentViewLabel}
+          </h2>
           {filter !== 'all' && (isSelectionMode
             ? <span className="list-active-filter">{activeFilterLabel}</span>
             : <button
@@ -134,6 +140,7 @@ function MessageListToolbar({
         {isSelectionMode ? (
           <MessageBulkToolbar
             inline
+            busy={bulkActionBusy}
             selectedMessageIds={selectedMessageIds}
             selectedMessages={selectedMessages}
             folders={folders}

@@ -8,12 +8,13 @@ export default function useStatusFeedback(
   status: string,
   showToast: (message: string, tone: 'error') => void,
   composer: { visible: boolean; sendIssue: ComposerSendIssue | null; imports: AttachmentImportItem[] },
+  inlineStatus?: string | null,
 ) {
   const previous = useRef(status);
   const sendError = composer.sendIssue?.message === status;
-  const inline = composer.visible && (sendError
+  const inline = inlineStatus === status || (composer.visible && (sendError
     || status.startsWith('保存失败，邮件内容已保留：')
-    || (status.startsWith('附件准备失败：') && composer.imports.some(item => item.status === 'failed')));
+    || (status.startsWith('附件准备失败：') && composer.imports.some(item => item.status === 'failed'))));
   useEffect(() => {
     if (previous.current === status) return;
     previous.current = status;

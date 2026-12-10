@@ -33,6 +33,18 @@ export function mailboxFlowWarn(event: string, details: Record<string, unknown> 
   flowWarn('mailbox-flow', event, details);
 }
 
+export function accountScopeForMailboxSearch(
+  scope: AccountScope,
+  currentAccountId: number | null,
+  searchScope: SearchScope,
+  query: string,
+): AccountScope {
+  if (!query.trim()) return scope;
+  if (searchScope === 'all') return 'all';
+  if (searchScope === 'account') return currentAccountId ?? 'all';
+  return scope;
+}
+
 export function buildMailboxRequests(
   scope: AccountScope,
   currentAccountId: number | null,
@@ -46,13 +58,8 @@ export function buildMailboxRequests(
 ): MailboxRequests {
   const trimmedQuery = query.trim();
   const effectiveSearchScope = trimmedQuery ? searchScope : 'folder';
-  const accountId = effectiveSearchScope === 'all'
-    ? null
-    : effectiveSearchScope === 'account'
-      ? currentAccountId
-      : scope === 'all'
-        ? null
-        : scope;
+  const scopedAccount = accountScopeForMailboxSearch(scope, currentAccountId, effectiveSearchScope, trimmedQuery);
+  const accountId = scopedAccount === 'all' ? null : scopedAccount;
   const scopedFolderId = effectiveSearchScope === 'folder' ? folderId : null;
   const common = {
     accountId,

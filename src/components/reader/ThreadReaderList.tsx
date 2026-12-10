@@ -22,6 +22,7 @@ import {
 } from '../messageContextMenu';
 import { ContextMenuContent, type ContextMenuItem } from '../ContextMenu';
 import SenderIdentity from './SenderIdentity';
+import ReaderAccountSource from './ReaderAccountSource';
 import ReaderSubject from './ReaderSubject';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';
 import { memo, useMemo, useRef } from 'react';
@@ -33,6 +34,7 @@ type ThreadReaderListProps = {
   threadMessages: MessageSummary[];
   activeThreadSelected: Message | null;
   selectedId: number | null;
+  showAccountSource?: boolean;
   folders: Folder[];
   labels: Label[];
   onSelectMessage: (messageId: number) => void;
@@ -49,6 +51,7 @@ function ThreadReaderList({
   threadMessages,
   activeThreadSelected,
   selectedId,
+  showAccountSource = false,
   folders,
   labels,
   onSelectMessage,
@@ -184,7 +187,7 @@ function ThreadReaderList({
             role="button"
             tabIndex={0}
             aria-current={message.id === selectedId ? 'true' : undefined}
-            aria-label={`查看会话中的邮件：${message.sender_name || message.sender_email}，${message.subject || '无主题'}，${formatDate(message.received_at)}`}
+            aria-label={`查看会话中的邮件：${message.sender_name || message.sender_email}，${message.subject || '无主题'}，${formatDate(message.received_at)}${showAccountSource && message.account_email ? `，所属账号：${message.account_email}` : ''}`}
             onClick={() => onSelectMessage(message.id)}
             onKeyDown={(event) => {
               if (event.target !== event.currentTarget) return;
@@ -197,6 +200,7 @@ function ThreadReaderList({
               <SenderIdentity message={message} />
               <time>{formatDate(message.received_at)}</time>
             </header>
+            {showAccountSource && message.account_email && <ReaderAccountSource email={message.account_email} />}
             <p>{message.snippet}</p>
             <div className="message-chips">
               <span>{message.folder_role}</span>

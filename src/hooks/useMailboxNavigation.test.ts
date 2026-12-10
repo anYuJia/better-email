@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useMailboxNavigation from './useMailboxNavigation';
-import type { MessageSummary, ThreadSummary } from '../app/types';
+import type { AccountScope, MessageSummary, ThreadSummary } from '../app/types';
+import { IPC } from '../ipc/commands';
 import { invoke } from '../tauriBridge';
 
 vi.mock('../tauriBridge', () => ({ invoke: vi.fn() }));
@@ -14,24 +15,49 @@ function deferred<T>() {
   const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
   return { promise, resolve, reject };
 }
-function navigation() {
+function navigation(threadAccountScope: AccountScope = 1) {
   const setters = {
     setActiveSettingsSection: vi.fn(), setActiveThread: vi.fn(), setAccountScope: vi.fn(),
     setAttachments: vi.fn(), setFolderId: vi.fn(), setMessages: vi.fn(), setSelectedId: vi.fn(),
     setSelectedMessageIds: vi.fn(), setSettingsOpen: vi.fn(), setStatus: vi.fn(), setThreadMessages: vi.fn(),
   };
   const mailboxRefreshRef = { current: 0 };
-  const hook = renderHook(() => useMailboxNavigation({
-    account: null, accounts: [], accountScope: 1, folderId: 101, folders: [],
+  const hook = renderHook((scope: AccountScope) => useMailboxNavigation({
+    account: null, accounts: [], accountScope: 1, threadAccountScope: scope, folderId: 101, folders: [],
     mailboxRefreshRef, skipNextFolderEffectLoadRef: { current: false },
     navigationScopeClaimRef: { current: null }, resetSearch: vi.fn(),
     loadMeta: vi.fn(), loadMessagesWithVisibleFallback: vi.fn(), ...setters,
-  }));
+  }), { initialProps: threadAccountScope });
   return { ...hook, setters, mailboxRefreshRef };
 }
 
 describe('thread navigation request ownership', () => {
   beforeEach(() => { mockInvoke.mockReset(); });
+  it('uses the search account scope for conversation details and menu membership', async () => {
+    const { result, rerender, setters } = navigation('all');
+    const pending = deferred<MessageSummary[]>();
+    mockInvoke.mockReturnValueOnce(pending.promise).mockResolvedValue(messages(2));
+    let request!: Promise<MessageSummary[]>;
+    act(() => { request = result.current.openThread(thread('reader')); });
+    expect(mockInvoke).toHaveBeenLastCalledWith(IPC.ListThreadMessages, {
+      accountId: null, threadKey: 'reader', limit: 80,
+    });
+    await result.current.loadThreadMessages(thread('menu'));
+    expect(mockInvoke).toHaveBeenLastCalledWith(IPC.ListThreadMessages, {
+      accountId: null, threadKey: 'menu', limit: 80,
+    });
+
+    act(() => rerender(1));
+    setters.setThreadMessages.mockClear();
+    await act(async () => { pending.resolve(messages(9)); expect(await request).toEqual([]); });
+    expect(setters.setThreadMessages).not.toHaveBeenCalled();
+    await act(async () => { await result.current.openThread(thread('reader')); });
+    expect(mockInvoke).toHaveBeenLastCalledWith(IPC.ListThreadMessages, {
+      accountId: 1, threadKey: 'reader', limit: 80,
+    });
+    expect(setters.setThreadMessages).toHaveBeenLastCalledWith(messages(2));
+  });
+
   it('selects a requested conversation and removes the previous messages before its read resolves', async () => {
     const pending = deferred<MessageSummary[]>();
     mockInvoke.mockReturnValue(pending.promise);

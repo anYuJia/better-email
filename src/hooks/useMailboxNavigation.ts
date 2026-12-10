@@ -17,12 +17,13 @@ import type { MailboxDataController } from './useMailboxData';
 import { IPC } from '../ipc/commands';
 
 export type ThreadLoadState = { threadKey: string; status: 'loading' | 'error' } | null;
-type ThreadIntent = { thread: ThreadSummary; scope: AccountScope; generation: number; ready: boolean };
+type ThreadIntent = { thread: ThreadSummary; scopeKey: string; generation: number; ready: boolean };
 
 type UseMailboxNavigationOptions = {
   account: Account | null;
   accounts: Account[];
   accountScope: AccountScope;
+  threadAccountScope?: AccountScope;
   folderId: number | null;
   folders: Folder[];
   mailboxRefreshRef: MutableRefObject<number>;
@@ -64,6 +65,7 @@ export default function useMailboxNavigation({
   account,
   accounts,
   accountScope,
+  threadAccountScope = accountScope,
   folderId,
   folders,
   mailboxRefreshRef,
@@ -89,8 +91,9 @@ export default function useMailboxNavigation({
   const threadRequestRef = useRef(0);
   const threadIntentRef = useRef<ThreadIntent | null>(null);
   const [threadLoadState, setThreadLoadState] = useState<ThreadLoadState>(null);
-  const activeScopeRef = useRef(accountScope);
-  activeScopeRef.current = accountScope;
+  const threadScopeKey = `${accountScope}:${threadAccountScope}`;
+  const activeThreadScopeKeyRef = useRef(threadScopeKey);
+  activeThreadScopeKeyRef.current = threadScopeKey;
   const invalidateThreadRequest = useCallback(() => {
     threadRequestRef.current += 1;
     threadIntentRef.current = null;
@@ -99,11 +102,11 @@ export default function useMailboxNavigation({
   const mailboxGeneration = mailboxRefreshRef.current;
   useEffect(() => {
     const intent = threadIntentRef.current;
-    if (!intent || (intent.scope === accountScope && intent.generation === mailboxGeneration)) return;
+    if (!intent || (intent.scopeKey === threadScopeKey && intent.generation === mailboxGeneration)) return;
     invalidateThreadRequest();
     setActiveThread(null);
     setThreadMessages([]);
-  }, [accountScope, mailboxGeneration, invalidateThreadRequest, setActiveThread, setThreadMessages]);
+  }, [threadScopeKey, mailboxGeneration, invalidateThreadRequest, setActiveThread, setThreadMessages]);
   useEffect(() => () => { threadRequestRef.current += 1; }, []);
   const accountIdForScope = useCallback((scope: AccountScope): number | null => {
     return scope === 'all' ? null : scope;
@@ -231,8 +234,8 @@ export default function useMailboxNavigation({
   // Context menus only read membership; they must not select a thread or own
   // the reader's request generation.
   const loadThreadMessages = useCallback((thread: ThreadSummary) => invoke<MessageSummary[]>(IPC.ListThreadMessages, {
-    accountId: accountIdForScope(accountScope), threadKey: thread.thread_key, limit: 80,
-  }), [accountScope, accountIdForScope]);
+    accountId: accountIdForScope(threadAccountScope), threadKey: thread.thread_key, limit: 80,
+  }), [threadAccountScope, accountIdForScope]);
 
   const openThread = useCallback(async (thread: ThreadSummary, announce = true) => {
     const previousIntent = threadIntentRef.current;
@@ -241,12 +244,12 @@ export default function useMailboxNavigation({
     // only an already loaded current thread, never navigate back or interrupt
     // its visible initial request.
     if (!announce && (!previousIntent?.ready || previousIntent.thread.thread_key !== thread.thread_key
-      || previousIntent.scope !== accountScope || previousIntent.generation !== refreshId)) return [];
+      || previousIntent.scopeKey !== threadScopeKey || previousIntent.generation !== refreshId)) return [];
     const requestId = ++threadRequestRef.current;
     const isCurrent = () => requestId === threadRequestRef.current
-      && refreshId === mailboxRefreshRef.current && accountScope === activeScopeRef.current;
+      && refreshId === mailboxRefreshRef.current && threadScopeKey === activeThreadScopeKeyRef.current;
     if (announce) {
-      threadIntentRef.current = { thread, scope: accountScope, generation: refreshId, ready: false };
+      threadIntentRef.current = { thread, scopeKey: threadScopeKey, generation: refreshId, ready: false };
       setActiveThread(thread);
       setThreadMessages([]);
       setSelectedId(null);
@@ -265,7 +268,7 @@ export default function useMailboxNavigation({
       throw error;
     }
     if (!isCurrent()) return [];
-    threadIntentRef.current = { thread, scope: accountScope, generation: refreshId, ready: true };
+    threadIntentRef.current = { thread, scopeKey: threadScopeKey, generation: refreshId, ready: true };
     setThreadLoadState(null);
     setThreadMessages(nextMessages);
     if (announce) setSelectedId(nextMessages[nextMessages.length - 1]?.id ?? null);
@@ -275,14 +278,14 @@ export default function useMailboxNavigation({
       setStatus(nextMessages.length ? `已打开会话：${thread.subject} · ${nextMessages.length} 封` : '此会话暂无可显示的邮件');
     }
     return nextMessages;
-  }, [accountScope, loadThreadMessages, mailboxRefreshRef, setActiveThread, setSelectedId, setSelectedMessageIds, setStatus, setThreadMessages]);
+  }, [threadScopeKey, loadThreadMessages, mailboxRefreshRef, setActiveThread, setSelectedId, setSelectedMessageIds, setStatus, setThreadMessages]);
 
   const retryThread = useCallback(() => {
     const intent = threadIntentRef.current;
-    if (intent && intent.scope === accountScope && intent.generation === mailboxRefreshRef.current) {
+    if (intent && intent.scopeKey === threadScopeKey && intent.generation === mailboxRefreshRef.current) {
       void openThread(intent.thread);
     }
-  }, [accountScope, mailboxRefreshRef, openThread]);
+  }, [threadScopeKey, mailboxRefreshRef, openThread]);
 
   const changeAccountScope = useCallback((value: string) => {
     mailboxRefreshRef.current += 1;

@@ -23,7 +23,6 @@ type MessageListCardProps = {
   selectedMessageIdsRef: React.MutableRefObject<number[]>;
   onSelectMessage: (messageId: number) => void;
   onToggleMessageSelection: (messageId: number, checked: boolean) => void;
-  onToggleAllVisible: (checked: boolean) => void;
   onOpenMessageMenu: (message: MessageSummary, x: number, y: number, bulk: boolean) => void;
   onCloseMessageMenu: () => void;
   onSetDraggingMessageIds: (messageIds: number[]) => void;
@@ -46,7 +45,6 @@ export default React.memo(function MessageListCard({
   selectedMessageIdsRef,
   onSelectMessage,
   onToggleMessageSelection,
-  onToggleAllVisible,
   onOpenMessageMenu,
   onCloseMessageMenu,
   onSetDraggingMessageIds,
@@ -88,16 +86,8 @@ export default React.memo(function MessageListCard({
   }
 
   function openMessageMenuAt(x: number, y: number) {
-    const selectedMessageIds = selectedMessageIdsRef.current;
-    const useBulkContext = isSelected && hasBulkSelection;
-    if (!useBulkContext && selectedMessageIds.length > 0 && !isSelected) {
-      onToggleAllVisible(false);
-    }
-    // On mobile the row action menu is an in-place action surface. Selecting
-    // the row here would immediately push the reader screen and unmount the
-    // menu before the user can choose archive, snooze, move, or delete.
-    if (!mobile) onSelectMessage(message.id);
-    onOpenMessageMenu(message, x, y, useBulkContext);
+    // Opening a menu is not a selection or reading action.
+    onOpenMessageMenu(message, x, y, isSelected && hasBulkSelection);
   }
 
   // J/K and Arrow navigation update the current message outside this row.

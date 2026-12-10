@@ -1940,6 +1940,13 @@
   white-space: nowrap;
 }
 
+.thread-message > .reader-account-source {
+  display: block;
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-meta);
+  overflow-wrap: anywhere;
+}
+
 .thread-message p {
   display: -webkit-box;
   margin: 4px 0 6px;

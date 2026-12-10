@@ -37,6 +37,12 @@ export type { BulkMessageAction, MessageContextAction } from './messageContextMe
 
 export type MessageListPaneProps = {
   notice?: React.ReactNode;
+  bulkActionIssue?: string | null;
+  bulkActionProgress?: string | null;
+  onRetryBulkAction?: () => void;
+  onRefreshBulkResult?: () => void;
+  searchResultScope?: string;
+  onDismissBulkActionIssue?: () => void;
   mailboxPending?: boolean;
   mailboxError?: string | null;
   mailboxUnavailable?: boolean;
@@ -45,6 +51,7 @@ export type MessageListPaneProps = {
   selectionMode?: boolean;
   onEnterSelection?: () => void;
   showAccountSource?: boolean;
+  alwaysShowAccountSource?: boolean;
   accountSourceLabels?: ReadonlyMap<number, string>;
   appliedQuery: string;
   filter: FilterMode;
@@ -102,6 +109,12 @@ export type MessageListPaneProps = {
 
 function MessageListPane({
   notice,
+  bulkActionIssue,
+  bulkActionProgress,
+  onRetryBulkAction,
+  onRefreshBulkResult,
+  searchResultScope,
+  onDismissBulkActionIssue,
   mailboxPending = false,
   mailboxError,
   mailboxUnavailable = false,
@@ -110,6 +123,7 @@ function MessageListPane({
   selectionMode = false,
   onEnterSelection,
   showAccountSource = false,
+  alwaysShowAccountSource = false,
   accountSourceLabels,
   appliedQuery,
   filter,
@@ -300,9 +314,12 @@ function MessageListPane({
       icon: <ListChecks size={18} strokeWidth={1.75} aria-hidden="true" />,
       onSelect: () => { onEnterSelection(); onToggleMessageSelection(contextMessage.id, true); },
     });
-    return items;
+    return isBulkContext && bulkActionProgress
+      ? items.map((item) => ({ ...item, disabled: true }))
+      : items;
   }, [
     isBulkContext,
+    bulkActionProgress,
     selectedMessages,
     folders,
     labels,
@@ -392,6 +409,8 @@ function MessageListPane({
           listMode={listMode}
           listSort={listSort}
           currentViewLabel={currentViewLabel}
+          searchResultScope={searchResultScope}
+          bulkActionBusy={Boolean(bulkActionProgress)}
           visibleListSummary={mailboxUnavailable ? '' : visibleListSummary}
           messageListSummary={mailboxUnavailable ? '' : messageListSummary}
           onShowMessages={onShowMessages}
@@ -432,9 +451,23 @@ function MessageListPane({
           loading={Boolean(loadMoreStatus)} onToggleAllVisible={onToggleAllVisible}
           onToggleMessageSelection={onToggleMessageSelection} onSelectMessageDateRange={onSelectMessageDateRange} />
         {selectedMessageIds.length === 0 ? <span className="mobile-selection-hint">点选邮件，或全选当前结果</span> :
-          <MessageBulkToolbar inline selectedMessageIds={selectedMessageIds} selectedMessages={selectedMessages}
+          <MessageBulkToolbar inline busy={Boolean(bulkActionProgress)} selectedMessageIds={selectedMessageIds} selectedMessages={selectedMessages}
             folders={folders} labels={labels} onRunBulkAction={onRunBulkAction} onRequestSnooze={onRequestSnooze}
             onMoveBulkToFolder={onMoveBulkToFolder} onToggleBulkLabel={onToggleBulkLabel} />}
+      </div>}
+      {bulkActionProgress && <div className="bulk-action-progress" role="status">{bulkActionProgress}</div>}
+      {bulkActionIssue && <div className="message-list-refresh-error bulk-action-issue">
+        <span role="alert">{bulkActionIssue}</span>
+        {onRetryBulkAction && <button type="button" className="mailbox-state-action" disabled={Boolean(bulkActionProgress)}
+          onClick={() => { paneRef.current?.focus({ preventScroll: true }); onRetryBulkAction(); }}>只重试失败项</button>}
+        {onRefreshBulkResult && <button type="button" className="mailbox-state-action" disabled={Boolean(bulkActionProgress)}
+          onClick={() => { paneRef.current?.focus({ preventScroll: true }); onRefreshBulkResult(); }}>重试刷新</button>}
+        <button type="button" className="mailbox-state-action" onClick={() => {
+          const pane = paneRef.current;
+          (pane?.querySelector<HTMLElement>('.bulk-primary-action:not(:disabled), .bulk-more-menu summary:not([aria-disabled="true"])') ?? pane)
+            ?.focus({ preventScroll: true });
+          onDismissBulkActionIssue?.();
+        }}>关闭提示</button>
       </div>}
       {mailboxUnavailable && (
         <div className="mailbox-load-state" aria-busy={mailboxPending}>
@@ -449,6 +482,10 @@ function MessageListPane({
         <ThreadListView
           listStateKey={listStateKey}
           threads={threads}
+          searchQuery={appliedQuery}
+          onClearSearch={onClearSearchAndFilter}
+          onExpandSearch={onExpandSearch ? handleExpandSearch : undefined}
+          onRefresh={onRefresh}
           activeThread={activeThread}
           onOpenThread={handleOpenThread}
           onOpenThreadMenu={handleOpenThreadMenu}
@@ -459,6 +496,7 @@ function MessageListPane({
           selectionMode={selectionMode}
           selectionControlsInToolbar={mobile && selectionMode}
           showAccountSource={showAccountSource}
+          alwaysShowAccountSource={alwaysShowAccountSource}
           accountSourceLabels={accountSourceLabels}
           groups={groupedMessages}
           messages={messages}

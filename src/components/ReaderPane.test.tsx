@@ -118,6 +118,15 @@ describe('ReaderPane content lifecycle', () => {
     expect(screen.getByRole('button', { name: '重新加载邮件' })).toBeDefined();
   });
 
+  it('shows a search result mailbox before and after its detail loads', () => {
+    const input = props({ accountScope: 1, showAccountSource: true });
+    const result = { ...input.selected!, account_id: 2, account_email: 'other@example.org' };
+    const view = render(<ReaderPane {...input} selected={null} selectedSummary={result} detailLoadState={{ status: 'loading', messageId: result.id }} />);
+    expect(screen.getByTitle('所属账号：other@example.org').textContent).toBe('other@example.org');
+    view.rerender(<ReaderPane {...input} selected={result} />);
+    expect(screen.getByTitle('所属账号：other@example.org').textContent).toBe('other@example.org');
+  });
+
   it('does not expose old content or complete reading while the mailbox is switching', () => {
     vi.useFakeTimers();
     const input = props();

@@ -94,6 +94,38 @@ describe('MessageListView virtual geometry', () => {
     });
   }
 
+  it('continues keyboard navigation from the adjacent message when the focused row is removed', () => {
+    const second = { ...message, id: 2, subject: 'Second' };
+    const third = { ...message, id: 3, subject: 'Third' };
+    const view = render(<MessageListView {...propsFor([message, second, third])} selectedId={second.id} />);
+    screen.getByRole('button', { name: /查看邮件：.*Second/ }).focus();
+
+    view.rerender(<MessageListView {...propsFor([message, third])} selectedId={third.id} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /查看邮件：.*Third/ }));
+
+    view.rerender(<MessageListView {...propsFor([message])} selectedId={message.id} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /查看邮件：.*Subject/ }));
+
+    view.rerender(<MessageListView {...propsFor([])} selectedId={null} />);
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: '邮件列表' }));
+  });
+
+  it('leaves focus outside the list when a previously focused message is removed', () => {
+    const view = render(<>
+      <button>邮箱操作</button>
+      <MessageListView {...propsFor([message])} selectedId={message.id} />
+    </>);
+    screen.getByRole('button', { name: /查看邮件：.*Subject/ }).focus();
+    const outside = screen.getByRole('button', { name: '邮箱操作' });
+    outside.focus();
+
+    view.rerender(<>
+      <button>邮箱操作</button>
+      <MessageListView {...propsFor([])} selectedId={null} />
+    </>);
+    expect(document.activeElement).toBe(outside);
+  });
+
   it('shows the account label while preserving the full source address and falling back for unnamed accounts', () => {
     const second = { ...message, id: 2, account_id: 2, account_email: 'personal@example.org' };
     const input = propsFor([message, second]);
@@ -116,6 +148,9 @@ describe('MessageListView virtual geometry', () => {
     view.rerender(<MessageListView {...propsFor(sameSource)} showAccountSource hasMoreMessages={false} />);
     expect(view.container.querySelector('.message-account-source')).toBeNull();
     expect(screen.getAllByRole('button', { name: /查看邮件：.*来源邮箱：test@example.com/ })).toHaveLength(2);
+
+    view.rerender(<MessageListView {...propsFor(sameSource)} showAccountSource alwaysShowAccountSource />);
+    expect(view.container.querySelectorAll('.message-account-source')).toHaveLength(2);
 
     const mixed = [...sameSource, { ...message, id: 3, account_id: 2, account_email: 'other@example.org' }];
     view.rerender(<MessageListView {...propsFor(mixed)} showAccountSource hasMoreMessages={false} />);
@@ -764,7 +799,7 @@ describe('MessageListView theme-safe separators', () => {
     trigger.focus();
     fireEvent.keyDown(trigger, { key: 'F10', shiftKey: true });
 
-    expect(onSelectMessage).toHaveBeenCalledWith(message.id);
+    expect(onSelectMessage).not.toHaveBeenCalled();
     expect(onOpenMessageMenu).toHaveBeenCalledWith(message, 260, 240, false);
   });
 

@@ -34,7 +34,7 @@ describe('empty search recovery', () => {
   it.each([false, true])('offers an explicit expansion while preserving other recovery actions (mobile=%s)', mobile => {
     const input = { ...props(), mobile };
     render(<MessageListPane {...input} />);
-    expect(screen.getByText('当前搜索范围内没有匹配邮件，可以扩大范围继续查找。')).toBeDefined();
+    expect(screen.getByText('当前范围内没有匹配邮件，可以扩大范围，或刷新后再查找。')).toBeDefined();
     const expand = screen.getByRole('button', { name: '在全部账号中搜索' });
     expand.focus();
     fireEvent.click(expand);

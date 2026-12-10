@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MessageSquare, VolumeX } from 'lucide-react';
+import { MessageSquare, Search, VolumeX } from 'lucide-react';
 import type { ThreadSummary } from '../app/types';
 import { formatDate, formatListDate } from '../mailUtils';
 import { calculateVisibleRange } from './messageListLayout';
@@ -37,6 +37,10 @@ function threadPreview(thread: ThreadSummary): string {
 type ThreadListViewProps = {
   threads: ThreadSummary[];
   listStateKey?: string;
+  searchQuery?: string;
+  onClearSearch?: () => void;
+  onExpandSearch?: () => void;
+  onRefresh?: () => Promise<void>;
   activeThread: ThreadSummary | null;
   onOpenThread: (thread: ThreadSummary) => void;
   onOpenThreadMenu: (thread: ThreadSummary, x: number, y: number) => void;
@@ -45,6 +49,10 @@ type ThreadListViewProps = {
 export default function ThreadListView({
   threads,
   listStateKey = 'threads',
+  searchQuery = '',
+  onClearSearch,
+  onExpandSearch,
+  onRefresh,
   activeThread,
   onOpenThread,
   onOpenThreadMenu,
@@ -262,10 +270,15 @@ export default function ThreadListView({
       {threads.length === 0 && (
         <div className="empty-state mailbox-empty-state">
           <div className="empty-state-mark">
-            <MessageSquare size={22} />
+            {searchQuery.trim() ? <Search size={22} /> : <MessageSquare size={22} />}
           </div>
-          <strong>没有会话</strong>
-          <span>新会话会显示在这里。</span>
+          <strong>{searchQuery.trim() ? '未找到匹配会话' : '没有会话'}</strong>
+          <span>{searchQuery.trim() ? '仅搜索已同步到本机的邮件。' : '新会话会显示在这里。'}</span>
+          {searchQuery.trim() && <div className="empty-state-actions">
+            {onExpandSearch && <button type="button" className="mailbox-expand-search" onClick={onExpandSearch}>在全部账号中搜索</button>}
+            {onClearSearch && <button type="button" onClick={onClearSearch}>清空搜索和筛选</button>}
+            {onRefresh && <button type="button" onClick={() => { void onRefresh().catch(() => undefined); }}>刷新邮箱</button>}
+          </div>}
         </div>
       )}
     </div>

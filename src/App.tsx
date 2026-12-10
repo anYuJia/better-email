@@ -55,6 +55,8 @@ import useIdentityManagement from './hooks/useIdentityManagement';
 import useLabelManagement from './hooks/useLabelManagement';
 import useMailboxSelectionController from './hooks/useMailboxSelectionController';
 import useMailboxNavigation from './hooks/useMailboxNavigation';
+import { accountScopeForMailboxSearch } from './hooks/mailboxDataRequests';
+import { describeSearchScope } from './app/searchScopePresentation';
 import useMailboxIdentityLabels from './hooks/useMailboxIdentityLabels';
 import useMobileInboxSelection from './hooks/useMobileInboxSelection';
 import useMailboxSearchController, { type MailboxSearchLoaders } from './hooks/useMailboxSearchController';
@@ -335,6 +337,10 @@ function MailboxApp({
     setSelectedMessageIds,
     setStatus,
   });
+  const searchAccountEmail = account?.email ?? null;
+  const searchPresentation = describeSearchScope(searchScope, searchAccountEmail);
+  const searchingAllAccounts = searchPresentation.effectiveScope === 'all' && Boolean(appliedQuery.trim());
+  const showAccountSource = accountScope === 'all' || searchingAllAccounts;
   const [isSelectingAllMessages, setIsSelectingAllMessages] = useState(false);
   const [, setBackgroundSyncStatus] = useState('后台同步待机');
   const [backgroundTasks, setBackgroundTasks] = useState<BackgroundTask[]>([]);
@@ -668,6 +674,7 @@ function MailboxApp({
     account,
     accounts,
     accountScope,
+    threadAccountScope: accountScopeForMailboxSearch(accountScope, account?.id ?? null, searchScope, appliedQuery),
     folderId,
     folders,
     mailboxRefreshRef,
@@ -818,6 +825,10 @@ function MailboxApp({
     messageResultCount,
   ) ?? (listMode === 'messages' ? visibleListSummary : undefined);
   const currentViewLabel = folders.find((folder) => folder.id === folderId)?.name ?? '邮件';
+  const searchResultScope = !appliedQuery.trim() ? undefined
+    : searchPresentation.effectiveScope === 'folder'
+      ? `${accountScope === 'all' ? '统一邮箱' : account?.email ?? '当前账号'} · ${currentViewLabel}`
+      : searchPresentation.label;
   const visibleMailboxListKey = mailboxView.committedKey ?? mailboxListStateKey;
   const mailboxListScrollTop = useMemo(
     () => Math.max(0, loadMailboxListStates()[visibleMailboxListKey]?.scrollTop ?? 0),
@@ -1009,9 +1020,6 @@ function MailboxApp({
     setAttachmentProgress: setComposerAttachmentProgress,
   });
   const composerPresent = useExitPresence(isComposerOpen);
-  useStatusFeedback(status, showMessageToast, {
-    visible: isComposerOpen && !isComposerMinimized, sendIssue, imports: attachmentImports,
-  });
 
   useEffect(() => {
     if (standaloneSettingsWindow) return undefined;
@@ -1177,6 +1185,11 @@ function MailboxApp({
   });
 
   const {
+    bulkActionIssue,
+    bulkActionProgress,
+    retryBulkAction,
+    refreshBulkResult,
+    dismissBulkActionIssue,
     runBulkAction,
     runThreadAction,
     moveSelectedMessagesToFolder,
@@ -1185,6 +1198,8 @@ function MailboxApp({
     toggleThreadLabel,
     toggleThreadMuted,
   } = useBulkMessageActions({
+    viewKey: mailboxListStateKey,
+    navigationGeneration: mailboxRefreshRef,
     folders,
     selectedMessages,
     refreshAll,
@@ -1196,6 +1211,11 @@ function MailboxApp({
     queueUndoAction,
     onReadStateChange: rememberManualReadState,
   });
+  const visibleBulkIssue = (!isMobileApp || mobileScreen === 'mail')
+    && !isComposerOpen && !isSettingsOpen && !mailboxView.unavailable ? bulkActionIssue : null;
+  useStatusFeedback(status, showMessageToast, {
+    visible: isComposerOpen && !isComposerMinimized, sendIssue, imports: attachmentImports,
+  }, visibleBulkIssue);
   const {
     restoreUndoAction,
     moveMessagesToFolderByIds,
@@ -1644,6 +1664,11 @@ function MailboxApp({
   const messageListContent = (
     <AppErrorBoundary>
       <MessageListPane
+        bulkActionIssue={visibleBulkIssue}
+        bulkActionProgress={bulkActionProgress}
+        onRetryBulkAction={retryBulkAction}
+        onRefreshBulkResult={refreshBulkResult}
+        onDismissBulkActionIssue={dismissBulkActionIssue}
         mailboxPending={mailboxView.pending} mailboxUnavailable={mailboxView.unavailable}
         mailboxError={mailboxView.error} onRetryMailbox={() => { void retryMailbox().catch(() => undefined); }}
         notice={<><AccountLoginRecovery accounts={accounts} accountScope={accountScope}
@@ -1656,9 +1681,11 @@ function MailboxApp({
         </>}
         mobile={isMobileApp}
         {...listSelectionProps}
-        showAccountSource={accountScope === 'all'}
+        showAccountSource={showAccountSource}
+        alwaysShowAccountSource={searchingAllAccounts}
         accountSourceLabels={accountSourceLabels}
         appliedQuery={appliedQuery}
+        searchResultScope={searchResultScope}
         onOpenNavigation={isMobileApp ? undefined : showNarrowSidebar}
         onCompose={isMobileApp ? undefined : () => handleComposeNew(undefined)}
         filter={filter}
@@ -1680,7 +1707,7 @@ function MailboxApp({
         initialScrollTop={mailboxListScrollTop}
         onScrollTopChange={handleMailboxListScrollTopChange}
         onClearSearchAndFilter={handleClearSearchAndFilter}
-        onExpandSearch={onExpandSearch}
+        onExpandSearch={searchingAllAccounts ? undefined : onExpandSearch}
         onRefresh={handleRefresh}
         onShowMessages={handleShowMessages}
         onShowThreads={handleShowThreads}
@@ -1736,6 +1763,7 @@ function MailboxApp({
         attachmentsLoaded={attachmentsLoaded}
         readTriggerKey={readerSelectionRevision}
         accountScope={accountScope}
+        showAccountSource={showAccountSource}
         folders={folders}
         labels={labels}
         attachments={attachments}
@@ -1816,7 +1844,7 @@ function MailboxApp({
         <div className={`mobile-app-surface mobile-screen-${mobileScreen}`}>
           <MobileScreenSurface kind="mail" active={mobileScreen === 'mail' || mobileScreen === 'mailbox'} persistent>
               <MobileInboxHeader
-                accountScopeLabel={mobileAccountScopeLabel}
+                accountScopeLabel={searchResultScope ?? mobileAccountScopeLabel}
                 currentViewLabel={currentViewLabel}
                 visibleListSummary={listMode === 'threads' ? messageListSummary : visibleListSummary}
                 mailboxPending={mailboxView.pending}
@@ -1824,6 +1852,7 @@ function MailboxApp({
                 {...headerSelectionProps}
                 appliedQuery={appliedQuery}
                 searchScope={searchScope}
+                searchAccountEmail={searchAccountEmail}
                 query={queryDraft}
                 filter={filter}
                 listMode={listMode}
@@ -1887,6 +1916,7 @@ function MailboxApp({
         query={queryDraft}
         appliedQuery={appliedQuery}
         searchScope={searchScope}
+        searchAccountEmail={searchAccountEmail}
         messages={messages}
         onSearchSubmit={runSearch}
         onQueryChange={handleQueryChange}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
-import { searchScopeOptions } from '../app/appConfig';
+import { describeSearchScope } from '../app/searchScopePresentation';
 import type { MessageSummary, SearchScope } from '../app/types';
 import {
   buildMessageSearchEntries,
@@ -15,6 +15,7 @@ export type GlobalSearchProps = {
   query: string;
   appliedQuery: string;
   searchScope: SearchScope;
+  searchAccountEmail?: string | null;
   messages: MessageSummary[];
   shortcutLabel: string;
   onSearchSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
@@ -36,6 +37,7 @@ export default function GlobalSearch({
   query,
   appliedQuery,
   searchScope,
+  searchAccountEmail,
   messages,
   shortcutLabel,
   onSearchSubmit,
@@ -60,8 +62,7 @@ export default function GlobalSearch({
   const searchSuggestionPanelRef = React.useRef<HTMLDivElement>(null);
   const searchScopeMenu = useDetailsMenu(searchScopeMenuRef, { floating: true });
   const deferredQuery = React.useDeferredValue(query);
-  const activeSearchScope = searchScopeOptions.find((item) => item.id === searchScope)
-    ?? searchScopeOptions[0];
+  const activeSearchScope = describeSearchScope(searchScope, searchAccountEmail);
   const trimmedQuery = deferredQuery.trim();
   const searchEntries = React.useMemo(
     () => buildMessageSearchEntries(messages),
@@ -204,18 +205,18 @@ export default function GlobalSearch({
           title={`搜索范围：${activeSearchScope.label}`}
           aria-label={`搜索范围：${activeSearchScope.label}`}
         >
-          <span>{activeSearchScope.shortLabel}</span>
+          <span className="search-scope-value">{activeSearchScope.label}</span>
           <ChevronDown size={13} aria-hidden="true" />
         </summary>
         <div data-floating-menu-panel="true">
           <span className="menu-section-title">搜索范围</span>
           <p className="search-local-scope-hint">仅搜索已同步到本机的邮件；缺少邮件时请先刷新。</p>
-          {searchScopeOptions.map((item) => (
+          {activeSearchScope.options.map((item) => (
             <button
               type="button"
               role="menuitemradio"
-              aria-checked={item.id === searchScope}
-              className={item.id === searchScope ? 'active' : ''}
+              aria-checked={item.id === activeSearchScope.effectiveScope}
+              className={item.id === activeSearchScope.effectiveScope ? 'active' : ''}
               key={item.id}
               onClick={(event) => {
                 onSearchScopeChange(item.id);

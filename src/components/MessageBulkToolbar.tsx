@@ -2,7 +2,7 @@ import {
   MoreHorizontal,
   X,
 } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   buildMessageCollectionActionState,
   collectionActionDetail,
@@ -31,6 +31,7 @@ type MessageBulkToolbarProps = {
   onMoveBulkToFolder: (folder: Folder) => void;
   onToggleBulkLabel: (label: Label) => void;
   inline?: boolean;
+  busy?: boolean;
   onClearSelection?: () => void;
 };
 
@@ -44,10 +45,15 @@ export default function MessageBulkToolbar({
   onMoveBulkToFolder,
   onToggleBulkLabel,
   inline = false,
+  busy = false,
   onClearSelection,
 }: MessageBulkToolbarProps) {
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const moreMenu = useDetailsMenu(moreMenuRef, { floating: true });
+  const closeMoreMenu = moreMenu.closeMenu;
+  useEffect(() => {
+    if (busy && moreMenuRef.current?.open) closeMoreMenu();
+  }, [busy, closeMoreMenu]);
   if (selectedMessageIds.length === 0) return null;
 
   const actionState = buildMessageCollectionActionState(selectedMessages);
@@ -88,6 +94,7 @@ export default function MessageBulkToolbar({
           className={item.danger ? 'bulk-delete-action' : 'bulk-primary-action'}
           aria-label={`对选中的邮件执行：${item.label}`}
           title={actionTitle(item)}
+          disabled={busy}
           onClick={() => runAction(item)}
         >
           {inline && item.action === 'restore' ? '恢复' : item.label}
@@ -100,6 +107,8 @@ export default function MessageBulkToolbar({
       >
         <summary
           role="button"
+          aria-disabled={busy || undefined}
+          onClick={(event) => { if (busy) event.preventDefault(); }}
           aria-label={`更多批量操作，已选 ${selectedMessageIds.length} 封`}
         >
           <MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />

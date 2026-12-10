@@ -114,6 +114,7 @@ export default function AppTitlebar({
   query,
   appliedQuery,
   searchScope,
+  searchAccountEmail,
   messages,
   onSearchSubmit,
   onQueryChange,
@@ -240,6 +241,7 @@ export default function AppTitlebar({
             query={query}
             appliedQuery={appliedQuery}
             searchScope={searchScope}
+            searchAccountEmail={searchAccountEmail}
             messages={messages}
             shortcutLabel={shortcutLabel}
             onSearchSubmit={onSearchSubmit}

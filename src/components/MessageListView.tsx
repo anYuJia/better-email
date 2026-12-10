@@ -43,6 +43,7 @@ type MessageListViewProps = {
   selectionMode?: boolean;
   selectionControlsInToolbar?: boolean;
   showAccountSource?: boolean;
+  alwaysShowAccountSource?: boolean;
   accountSourceLabels?: ReadonlyMap<number, string>;
   groups: MessageGroup[];
   messages: MessageSummary[];
@@ -78,6 +79,7 @@ export default function MessageListView({
   selectionMode = false,
   selectionControlsInToolbar = false,
   showAccountSource = false,
+  alwaysShowAccountSource = false,
   accountSourceLabels,
   groups,
   messages,
@@ -108,7 +110,7 @@ export default function MessageListView({
   loadMoreStatus,
 }: MessageListViewProps) {
   const showAccountSourceLabel = useMemo(() => {
-    if (!showAccountSource || hasMoreMessages || messages.length === 0) return showAccountSource;
+    if (!showAccountSource || alwaysShowAccountSource || hasMoreMessages || messages.length === 0) return showAccountSource;
     const first = messages[0];
     const email = first.account_email.trim().toLocaleLowerCase();
     // Only a complete result can establish a single source. A partial page or
@@ -116,9 +118,10 @@ export default function MessageListView({
     return !(Number.isInteger(first.account_id) && first.account_id > 0 && email
       && messages.every((message) => message.account_id === first.account_id
         && message.account_email.trim().toLocaleLowerCase() === email));
-  }, [showAccountSource, hasMoreMessages, messages]);
+  }, [showAccountSource, alwaysShowAccountSource, hasMoreMessages, messages]);
   const listRef = useRef<HTMLDivElement | null>(null);
   const footerRef = useRef<HTMLDivElement | null>(null);
+  const focusedRowRef = useRef<{ messageId: number; position: number; listStateKey: string } | null>(null);
   const restoredViewKeyRef = useRef<string | null>(null);
   const latestScrollTopRef = useRef(initialScrollTop);
   const scrollSaveTimerRef = useRef<number | null>(null);
@@ -532,6 +535,29 @@ export default function MessageListView({
     () => new Map(messages.map((message, index) => [message.id, index + 1])),
     [messages],
   );
+  useLayoutEffect(() => {
+    const row = focusedRowRef.current;
+    if (!row) return;
+    if (mobile || row.listStateKey !== listStateKey) {
+      focusedRowRef.current = null;
+      return;
+    }
+    const position = messagePositionById.get(row.messageId);
+    if (position !== undefined) {
+      row.position = position;
+      return;
+    }
+
+    focusedRowRef.current = null;
+    const list = listRef.current;
+    if (!list || list.closest('[hidden], [inert]') || document.activeElement !== document.body) return;
+    const neighborId = messages[Math.min(row.position, messages.length) - 1]?.id;
+    const neighbor = neighborId === undefined ? null
+      : list.querySelector<HTMLButtonElement>(`[data-message-id="${neighborId}"] .message-card-main`);
+    if (neighbor) neighbor.focus();
+    else list.focus({ preventScroll: true });
+  }, [listStateKey, messagePositionById, messages, mobile]);
+
   const selectedMessageIdsRef = React.useRef(selectedMessageIds);
   selectedMessageIdsRef.current = selectedMessageIds;
   const draggingMessageSet = useMemo(
@@ -634,6 +660,18 @@ export default function MessageListView({
         aria-busy={Boolean(loadMoreStatus) || pullRefreshing}
         tabIndex={-1}
         data-local-scrollbar="true"
+        onFocusCapture={(event) => {
+          const card = event.target.closest<HTMLElement>('.message-card');
+          const messageId = Number(card?.dataset.messageId);
+          const position = messagePositionById.get(messageId);
+          focusedRowRef.current = !mobile && position !== undefined
+            ? { messageId, position, listStateKey }
+            : null;
+        }}
+        onBlurCapture={(event) => {
+          // Removing the focused DOM node can blur it without a new target.
+          if (event.relatedTarget) focusedRowRef.current = null;
+        }}
         onScroll={handleListScroll}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -773,7 +811,6 @@ export default function MessageListView({
                     selectedMessageIdsRef={selectedMessageIdsRef}
                     onSelectMessage={onSelectMessage}
                     onToggleMessageSelection={onToggleMessageSelection}
-                    onToggleAllVisible={onToggleAllVisible}
                     onOpenMessageMenu={onOpenMessageMenu}
                     onCloseMessageMenu={onCloseMessageMenu}
                     onSetDraggingMessageIds={onSetDraggingMessageIds}
@@ -856,8 +893,9 @@ export default function MessageListView({
           </strong>
           <span>
             {query.trim() && onExpandSearch
-              ? '当前搜索范围内没有匹配邮件，可以扩大范围继续查找。'
-              : query.trim() || filter !== 'all'
+              ? '当前范围内没有匹配邮件，可以扩大范围，或刷新后再查找。'
+              : query.trim() ? '仅搜索已同步到本机的邮件，可以刷新邮箱后重试。'
+              : filter !== 'all'
               ? '可以清空搜索/筛选，或切回“全部”查看当前邮箱。'
               : '新邮件会显示在这里。'}
           </span>

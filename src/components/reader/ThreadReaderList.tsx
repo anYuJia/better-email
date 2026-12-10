@@ -129,7 +129,7 @@ function ThreadReaderList({
           <div className="reader-action-group reader-response-actions" role="group" aria-label="回复操作">
             <button
               type="button"
-              className="primary-action"
+              className="primary-action reader-reply-action"
               title="回复最新邮件"
               onClick={() => activeThreadSelected && onComposeFromMessage(activeThreadSelected, 'reply')}
             >

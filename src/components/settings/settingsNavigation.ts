@@ -66,6 +66,8 @@ export const accountScopedSections = new Set<SettingsSectionId>([
   'templates',
 ]);
 
+export const bulkEditableAccountSettingsSections = new Set<SettingsSectionId>(['accounts', 'sync', 'privacy']);
+
 const sectionPresentation: Record<SettingsSectionId, Pick<SettingsNavigationItem, 'label' | 'description'>> = {
   general: {
     label: '通用',

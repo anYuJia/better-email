@@ -293,7 +293,7 @@ function ReaderToolbar({
           </div>
         ) : canReply ? (
           <div className="reader-action-group reader-response-actions" role="group" aria-label="回复操作">
-            <button type="button" className="primary-action" title="回复" onClick={onReply ?? (() => onComposeFromMessage(selected, 'reply'))}>
+            <button type="button" className="primary-action reader-reply-action" title="回复" onClick={onReply ?? (() => onComposeFromMessage(selected, 'reply'))}>
               <Reply size={16} />
               <span>回复</span>
             </button>

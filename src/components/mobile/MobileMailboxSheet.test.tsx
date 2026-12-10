@@ -88,16 +88,15 @@ describe('MobileMailboxSheet', () => {
     expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(onCompose.mock.invocationCallOrder[0]);
   });
 
-  it('closes the mailbox sheet before opening settings', () => {
+  it('hands off to settings without separately navigating back', () => {
     const onClose = vi.fn();
     const onOpenSettings = vi.fn();
     renderSheet({ onClose, onOpenSettings });
 
     fireEvent.click(screen.getByRole('button', { name: '设置' }));
 
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
-    expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(onOpenSettings.mock.invocationCallOrder[0]);
   });
 
   it('moves and traps focus in the drawer, handles Escape, and restores the trigger', () => {

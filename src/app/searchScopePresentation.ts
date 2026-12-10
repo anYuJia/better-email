@@ -1,5 +1,5 @@
 import { searchScopeOptions } from './uiConfig';
-import type { SearchScope } from './types';
+import type { AccountScope, SearchScope } from './types';
 
 export function describeSearchScope(scope: SearchScope, accountEmail?: string | null) {
   const email = accountEmail?.trim();
@@ -10,4 +10,16 @@ export function describeSearchScope(scope: SearchScope, accountEmail?: string | 
   const options = accountEmail !== undefined && !email
     ? searchScopeOptions.filter(({ id }) => id !== 'account') : searchScopeOptions;
   return { effectiveScope, label, options };
+}
+
+export function describeMailboxSearchView(
+  scope: SearchScope, email: string | null, accountScope: AccountScope, query: string, folderName?: string,
+) {
+  const currentViewLabel = folderName ?? '邮件';
+  const { effectiveScope, label } = describeSearchScope(scope, email);
+  const hasQuery = Boolean(query.trim());
+  const searchingAllAccounts = hasQuery && effectiveScope === 'all';
+  const searchResultScope = !hasQuery ? undefined : effectiveScope !== 'folder' ? label
+    : `${accountScope === 'all' ? '统一邮箱' : email ?? '当前账号'} · ${currentViewLabel}`;
+  return { currentViewLabel, searchResultScope, searchingAllAccounts, showAccountSource: accountScope === 'all' || searchingAllAccounts };
 }

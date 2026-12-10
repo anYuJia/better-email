@@ -138,6 +138,8 @@ export default function SettingsFrame({
   const isAccountEditingSection = saveAndVerifySettingsSections.has(activeSection);
   const canActOnConnection = connectionSettingsSections.has(activeSection) && canSaveAndVerify;
   const showSaveAction = canSave ?? (isAccountEditingSection && canSaveAndVerify);
+  const batchSave = accountScope === 'all';
+  const saveLabel = batchSave ? '应用到所有账号' : '保存此账号';
   const accountSectionsEnabled = accounts.length > 0 || canSaveAndVerify;
   const isMobileViewport = useSettingsMobileViewport();
   const isAccountScoped = accountScopedSections.has(activeSection);
@@ -397,7 +399,7 @@ export default function SettingsFrame({
                 type="button"
                 className="settings-header-button secondary"
                 aria-label="测试连接"
-                title="测试当前账号的 IMAP 与 SMTP 服务器连接"
+                title="测试当前账号的收信与发信服务器连接"
                 aria-busy={isTestingConnection}
                 disabled={isBusy || isTestingConnection}
                 onClick={onTestConnection}
@@ -410,13 +412,14 @@ export default function SettingsFrame({
               <button
                 type="button"
                 className="settings-header-button primary"
-                aria-label="保存账号设置"
-                title={isDirty ? '保存当前账号设置' : '当前没有未保存修改'}
+                aria-label={isBusy ? `${saveLabel}，保存中` : saveLabel}
+                title={!isDirty ? '当前没有未保存修改'
+                  : batchSave ? '只将本次修改应用到已有账号' : '只保存当前邮箱账号的修改'}
                 disabled={isBusy || !isDirty}
                 onClick={onSave}
               >
                 {isBusy ? <LoaderCircle className="settings-action-spinner" size={16} /> : <Save size={16} />}
-                <span>{isBusy ? '保存中' : '保存修改'}</span>
+                <span>{isBusy ? '保存中' : saveLabel}</span>
               </button>
             )}
             {!standalone && (

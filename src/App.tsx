@@ -56,7 +56,7 @@ import useLabelManagement from './hooks/useLabelManagement';
 import useMailboxSelectionController from './hooks/useMailboxSelectionController';
 import useMailboxNavigation from './hooks/useMailboxNavigation';
 import { accountScopeForMailboxSearch } from './hooks/mailboxDataRequests';
-import { describeSearchScope } from './app/searchScopePresentation';
+import { describeMailboxSearchView } from './app/searchScopePresentation';
 import useMailboxIdentityLabels from './hooks/useMailboxIdentityLabels';
 import useMobileInboxSelection from './hooks/useMobileInboxSelection';
 import useMailboxSearchController, { type MailboxSearchLoaders } from './hooks/useMailboxSearchController';
@@ -338,9 +338,9 @@ function MailboxApp({
     setStatus,
   });
   const searchAccountEmail = account?.email ?? null;
-  const searchPresentation = describeSearchScope(searchScope, searchAccountEmail);
-  const searchingAllAccounts = searchPresentation.effectiveScope === 'all' && Boolean(appliedQuery.trim());
-  const showAccountSource = accountScope === 'all' || searchingAllAccounts;
+  const { currentViewLabel, searchResultScope, searchingAllAccounts, showAccountSource } = describeMailboxSearchView(
+    searchScope, searchAccountEmail, accountScope, appliedQuery, folders.find(({ id }) => id === folderId)?.name,
+  );
   const [isSelectingAllMessages, setIsSelectingAllMessages] = useState(false);
   const [, setBackgroundSyncStatus] = useState('后台同步待机');
   const [backgroundTasks, setBackgroundTasks] = useState<BackgroundTask[]>([]);
@@ -824,11 +824,6 @@ function MailboxApp({
     threads.length,
     messageResultCount,
   ) ?? (listMode === 'messages' ? visibleListSummary : undefined);
-  const currentViewLabel = folders.find((folder) => folder.id === folderId)?.name ?? '邮件';
-  const searchResultScope = !appliedQuery.trim() ? undefined
-    : searchPresentation.effectiveScope === 'folder'
-      ? `${accountScope === 'all' ? '统一邮箱' : account?.email ?? '当前账号'} · ${currentViewLabel}`
-      : searchPresentation.label;
   const visibleMailboxListKey = mailboxView.committedKey ?? mailboxListStateKey;
   const mailboxListScrollTop = useMemo(
     () => Math.max(0, loadMailboxListStates()[visibleMailboxListKey]?.scrollTop ?? 0),

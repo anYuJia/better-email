@@ -10,6 +10,7 @@ import type {
 } from './settingsNavigation';
 import {
   accountScopedSections,
+  bulkEditableAccountSettingsSections,
   getSettingsSectionPresentation,
   resolveSettingsNavigationSectionId,
 } from './settingsNavigation';
@@ -48,6 +49,12 @@ export default function SettingsPageShell({
           : scopedAccount.email
         : '当前邮箱账号'
     : null;
+  const scopeKind = accountWorkspace
+    ? accountScope !== 'all' ? 'account'
+      : accounts.length > 0 && bulkEditableAccountSettingsSections.has(activeSection) ? 'batch' : 'overview'
+    : 'global';
+  const scopeLabel = scopeKind === 'account' ? '仅此邮箱'
+    : scopeKind === 'batch' ? '批量编辑' : '查看范围';
   const historyMotion = typeof window !== 'undefined'
     ? window.history.state?.betterEmailSettingsDirection
     : undefined;
@@ -90,9 +97,15 @@ export default function SettingsPageShell({
           <h2 id={`settings-page-${activeSection}`}>{presentation.label}</h2>
           <p id={`settings-page-description-${activeSection}`}>{presentation.description}</p>
           {accountContext && (
-            <span className="settings-account-context" data-settings-account-context>
-              当前邮箱范围：{accountContext}
-            </span>
+            <div className="settings-account-context" data-settings-account-context={scopeKind}>
+              <span>{scopeLabel}：{accountContext}</span>
+              {scopeKind === 'batch' && <small>保存时只应用你改过的项目；不会设置新账号的默认值。</small>}
+            </div>
+          )}
+          {scopeKind === 'global' && activeSection === 'general' && (
+            <div className="settings-account-context" data-settings-global-context>
+              <span>应用偏好：与所选邮箱无关</span>
+            </div>
           )}
         </div>
       </header>

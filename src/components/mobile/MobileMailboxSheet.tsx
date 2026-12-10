@@ -165,10 +165,7 @@ export default function MobileMailboxSheet({
           </button>
           <button
             type="button"
-            onClick={() => {
-              onClose();
-              onOpenSettings();
-            }}
+            onClick={onOpenSettings}
           >
             <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
             设置

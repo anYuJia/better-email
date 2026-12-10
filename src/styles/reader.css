@@ -238,6 +238,20 @@
   }
 }
 
+/* Reply is the primary reader action; destructive and utility actions stay quiet. */
+@media (min-width: 721px) {
+  .reader-actions button.reader-reply-action:not(:disabled) {
+    color: var(--ui-text-accent);
+    background: var(--ui-accent-soft);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .reader-actions button.reader-reply-action:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--ui-accent-soft) 90%, var(--ui-accent));
+    }
+  }
+}
+
 .reader-actions svg {
   flex-shrink: 0;
   stroke-width: 1.75;

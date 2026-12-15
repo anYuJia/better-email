@@ -377,4 +377,3 @@ fn non_object_tool_arguments_return_error_without_panic() {
         assert!(err.contains("JSON 对象"), "expected friendly error, got: {err}");
     }
 }
-

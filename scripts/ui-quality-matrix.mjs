@@ -1,6 +1,14 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+function scalePageText(cdp, evalInPage, scale) {
+  return evalInPage(cdp, `(() => {
+    const elements = [...document.querySelectorAll('body *')];
+    const sizes = elements.map((element) => [element, element.dataset.qaFontBase || getComputedStyle(element).fontSize]);
+    for (const [element, size] of sizes) { element.dataset.qaFontBase = size; element.style.fontSize = parseFloat(size) * ${scale} + 'px'; }
+  })()`);
+}
+
 // Runs in the same isolated mock profile as the functional UI smoke. Text
 // scaling deliberately changes computed font sizes, not viewport screenshots.
 export async function runQualityMatrix(cdp, api) {
@@ -20,11 +28,7 @@ export async function runQualityMatrix(cdp, api) {
     await evalInPage(cdp, `localStorage.setItem('better-email.theme-mode', '${theme}'); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
     await waitForExpression(cdp, "document.querySelector('.message-card-main') && document.querySelector('.reader h1, .mobile-inbox-title')");
     const check = async (surface) => {
-      if (scale !== 1) await evalInPage(cdp, `(() => {
-        const elements = [...document.querySelectorAll('body *')];
-        const sizes = elements.map((element) => [element, element.dataset.qaFontBase || getComputedStyle(element).fontSize]);
-        for (const [element, size] of sizes) { element.dataset.qaFontBase = size; element.style.fontSize = parseFloat(size) * ${scale} + 'px'; }
-      })()`);
+      if (scale !== 1) await scalePageText(cdp, evalInPage, scale);
       await waitForExpression(cdp, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity)");
       if (surface === 'threads') await waitForExpression(cdp, "[...document.querySelectorAll('.thread-list-item')].every(el => el.firstElementChild.getBoundingClientRect().height <= el.getBoundingClientRect().height + 1)");
       const geometry = await evalInPage(cdp, `(() => {
@@ -257,7 +261,7 @@ export async function runQualityMatrix(cdp, api) {
       await check('settings-search-results');
       await clickButton(cdp, '撤销发送', "document.querySelector('.mobile-settings-search-results')");
       await waitForExpression(cdp, "document.querySelector('.settings-page')");
-      await waitForExpression(cdp, "document.activeElement?.getAttribute('data-settings-section') === 'sending'");
+      await waitForExpression(cdp, "document.activeElement?.getAttribute('data-settings-search-control') === 'undo-send-delay'");
     } else {
       await clickButton(cdp, '设置', "document.querySelector('.sidebar-footer, .narrow-navigation')");
       await waitForExpression(cdp, "document.querySelector('.settings-page')");
@@ -348,6 +352,26 @@ export async function runQualityMatrix(cdp, api) {
       }
     }
   }
+  await setUiViewport(cdp, 960, 640);
+  await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+  await waitForExpression(cdp, "document.querySelector('.reader-sender-name')?.textContent.trim() === 'Security Team' && document.querySelector('.reader-actions')");
+  await scalePageText(cdp, evalInPage, 2);
+  const readerIdentity = await evalInPage(cdp, `(() => {
+    const sender = document.querySelector('.reader-sender');
+    const name = sender.querySelector('.reader-sender-name');
+    const address = sender.querySelector('.reader-sender-email');
+    const toolbar = document.querySelector('.reader-header .reader-actions');
+    return {
+      identityFits: [name, address].every(el => el.scrollWidth <= el.clientWidth + 1),
+      toolbarBelowSender: toolbar.getBoundingClientRect().top >= sender.getBoundingClientRect().bottom,
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    };
+  })()`);
+  if (!readerIdentity.identityFits || !readerIdentity.toolbarBelowSender || readerIdentity.overflow) {
+    throw new Error('Reader identity at 960×640 and 200%: ' + JSON.stringify(readerIdentity));
+  }
+  results.push({ w: 960, h: 640, scale: 2, surface: 'reader-identity', ...readerIdentity });
+  await captureScreenshot(cdp, 'quality-960x640-200-reader-identity');
   await setUiViewport(cdp, 1440, 900);
   await evalInPage(cdp, `location.href = ${JSON.stringify(url)}`);
   await waitForExpression(cdp, "document.querySelectorAll('.message-card-main').length > 5 && document.querySelector('.reader h1')");

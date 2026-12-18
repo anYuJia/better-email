@@ -1600,7 +1600,7 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.app-shell') && document.body.innerText.includes('Better Email')");
 
     if (process.env.BETTER_EMAIL_UI_NAVIGATION === '1') {
-      await runNavigationQuality(cdp, { evalInPage, setUiViewport, waitForExpression, captureScreenshot, url, captureDir });
+      await runNavigationQuality(cdp, { evalInPage, setUiViewport, waitForExpression, captureScreenshot, clickButton, fillInput, url, captureDir });
       console.log('[ui-smoke] ALL_ASSERTIONS_PASSED');
       return;
     }
@@ -1905,13 +1905,13 @@ async function main() {
     await openSearchScopeMenu();
     await waitForExpression(cdp, "document.querySelector('.search-scope-menu[open]') && document.querySelector('.search-scope-menu').innerText.includes('当前文件夹') && document.querySelector('.search-scope-menu').innerText.includes('当前账号') && document.querySelector('.search-scope-menu').innerText.includes('全部账号')");
     await clickButton(cdp, '当前账号', "document.querySelector('.search-scope-menu')");
-    await waitForExpression(cdp, "[...document.querySelectorAll('.message-card')].some((item) => item.textContent.includes('Current account archive search sample')) && document.querySelector('.search-scope-menu summary')?.textContent.includes('账号')");
+    await waitForExpression(cdp, "[...document.querySelectorAll('.message-card')].some((item) => item.textContent.includes('Current account archive search sample')) && document.querySelector('.search-scope-menu summary')?.getAttribute('aria-label') === '搜索范围：demo@better-email.local'");
     await openSearchScopeMenu();
     await waitForExpression(cdp, "document.querySelector('.search-scope-menu[open] [data-floating-menu-panel]')?.matches(':popover-open')");
     await clickButton(cdp, '全部账号', "document.querySelector('.search-scope-menu')");
     await fillInput(cdp, '.search-box input', 'Global account search sample');
     await evalInPage(cdp, "document.querySelector('.search-box').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));");
-    await waitForExpression(cdp, "[...document.querySelectorAll('.message-card')].some((item) => item.textContent.includes('Global account search sample')) && document.querySelector('.search-scope-menu summary')?.textContent.includes('全部')");
+    await waitForExpression(cdp, "[...document.querySelectorAll('.message-card')].some((item) => item.textContent.includes('Global account search sample')) && document.querySelector('.search-scope-menu summary')?.getAttribute('aria-label') === '搜索范围：全部已同步邮箱'");
     await evalInPage(cdp, "document.querySelector('.search-clear-button').click()");
     await waitForExpression(cdp, "document.querySelector('.search-box input').value === '' && document.querySelector('.search-scope-menu summary')?.textContent.includes('文件夹') && !document.querySelector('.mailbox-load-state')");
     await evalInPage(cdp, "document.querySelector('.message-list').scrollTop = 0");

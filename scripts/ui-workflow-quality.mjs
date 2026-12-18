@@ -159,6 +159,168 @@ export async function runWorkflowQuality(cdp, api) {
       await closeComposer(cdp);
     }
   }
+  for (const [w, h] of [[390, 844], [393, 852], [430, 932]]) {
+    await setUiViewport(cdp, w, h);
+    await evalInPage(cdp, `localStorage.clear(); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+    await waitForExpression(cdp, "document.querySelector('.mobile-bottom-compose')");
+    await clickButton(cdp, '写邮件', "document.querySelector('.mobile-bottom-nav')");
+    await waitForExpression(cdp, "document.querySelector('.composer-editor-content')");
+    try {
+      await evalInPage(cdp, `(() => {
+        // The OS keyboard shrinks/pans VisualViewport while leaving innerHeight alone.
+        Object.defineProperties(visualViewport, {
+          height: { configurable: true, get: () => 320 },
+          offsetTop: { configurable: true, get: () => 52 },
+        });
+        visualViewport.dispatchEvent(new Event('resize'));
+        visualViewport.dispatchEvent(new Event('scroll'));
+        document.querySelector('.composer-recipient-details-toggle').click();
+      })()`);
+      await scaleText(1.5);
+      const editor = '.composer-body-field :is([contenteditable="true"], textarea)';
+      await evalInPage(cdp, `document.querySelector(${JSON.stringify(editor)}).focus()`);
+      await cdp.send('Input.insertText', { text: '软键盘下继续写信' });
+      await waitForExpression(cdp, `document.querySelector(${JSON.stringify(editor)})?.getBoundingClientRect().top < 315`);
+      const geometry = await evalInPage(cdp, `(() => {
+        const editor = document.querySelector(${JSON.stringify(editor)});
+        const composer = document.querySelector('.composer').getBoundingClientRect();
+        const fields = document.querySelector('.composer-editor-content');
+        const action = document.querySelector('.composer-send-primary').getBoundingClientRect();
+        return { fits: composer.top === 52 && composer.bottom === 372,
+          sendingVisible: action.top >= 52 && action.bottom <= 372 && action.height >= 44,
+          fieldsCanScroll: fields.scrollHeight > fields.clientHeight,
+          editorFocused: document.activeElement === editor,
+          inputPreserved: (editor.value ?? editor.innerText).includes('软键盘下继续写信') };
+      })()`);
+      if (Object.values(geometry).some(value => value !== true)) throw new Error(`Composer under keyboard at ${w}: ${JSON.stringify(geometry)}`);
+      await captureScreenshot(cdp, `workflow-${w}x${h}-keyboard-composer`);
+      await evalInPage(cdp, "document.querySelector('.composer-tool-more').click()");
+      await waitForExpression(cdp, `(() => { const box = document.querySelector('.composer-more-popover')?.getBoundingClientRect(); return box?.top >= 52 && box.bottom <= 373; })()`);
+      await key('Escape', 27);
+      await waitForExpression(cdp, "!document.querySelector('.composer-more-popover')");
+      await evalInPage(cdp, "document.querySelector('.composer-send-menu-trigger').click()");
+      await clickButton(cdp, '定时发送…', "document.querySelector('.composer-send-menu')");
+      await waitForExpression(cdp, `(() => { const box = document.querySelector('.composer-schedule-picker-popover')?.getBoundingClientRect(); return box?.top >= 52 && box.bottom <= 373; })()`);
+      await key('Escape', 27);
+      results.push({ w, h, scale: 1.5, surface: 'composer-keyboard', ...geometry, menusFit: true });
+    } finally {
+      await evalInPage(cdp, "delete visualViewport.height; delete visualViewport.offsetTop; visualViewport.dispatchEvent(new Event('resize'));");
+    }
+    await waitForExpression(cdp, "document.querySelector('.composer').getBoundingClientRect().height === innerHeight");
+    await closeComposer(cdp);
+  }
+
+  for (const { w, h, theme, scale } of cases.filter(item => item.h >= 600)) {
+    const mobile = w <= 720;
+    const label = `${w}x${h}-${theme}-${scale * 100}`;
+    await setUiViewport(cdp, w, h);
+    await evalInPage(cdp, `localStorage.clear(); localStorage.setItem('better-email.theme-mode', '${theme}'); localStorage.setItem('better-email.sendUndoDelaySeconds', '0'); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+    await waitForExpression(cdp, "document.querySelector('.message-card-main')");
+    if (mobile) {
+      await clickButton(cdp, '打开邮箱导航', "document.querySelector('.mobile-inbox-header')");
+      await waitForExpression(cdp, "document.querySelector('.mobile-mailbox-sheet')");
+      await clickButton(cdp, '设置', "document.querySelector('.mobile-mailbox-sheet')");
+    } else {
+      await clickButton(cdp, '设置', "document.querySelector('.sidebar-footer, .narrow-navigation')");
+    }
+    const input = mobile ? '.mobile-settings-search input' : '.settings-header-search input';
+    await waitForExpression(cdp, `document.querySelector('${input}')`);
+    await fillInput(cdp, input, '邮件');
+    await waitForExpression(cdp, "document.querySelectorAll('[data-settings-search-result]:not(:disabled)').length >= 2");
+    await evalInPage(cdp, `document.querySelector('${input}').focus()`);
+    await key('ArrowDown', 40);
+    await key('ArrowDown', 40);
+    await waitForExpression(cdp, "document.activeElement === document.querySelectorAll('[data-settings-search-result]:not(:disabled)')[1]");
+    await key('ArrowUp', 38);
+    await key('ArrowUp', 38);
+    await waitForExpression(cdp, `document.activeElement === document.querySelector('${input}')`);
+    if (mobile) {
+      await scaleText(scale);
+      const clear = await evalInPage(cdp, `(() => {
+        const button = document.querySelector('.mobile-settings-search button');
+        const box = button.getBoundingClientRect();
+        return box.width >= 44 && box.height >= 44
+          && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })()`);
+      if (!clear) throw new Error(`Mobile settings clear button is too small or obstructed: ${label}`);
+      await clickButton(cdp, '清空设置搜索', "document.querySelector('.mobile-settings-search')");
+      await waitForExpression(cdp, `document.activeElement === document.querySelector('${input}') && !document.activeElement.value && !document.querySelector('.mobile-settings-search-results')`);
+    }
+    await fillInput(cdp, input, '数据与存储');
+    await evalInPage(cdp, `document.querySelector('${input}').focus()`);
+    await key('Enter', 13);
+    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=backup] .settings-storage-actions')");
+    await evalInPage(cdp, `(() => {
+      window.__cacheAttempts = 0;
+      window.__betterEmailMockCommandOverride = command => command === 'clear_attachment_cache'
+        ? new Promise((_, reject) => { window.__cacheAttempts++; window.__cacheReject = () => reject(new Error('目标位置暂不可写')); }) : null;
+      const trigger = [...document.querySelectorAll('.settings-storage-actions button')].find(button => button.textContent.includes('清理缓存'));
+      trigger.focus(); trigger.click();
+    })()`);
+    await waitForExpression(cdp, "document.activeElement === document.querySelector('.dialog-card .dialog-button-secondary')");
+    await evalInPage(cdp, "document.querySelector('.dialog-card .dialog-button-danger').focus()");
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await waitForExpression(cdp, "window.__cacheAttempts === 1 && document.activeElement === document.querySelector('.dialog-card')");
+    await evalInPage(cdp, 'window.__cacheReject()');
+    await waitForExpression(cdp, "document.querySelector('.confirm-dialog-error')?.textContent.includes('暂不可写') && document.activeElement === document.querySelector('.dialog-button-danger')");
+    if (!await evalInPage(cdp, "!document.querySelector('.message-toast.toast-error')")) throw new Error(`Duplicate cache failure feedback: ${label}`);
+    if (theme === 'light' && w === 1440 && scale === 1) await captureScreenshot(cdp, `workflow-${label}-cache-retry`);
+    await key('Escape', 27);
+    await waitForExpression(cdp, "!document.querySelector('.dialog-card') && document.activeElement?.textContent.includes('清理缓存')");
+    results.push({ w, h, theme, scale, surface: 'settings-search-and-dialog', keyboardNavigation: true, retryFocus: true, restoredOpener: true });
+    if (theme === 'light' && w === 1440 && scale === 1) {
+      await evalInPage(cdp, `window.__betterEmailMockCommandOverride = command => {
+        if (command === 'list_attachments') throw new Error('模拟附件列表暂时不可用');
+        return null;
+      }`);
+      await clickButton(cdp, '清理缓存', "document.querySelector('.settings-storage-actions')");
+      await clickButton(cdp, '确认清理', "document.querySelector('.dialog-card')");
+      await waitForExpression(cdp, "!document.querySelector('.dialog-card') && document.querySelector('.status-line').textContent.includes('已释放') && document.querySelector('.status-line').textContent.includes('附件列表刷新失败')");
+      results.push({ w, h, theme, surface: 'cache-cleared-with-refresh-failure', clearCompleted: true });
+    }
+
+    await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+    await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"2\"] .message-card-main')");
+    await evalInPage(cdp, "document.querySelector('.message-card[data-message-id=\"2\"] .message-card-main').click()");
+    await waitForExpression(cdp, "document.querySelector('.reader h1')?.textContent.includes('Quarterly') && document.querySelector('.quick-reply-entry')");
+    await evalInPage(cdp, "document.querySelector('.quick-reply-entry').click()");
+    await fillInput(cdp, '.quick-reply textarea', '测试回复正文应保留 Draft text stays available');
+    await evalInPage(cdp, `window.__betterEmailMockCommandOverride = command => {
+      if (command === 'send_message') throw new Error('[SEND_OUTCOME_UNKNOWN] 模拟服务中断');
+      return null;
+    }; document.querySelector('.quick-reply-send').click()`);
+    await waitForExpression(cdp, "document.querySelector('[data-quick-reply-outcome=uncertain]')");
+    await scaleText(scale);
+    const pending = await evalInPage(cdp, `(() => {
+      const editor = document.querySelector('.quick-reply textarea');
+      const send = document.querySelector('.quick-reply-send');
+      const reply = editor.closest('.quick-reply');
+      return { editorPreserved: editor.value.includes('Draft text stays available') && !editor.readOnly && document.activeElement === editor,
+        sendGuardShown: send.disabled && send.textContent.includes('等待确认'),
+        noDuplicateNotice: !document.querySelector('.message-toast.toast-error'),
+        fits: reply.scrollWidth <= reply.clientWidth + 1,
+        minButtonHeight: Math.min(...[...reply.querySelectorAll('footer button')].map(button => button.getBoundingClientRect().height)),
+        attempts: window.__betterEmailMockInvocations.filter(call => call.command === 'send_message').length };
+    })()`);
+    if (!pending.editorPreserved || !pending.sendGuardShown || !pending.noDuplicateNotice || !pending.fits
+      || (mobile && pending.minButtonHeight < 44) || pending.attempts !== 1) {
+      throw new Error(`Quick reply confirmation state at ${label}: ${JSON.stringify(pending)}`);
+    }
+    await evalInPage(cdp, "document.querySelector('.quick-reply').scrollIntoView({ block: 'nearest', behavior: 'instant' })");
+    if (theme === 'light' && (w === 1440 && scale === 1 || w === 390 && scale === 1.5)) {
+      await waitForExpression(cdp, `(() => {
+        const reply = document.querySelector('.quick-reply');
+        const button = reply.querySelector('footer button');
+        const box = button.getBoundingClientRect();
+        return !reply.hasAttribute('data-reply-revealing')
+          && reply.getAnimations({ subtree: true }).every(animation => animation.playState !== 'running')
+          && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })()`);
+      await captureScreenshot(cdp, `workflow-${label}-quick-reply-confirmation`);
+    }
+    results.push({ w, h, theme, scale, surface: 'quick-reply-confirmation', ...pending });
+  }
   writeFileSync(join(captureDir, 'workflow-report.json'), JSON.stringify({ status: 'ok', scenarios: results.length, results }, null, 2));
   console.log(JSON.stringify({ status: 'ok', workflowScenarios: results.length, captureDir }, null, 2));
 }

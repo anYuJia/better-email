@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runNarrowWorkspaceCheck } from './ui-narrow-workspace.mjs';
 
 // Slow and failed IPC fixtures run only in the explicitly seeded mock profile.
 export async function runNavigationQuality(cdp, api) {
@@ -15,6 +16,48 @@ export async function runNavigationQuality(cdp, api) {
   await setUiViewport(cdp, 1180, 760);
   await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
   await waitForExpression(cdp, "document.querySelector('.message-card-main') && document.querySelector('.reader h1')");
+  await runNarrowWorkspaceCheck(cdp, api, checks);
+  for (const [width, height, scale] of [[960, 640, 2], [1180, 760, 1.5]]) {
+    await setUiViewport(cdp, width, height);
+    const restoreFixture = `window.__restoreNarrowReader?.()`;
+    try {
+      await evalInPage(cdp, `(() => {
+        const header = document.querySelector('.reader-header');
+        const address = header.querySelector('.reader-sender-email, .reader-sender-email-text');
+        const selector = '.reader-sender-email, .reader-sender-email-text, .reader-sender-name, .reader-recipient-summary, .reader-actions button.primary-action, .reader-ai-trigger';
+        const nodes = [...header.querySelectorAll(selector)];
+        const sizes = nodes.map(el => parseFloat(getComputedStyle(el).fontSize));
+        const oldSizes = nodes.map(el => el.style.fontSize);
+        const originalAddress = address.textContent;
+        window.__restoreNarrowReader = () => {
+          address.textContent = originalAddress;
+          nodes.forEach((el, i) => { el.style.fontSize = oldSizes[i]; });
+          delete window.__restoreNarrowReader;
+        };
+        address.textContent = 'notifications-from-the-finance-and-operations-team@very-long-organizational-domain.example.com';
+        nodes.forEach((el, i) => { el.style.fontSize = sizes[i] * ${scale} + 'px'; });
+      })()`);
+      await assert(`(() => {
+        const header = document.querySelector('.reader-header');
+        const actions = header.querySelector('.reader-actions');
+        const address = header.querySelector('.reader-sender-email, .reader-sender-email-text');
+        const range = document.createRange();
+        range.selectNodeContents(address);
+        const hr = header.getBoundingClientRect(), ar = actions.getBoundingClientRect();
+        const visible = [...actions.querySelectorAll('.reader-more-menu > summary, .reader-reply-action, .reader-archive-action, .reader-snooze-action, .reader-ai-trigger')];
+        return range.getClientRects().length > 1 && address.scrollWidth <= address.clientWidth + 1
+          && Math.abs(ar.left - hr.left) <= 1 && visible.length >= 4 && visible.every(el => {
+            const r = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return r.left >= hr.left - 1 && r.right <= hr.right + 1 && el.contains(hit);
+          });
+      })()`, `Narrow reader keeps the sender address and all actions visible at ${width}px / ${scale * 100}%`);
+      await captureScreenshot(cdp, `reader-narrow-${width}-${scale * 100}pct`);
+    } finally {
+      await evalInPage(cdp, restoreFixture);
+    }
+  }
+  await setUiViewport(cdp, 1180, 760);
   // Exercise help before opening the lazy composer. Its backdrop must not rely
   // on the composer's separately loaded CSS or become a sidebar grid item.
   await evalInPage(cdp, "document.querySelector('.shortcut-help-button').focus(); document.querySelector('.shortcut-help-button').click()");
@@ -78,9 +121,12 @@ export async function runNavigationQuality(cdp, api) {
   await waitForExpression(cdp, "document.querySelector('.mailbox-load-state [role=alert] button')");
   await assert("!document.querySelector('.mailbox-load-state[aria-busy=true]')", 'Loading failure becomes an explicit retryable error');
   await captureScreenshot(cdp, 'navigation-1180-retry');
-  await evalInPage(cdp, 'window.__betterEmailMockCommandOverride = null; document.querySelector(".mailbox-load-state button").click()');
+  await evalInPage(cdp, 'const retry = document.querySelector(".mailbox-load-state button"); retry.focus(); retry.click()');
+  await waitForExpression(cdp, 'window.__pendingMailboxReads.length === 3 && document.querySelector(".mailbox-load-state[aria-busy=true]")');
+  await assert("document.activeElement === document.querySelector('.message-list-panel')", 'Retry retains keyboard focus in the mail list while loading');
+  await evalInPage(cdp, 'window.__betterEmailMockCommandOverride = null; window.__pendingMailboxReads[2].resolve(null)');
   await waitForExpression(cdp, "!document.querySelector('.mailbox-load-state') && !document.querySelector('.mailbox-list-content[hidden]')");
-  checks.push('Retry releases loading for a successful empty or nonempty result');
+  await assert("document.activeElement === document.querySelector('.message-list-panel')", 'Retry releases loading and keeps keyboard focus after recovery');
   await selectFolder('inbox');
   await waitForExpression(cdp, "!document.querySelector('.mailbox-load-state') && document.querySelectorAll('.message-card-main').length > 3 && document.querySelector('.reader h1')");
   await evalInPage(cdp, `(() => {
@@ -118,8 +164,42 @@ export async function runNavigationQuality(cdp, api) {
   for (const theme of ['light', 'dark']) {
     await evalInPage(cdp, `localStorage.setItem('better-email.theme-mode', '${theme}'); location.reload()`);
     await waitForExpression(cdp, `document.documentElement.dataset.theme === '${theme}' && document.querySelector('.reader-html') && document.querySelector('.message-card-main')`);
+    await assert(`(() => {
+      const read = document.querySelector('.message-card:not(.is-unread) .subject');
+      const unread = document.querySelector('.message-card.is-unread .subject');
+      const sender = unread?.closest('.message-card').querySelector('.sender');
+      const preview = read?.closest('.message-card').querySelector('p');
+      const weight = element => Number(getComputedStyle(element).fontWeight);
+      return read && unread && sender && preview
+        && weight(unread) > weight(read) && weight(unread) > weight(sender)
+        && parseFloat(getComputedStyle(read).fontSize) > parseFloat(getComputedStyle(preview).fontSize)
+        && read.closest('.message-card').getBoundingClientRect().height === 76;
+    })()`, `Desktop list keeps a 76px row with subject and unread hierarchy in ${theme}`);
+    await assert(`(() => {
+      const actions = document.querySelector('.reader-actions');
+      return actions?.querySelector('.reader-reply-action') && actions.querySelector('.reader-more-menu > summary')
+        && !actions.querySelector('.reader-ai-trigger');
+    })()`, `Desktop reader keeps reply visible without a competing AI button in ${theme}`);
     await captureScreenshot(cdp, `workspace-1280-${theme}`);
   }
+
+  // Exercise native keyboard input after the earlier selection changed and
+  // the reader was re-mounted, not just the submenu markup.
+  const pressReaderMenuKey = async (key, code, windowsVirtualKeyCode) => {
+    const event = { key, code, windowsVirtualKeyCode };
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...event });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+  };
+  await evalInPage(cdp, "document.querySelector('.reader-more-menu > summary').focus()");
+  await pressReaderMenuKey('ArrowDown', 'ArrowDown', 40);
+  await waitForExpression(cdp, "document.querySelector('.reader-more-menu[open][data-menu-positioned]')");
+  await evalInPage(cdp, "document.querySelector('[data-context-item=reader-ai-tools]').focus({ preventScroll: true })");
+  await pressReaderMenuKey('ArrowRight', 'ArrowRight', 39);
+  await waitForExpression(cdp, "document.activeElement?.dataset.contextItem === 'ai-summary'");
+  await captureScreenshot(cdp, 'reader-ai-desktop-overflow');
+  await pressReaderMenuKey('Escape', 'Escape', 27);
+  await waitForExpression(cdp, "!document.querySelector('.reader-more-menu[open]') && document.activeElement?.matches('.reader-more-menu > summary')");
+  checks.push('Desktop AI submenu opens with the keyboard and closes back to More');
 
   await setUiViewport(cdp, 1024, 768);
   await waitForExpression(cdp, "document.querySelector('[data-narrow-sidebar-open]')?.getBoundingClientRect().width > 0");
@@ -205,8 +285,8 @@ export async function runNavigationQuality(cdp, api) {
     })()`);
     if (mobile) {
       await evalInPage(cdp, "document.querySelector('[aria-label=\"打开邮箱导航\"]').click()");
-      await waitForExpression(cdp, "document.querySelector('.mobile-mailbox-section button .mobile-mailbox-avatar')");
-      await evalInPage(cdp, "document.querySelector('.mobile-mailbox-section button .mobile-mailbox-avatar').closest('button').click()");
+      await waitForExpression(cdp, "document.querySelector('.mobile-mailbox-account-address')");
+      await evalInPage(cdp, "document.querySelector('.mobile-mailbox-account-address').closest('button').click()");
       await waitForExpression(cdp, "!document.querySelector('.mobile-mailbox-sheet')");
       await evalInPage(cdp, "document.querySelector('.mobile-inbox-actions [aria-label=\"搜索邮件\"]').click()");
     } else {
@@ -235,6 +315,27 @@ export async function runNavigationQuality(cdp, api) {
     if (mobile) {
       await evalInPage(cdp, "document.querySelector('.mobile-inbox-header [aria-label=\"关闭搜索\"]').click()");
       await waitForExpression(cdp, "document.querySelector('.mobile-inbox-title-copy small')?.textContent.startsWith('全部已同步邮箱') && document.querySelector('.message-card[data-message-id=\"99102\"]')");
+    }
+    if (!mobile) {
+      const chooseScope = async (label) => {
+        await evalInPage(cdp, "document.querySelector('.global-search-box .search-scope-menu summary').click()");
+        await waitForExpression(cdp, "document.querySelector('.global-search-box .search-scope-menu[open] [role=menuitemradio]')");
+        await evalInPage(cdp, `[...document.querySelectorAll('.global-search-box .search-scope-menu [role=menuitemradio]')].find(item => item.textContent.trim().startsWith(${JSON.stringify(label)})).click()`);
+      };
+      await evalInPage(cdp, `window.__betterEmailMockCommandOverride = (command, args) =>
+        command === 'list_messages' && args?.accountId === 1 && args?.query === 'ScopeFixture foreign'
+          ? new Promise(resolve => { window.__finishOldAccountSearch = resolve; })
+          : null`);
+      try {
+        await chooseScope('当前账号');
+        await waitForExpression(cdp, "typeof window.__finishOldAccountSearch === 'function'");
+        await chooseScope('全部账号');
+        await waitForExpression(cdp, "document.querySelector('.status-line')?.textContent.includes('搜索范围已切换为：全部已同步邮箱') && document.querySelector('.message-card[data-message-id=\"99102\"]')");
+        await evalInPage(cdp, "(async () => { window.__finishOldAccountSearch([]); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); })()");
+        await assert("document.querySelector('.status-line')?.textContent.includes('搜索范围已切换为：全部已同步邮箱') && !!document.querySelector('.message-card[data-message-id=\"99102\"]')", 'Late account search cannot overwrite all-account rows or the announced scope');
+      } finally {
+        await evalInPage(cdp, "window.__betterEmailMockCommandOverride = null; delete window.__finishOldAccountSearch");
+      }
     }
     await captureScreenshot(cdp, `cross-account-search-${width}`);
     await evalInPage(cdp, "document.querySelector('.message-card[data-message-id=\"99102\"] .message-card-main').click()");
@@ -275,6 +376,18 @@ export async function runNavigationQuality(cdp, api) {
       })()`, 'Changing the search back to the current account narrows conversation membership');
     }
   }
+  await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+  await waitForExpression(cdp, "document.querySelector('.message-card-main')");
+  await evalInPage(cdp, "document.querySelector('.message-card-main').click()");
+  await waitForExpression(cdp, "document.querySelector('.reader-archive-action')");
+  await evalInPage(cdp, "document.querySelector('.reader-archive-action').click()");
+  await waitForExpression(cdp, "document.querySelector('.undo-snackbar') && document.querySelector('.mobile-screen-reader .reader-actions')");
+  await assert(`(() => {
+    const undo = document.querySelector('.undo-snackbar').getBoundingClientRect();
+    const toolbar = document.querySelector('.reader-actions').getBoundingClientRect();
+    return undo.bottom <= toolbar.top && undo.bottom <= innerHeight;
+  })()`, 'Mobile archive undo leaves the reader toolbar reachable');
+  await captureScreenshot(cdp, 'mobile-reader-undo');
   await setUiViewport(cdp, 1440, 900);
   await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
   await waitForExpression(cdp, "document.querySelectorAll('.message-card-main').length > 2");
@@ -377,6 +490,40 @@ export async function runNavigationQuality(cdp, api) {
     await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"1\"]') && !document.querySelector('.message-card[data-message-id=\"2\"]') && !document.querySelector('.bulk-action-issue')");
     await assert("JSON.stringify(window.__retryArchiveIds) === '[2]'", `Only the failed message is retried at ${width}px`);
 
+  }
+
+  await setUiViewport(cdp, 1440, 900);
+  await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+  await waitForExpression(cdp, `document.querySelector('.message-card[data-message-id="2"] .message-select input') && document.querySelector('.btn-load-more')`);
+  await evalInPage(cdp, `(() => {
+    for (const id of [1, 2]) document.querySelector('.message-card[data-message-id="' + id + '"] .message-select input').click();
+    window.__betterEmailMockCommandOverride = async (command, args) => {
+      if (command === 'list_messages' && args?.limit > 41) {
+        if (!args.offset) await new Promise(resolve => { window.__releaseSlowSelectAll = resolve; });
+        else window.__lateSelectionFetched = true;
+      }
+      return null;
+    };
+    document.querySelector('.list-control-row .message-selection-all input').click();
+  })()`);
+  await waitForExpression(cdp, "typeof window.__releaseSlowSelectAll === 'function'");
+  await evalInPage(cdp, `document.querySelector('.message-card[data-message-id="1"] .message-select input').click(); window.__releaseSlowSelectAll()`);
+  await waitForExpression(cdp, "window.__lateSelectionFetched && !document.querySelector('.message-list-footer')?.textContent.includes('正在读取全部邮件')");
+  await assert(`JSON.stringify([...document.querySelectorAll('.message-card.is-selected')].map(row => row.dataset.messageId)) === '["2"]'`, 'A late select-all result cannot undo a manual deselection');
+  await captureScreenshot(cdp, 'late-select-all-preserves-manual-selection');
+  await setUiViewport(cdp, 1280, 800);
+  await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+  await waitForExpression(cdp, "document.querySelector('.sidebar-footer')");
+  await api.clickButton(cdp, '设置', "document.querySelector('.sidebar-footer, .narrow-navigation')");
+  await waitForExpression(cdp, "document.querySelector('.settings-header-search input')");
+  for (const [query, focus] of [['免打扰时段', 'quiet-hours'], ['自动下载附件', 'auto-download']]) {
+    await api.fillInput(cdp, '.settings-header-search input', query);
+    await waitForExpression(cdp, `[...document.querySelectorAll('[data-settings-search-result]:not(:disabled)')].some(result => result.textContent.includes(${JSON.stringify(query)}))`);
+    await evalInPage(cdp, `[...document.querySelectorAll('[data-settings-search-result]:not(:disabled)')].find(result => result.textContent.includes(${JSON.stringify(query)})).focus()`);
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await waitForExpression(cdp, `document.activeElement?.dataset.settingsSearchControl === ${JSON.stringify(focus)}`);
+    checks.push(`Settings search focuses the exact ${focus} control by keyboard`);
   }
   if (captureDir) {
     mkdirSync(captureDir, { recursive: true });

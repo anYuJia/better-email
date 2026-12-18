@@ -138,6 +138,13 @@ function MobileSearchHarness() {
 }
 
 describe('MobileInboxHeader search focus', () => {
+  it('restores focus when navigation closes search without using the header button', () => {
+    const view = render(<MobileInboxHeader {...baseProps} searchOpen />);
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+    view.rerender(<MobileInboxHeader {...baseProps} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '搜索邮件' }));
+  });
+
   it('shows and changes the active search scope on the mobile search screen', () => {
     const onSearchScopeChange = vi.fn();
     render(<MobileInboxHeader {...baseProps} searchOpen onSearchScopeChange={onSearchScopeChange} />);

@@ -11,6 +11,7 @@ import type { Account, AccountScope, Folder } from '../../app/types';
 import { folderIconForRole } from '../../app/appConfig';
 import { useRef } from 'react';
 import useModalAccessibility from '../../hooks/useModalAccessibility';
+import useSurfaceMotion from '../../hooks/useSurfaceMotion';
 
 type MobileMailboxSheetProps = {
   active?: boolean;
@@ -51,11 +52,15 @@ export default function MobileMailboxSheet({
   onOpenSettings,
 }: MobileMailboxSheetProps) {
   const backdropRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   useModalAccessibility({ open: active, dialogRef, backdropRef, initialFocusRef: closeButtonRef, onEscape: onClose });
+  useSurfaceMotion(scrimRef, active, { axis: 'none' });
+  useSurfaceMotion(dialogRef, active, { axis: 'x', distance: -12 });
   return (
     <div ref={backdropRef} className="mobile-sheet-backdrop" role="presentation" onClick={onClose}>
+      <div ref={scrimRef} className="mobile-sheet-scrim" aria-hidden="true" />
       <aside
         ref={dialogRef}
         tabIndex={-1}
@@ -111,7 +116,7 @@ export default function MobileMailboxSheet({
                   </span>
                   <span className="mobile-mailbox-row-copy">
                     <strong>{account.display_name || account.email}</strong>
-                    <small>{account.email}</small>
+                    <small className="mobile-mailbox-account-address">{account.email}</small>
                   </span>
                   {accountScope === account.id && <span className="mobile-mailbox-check" aria-label="当前"><Check size={16} strokeWidth={1.75} aria-hidden="true" /></span>}
                 </button>
@@ -163,6 +168,7 @@ export default function MobileMailboxSheet({
             <PenLine size={20} strokeWidth={1.75} aria-hidden="true" />
             写邮件
           </button>
+          {/* Settings pushes its own destination above this drawer. */}
           <button
             type="button"
             onClick={onOpenSettings}

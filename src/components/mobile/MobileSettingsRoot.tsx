@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { useId, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ChevronRight, X } from 'lucide-react';
+import useCompositionGuard from '../../hooks/useCompositionGuard';
+import { handleSettingsSearchKeys } from '../settings/settingsSearchKeyboard';
 import type { Account, AccountScope } from '../../app/types';
 import {
   accountScopedSections,
@@ -26,6 +28,9 @@ export default function MobileSettingsRoot({
   onOpenSection,
 }: MobileSettingsRootProps) {
   const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const resultId = useId();
+  const ime = useCompositionGuard();
   const normalizedQuery = query.trim().toLowerCase();
   const searchResults = useMemo(() => normalizedQuery
     ? settingsSearchEntries.filter((entry) => (
@@ -40,6 +45,10 @@ export default function MobileSettingsRoot({
   const accountLabel = accountScope === 'all'
     ? '所有邮箱账号'
     : activeAccount?.display_name || activeAccount?.email || '账号';
+  const clearSearch = () => {
+    setQuery('');
+    searchRef.current?.focus({ preventScroll: true });
+  };
   return (
     <section className="mobile-settings-root" aria-label="设置">
       <header className="mobile-settings-header">
@@ -50,7 +59,17 @@ export default function MobileSettingsRoot({
         <span aria-hidden="true" />
       </header>
 
-      <div className="mobile-settings-scroll">
+      <div className="mobile-settings-scroll" onKeyDown={(event) => {
+        if (ime.isComposing(event)) return;
+        if (event.key === 'Escape' && query && event.target instanceof Element
+          && event.target.closest('.mobile-settings-search, .mobile-settings-search-results')) {
+          event.preventDefault();
+          event.stopPropagation();
+          clearSearch();
+          return;
+        }
+        handleSettingsSearchKeys(event, searchRef.current);
+      }}>
         <button
           type="button"
           className="mobile-settings-account-summary"
@@ -75,16 +94,23 @@ export default function MobileSettingsRoot({
           onSubmit={(event) => event.preventDefault()}
         >
           <input
+            ref={searchRef}
             type="search"
             aria-label="搜索设置"
+            aria-controls={normalizedQuery ? resultId : undefined}
             value={query}
             placeholder="搜索设置"
             onChange={(event) => setQuery(event.currentTarget.value)}
+            onCompositionStart={ime.onCompositionStart}
+            onCompositionEnd={ime.onCompositionEnd}
           />
+          {query && <button type="button" aria-label="清空设置搜索" onClick={clearSearch}>
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>}
         </form>
 
         {normalizedQuery ? (
-          <section className="mobile-settings-search-results" aria-label="设置搜索结果">
+          <section id={resultId} className="mobile-settings-search-results" aria-label="设置搜索结果">
             <h2>搜索结果</h2>
             {searchResults.length > 0 ? searchResults.map((entry) => {
               const requiresAccount = entry.section !== 'accounts'
@@ -97,6 +123,7 @@ export default function MobileSettingsRoot({
                 <button
                   type="button"
                   className="mobile-settings-row"
+                  data-settings-search-result=""
                   key={`${entry.section}-${entry.label}`}
                   disabled={disabled}
                   title={disabled ? '请先添加或选择邮箱账号' : entry.path}

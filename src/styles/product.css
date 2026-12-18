@@ -639,13 +639,12 @@
   }
 
   .app-shell.is-mobile-app .mobile-inbox-title-copy small {
-    overflow: hidden;
     color: var(--ui-text-tertiary);
     font-size: 12px;
     font-weight: 400;
     line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .app-shell.is-mobile-app .mobile-inbox-actions {

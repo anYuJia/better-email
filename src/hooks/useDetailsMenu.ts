@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { containWheelWithin } from '../app/wheelContainment';
 import { focusMenuItem, focusPastMenu, getMenuFocusTargets } from '../app/menuFocus';
-import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter, pauseMenuExit } from '../app/transientMenuMotion';
+import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter, menuSurfaceDeactivatedEvent, pauseMenuExit } from '../app/transientMenuMotion';
+import { visualViewportBounds } from '../app/visualViewportBounds';
 
 type UseDetailsMenuOptions = {
   floating?: boolean;
@@ -106,11 +107,11 @@ export function useDetailsMenu(
     const owner = lastPanelRef.current?.parentElement;
     if (owner) cancelMenuExit(owner);
   }, []);
-  const closeMenu = useCallback(({ restoreFocus = true }: { restoreFocus?: boolean } = {}) => {
+  const closeMenu = useCallback(({ restoreFocus = true, immediate = false }: { restoreFocus?: boolean; immediate?: boolean } = {}) => {
     const details = ref.current;
     if (!details) return;
     const panel = getFloatingPanel(details);
-    if (!details.hasAttribute('open')) return;
+    if (!details.hasAttribute('open') && !(immediate && details.hasAttribute('data-menu-exiting'))) return;
     motionOpenRef.current = false;
     const finish = () => {
       if (details.hasAttribute('open')) return;
@@ -122,13 +123,14 @@ export function useDetailsMenu(
     // Closed <details> normally hides its content, even in the top layer.
     // Modern engines can retain that content box without retaining disclosure
     // semantics. Older WebViews close immediately instead of cloning the DOM.
-    const retain = Boolean(panel && typeof CSS !== 'undefined'
+    const retain = Boolean(!immediate && panel && typeof CSS !== 'undefined'
       && CSS.supports?.('selector(details::details-content)') && typeof panel.animate === 'function');
     if (retain) details.setAttribute('data-menu-exiting', '');
     details.removeAttribute('open');
     syncSummaryDisclosureState(details);
     if (retain) exitMenu(panel, details, finish);
     else {
+      cancelMenuExit(details);
       finishMenuEnter(panel);
       if (panel) { panel.setAttribute('inert', ''); panel.setAttribute('aria-hidden', 'true'); }
       finish();
@@ -178,7 +180,7 @@ export function useDetailsMenu(
     }
 
     function positionFloatingMenu() {
-      if (!floating || !menu.hasAttribute('open')) return;
+      if (!floating || !menu.hasAttribute('open') || menu.closest('[inert], [hidden]')) return;
       const summary = menu.querySelector<HTMLElement>('summary');
       const panel = getFloatingPanel(menu);
       if (!summary || !panel) return;
@@ -198,15 +200,20 @@ export function useDetailsMenu(
 
       const summaryRect = summary.getBoundingClientRect();
       const panelRect = panel.getBoundingClientRect();
+      const viewport = visualViewportBounds();
+      const viewportTop = viewport.top + VIEWPORT_GAP;
+      const viewportBottom = viewport.bottom - VIEWPORT_GAP;
       const maximumViewportWidth = Math.max(0, window.innerWidth - VIEWPORT_GAP * 2);
-      const maximumViewportHeight = Math.max(0, window.innerHeight - VIEWPORT_GAP * 2);
+      const maximumViewportHeight = Math.max(0, viewportBottom - viewportTop);
       const panelWidth = Math.min(panel.offsetWidth || panelRect.width, maximumViewportWidth);
       const measuredHeight = Math.min(panel.scrollHeight, maximumViewportHeight);
+      const anchorTop = Math.max(viewportTop, Math.min(summaryRect.top, viewportBottom));
+      const anchorBottom = Math.max(viewportTop, Math.min(summaryRect.bottom, viewportBottom));
       const roomBelow = Math.max(
         0,
-        window.innerHeight - summaryRect.bottom - ANCHOR_GAP - VIEWPORT_GAP,
+        viewportBottom - anchorBottom - ANCHOR_GAP,
       );
-      const roomAbove = Math.max(0, summaryRect.top - ANCHOR_GAP - VIEWPORT_GAP);
+      const roomAbove = Math.max(0, anchorTop - ANCHOR_GAP - viewportTop);
       const placeBelow = roomBelow >= Math.min(measuredHeight, 220) || roomBelow >= roomAbove;
       const availableHeight = placeBelow ? roomBelow : roomAbove;
       const panelHeight = Math.min(measuredHeight, availableHeight);
@@ -218,8 +225,8 @@ export function useDetailsMenu(
         window.innerWidth - panelWidth - VIEWPORT_GAP,
       );
       const top = placeBelow
-        ? summaryRect.bottom + ANCHOR_GAP
-        : Math.max(VIEWPORT_GAP, summaryRect.top - ANCHOR_GAP - panelHeight);
+        ? Math.min(viewportBottom, anchorBottom + ANCHOR_GAP)
+        : Math.max(viewportTop, anchorTop - ANCHOR_GAP - panelHeight);
 
       panel.style.setProperty('left', `${Math.round(left)}px`);
       panel.style.setProperty('top', `${Math.round(top)}px`);
@@ -367,6 +374,17 @@ export function useDetailsMenu(
       if (menu.hasAttribute('open')) closeMenu();
     }
 
+    function handleVisualViewportChange() {
+      if (menu.hasAttribute('open')) scheduleFloatingPosition();
+    }
+
+    function handleSurfaceDeactivation(event: Event) {
+      if (event.target instanceof Element && event.target.contains(menu)) {
+        clearPositionFrame();
+        closeMenu({ immediate: true, restoreFocus: false });
+      }
+    }
+
     function handleWheel(event: WheelEvent) {
       if (!menu.hasAttribute('open')) return;
       const panel = getFloatingPanel(menu);
@@ -385,6 +403,9 @@ export function useDetailsMenu(
     menu.addEventListener('focusout', handleFocusOut);
     window.addEventListener('resize', handleViewportChange);
     window.addEventListener('scroll', handleViewportChange, true);
+    document.addEventListener(menuSurfaceDeactivatedEvent, handleSurfaceDeactivation);
+    window.visualViewport?.addEventListener('resize', handleVisualViewportChange);
+    window.visualViewport?.addEventListener('scroll', handleVisualViewportChange);
     menu.addEventListener('wheel', handleWheel, { passive: false });
     syncSummaryDisclosureState(menu);
     if (menu.hasAttribute('open')) scheduleFloatingPosition();
@@ -398,6 +419,9 @@ export function useDetailsMenu(
       menu.removeEventListener('focusout', handleFocusOut);
       window.removeEventListener('resize', handleViewportChange);
       window.removeEventListener('scroll', handleViewportChange, true);
+      document.removeEventListener(menuSurfaceDeactivatedEvent, handleSurfaceDeactivation);
+      window.visualViewport?.removeEventListener('resize', handleVisualViewportChange);
+      window.visualViewport?.removeEventListener('scroll', handleVisualViewportChange);
       menu.removeEventListener('wheel', handleWheel);
     };
   // Intentionally attach after every render. Some owners keep this hook

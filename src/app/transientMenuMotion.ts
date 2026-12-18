@@ -1,6 +1,8 @@
 /** Visual lifetime is separate from menu ownership. Callers dismiss commands,
  * focus and native <details>/popover state synchronously; the same outgoing DOM
  * is inert, inaccessible and cannot intercept the next pointer gesture. */
+export const menuSurfaceDeactivatedEvent = 'better-email:menu-surface-deactivated';
+
 type RunningMotion = { cancel: () => void; pause: () => void };
 type PaintedFrame = { opacity: string; transform: string; origin: string };
 type ExitMotion = RunningMotion & { element: HTMLElement; sample: () => (PaintedFrame & { bounds: DOMRect }) | null };

@@ -112,17 +112,14 @@ export default function MobileInboxHeader({
   }
 
   useEffect(() => {
-    if (searchOpen && !selectionMode) searchInputRef.current?.focus({ preventScroll: true });
-    else if (restoreSearchFocusRef.current) {
+    if (searchOpen) {
+      restoreSearchFocusRef.current = true;
+      if (!selectionMode) searchInputRef.current?.focus({ preventScroll: true });
+    } else if (!selectionMode && restoreSearchFocusRef.current) {
       restoreSearchFocusRef.current = false;
       searchTriggerRef.current?.focus({ preventScroll: true });
     }
   }, [searchOpen, selectionMode]);
-
-  function closeSearch() {
-    restoreSearchFocusRef.current = true;
-    onCloseSearch();
-  }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     if (ime.isComposing()) { event.preventDefault(); return; }
@@ -200,7 +197,7 @@ export default function MobileInboxHeader({
           type="button"
           className="mobile-header-icon"
           aria-label="关闭搜索"
-          onClick={closeSearch}
+          onClick={onCloseSearch}
         >
           <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -218,7 +215,7 @@ export default function MobileInboxHeader({
             onKeyDown={(event) => {
               if (event.key !== 'Escape' || ime.isComposing(event)) return;
               event.preventDefault();
-              closeSearch();
+              onCloseSearch();
             }}
           />
           <details

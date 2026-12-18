@@ -102,6 +102,7 @@ export default function RecipientField({
   const [highlight, setHighlight] = useState(0);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const [validationMessage, setValidationMessage] = useState(initial.validationMessage);
+  const inputId = useId();
   const suggestionListId = useId();
   const errorId = useId();
   const lastValueRef = useRef(value);
@@ -315,8 +316,8 @@ export default function RecipientField({
 
   return (
     <div className={`composer-recipient-field${menuOpen ? ' has-suggestions' : ''}`}>
-      <label className="composer-field-row">
-        <span>{label}</span>
+      <div className="composer-field-row">
+        <span><label htmlFor={inputId}>{label}</label></span>
         <div className="composer-recipient-editor">
           {chips.map((chip, index) => (
             <span className="composer-recipient-chip" key={`${chip}-${index}`}>
@@ -339,6 +340,7 @@ export default function RecipientField({
             </span>
           ))}
           <input
+            id={inputId}
             ref={inputRef}
             autoComplete="off"
             autoCorrect="off"
@@ -374,7 +376,7 @@ export default function RecipientField({
             onBlur={handleBlur}
           />
         </div>
-      </label>
+      </div>
 
       {actions ? <div className="composer-recipient-actions">{actions}</div> : null}
 

@@ -144,6 +144,13 @@ export default function ComposerPrimaryFields({
   buildInlineImageAttachments,
   onInlineImagesAdded,
 }: ComposerPrimaryFieldsProps) {
+  // Disclosure controls may collapse empty fields, never actual recipients.
+  const hasCc = Boolean(draft.cc.trim());
+  const hasBcc = Boolean(draft.bcc.trim());
+  const ccVisible = ccOpen || hasCc;
+  const bccVisible = bccOpen || hasBcc;
+  const emptyRecipientFieldsOpen = (!hasCc && ccOpen) || (!hasBcc && bccOpen);
+  const optionalRecipientLabel = hasCc ? '密送' : hasBcc ? '抄送' : '抄送和密送';
   const richBodyRef = useRef<HTMLDivElement>(null);
   const attachmentsRef = useRef<HTMLElement>(null);
   const removalFocusRef = useRef<{ index: number; composer: Element | null; trigger: HTMLElement } | null>(null);
@@ -423,34 +430,38 @@ export default function ComposerPrimaryFields({
         onChange={(value) => onPatchDraft({ to: value })}
         onFocus={() => onRecipientFieldFocus?.('to')}
         actions={(
-          mobile ? <button
-            type="button"
-            className="composer-recipient-details-toggle"
-            aria-label={ccOpen || bccOpen ? '收起抄送和密送' : '展开抄送和密送'}
-            title="抄送和密送"
-            aria-expanded={ccOpen || bccOpen}
-            onClick={() => {
-              const nextOpen = !(ccOpen || bccOpen);
-              if (ccOpen !== nextOpen) onToggleCc?.();
-              if (bccOpen !== nextOpen) onToggleBcc?.();
-            }}
-          >
-            {ccOpen || bccOpen
-              ? <ChevronUp size={20} strokeWidth={1.75} aria-hidden="true" />
-              : <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" />}
-          </button> : <>
+          mobile ? (!hasCc || !hasBcc) && (
             <button
               type="button"
-              className={ccOpen ? 'is-active' : ''}
-              aria-expanded={ccOpen}
+              className="composer-recipient-details-toggle"
+              aria-label={`${emptyRecipientFieldsOpen ? '收起' : '展开'}${optionalRecipientLabel}`}
+              title={optionalRecipientLabel}
+              aria-expanded={emptyRecipientFieldsOpen}
+              onClick={() => {
+                const nextOpen = !emptyRecipientFieldsOpen;
+                if (!hasCc && ccOpen !== nextOpen) onToggleCc?.();
+                if (!hasBcc && bccOpen !== nextOpen) onToggleBcc?.();
+              }}
+            >
+              {emptyRecipientFieldsOpen
+                ? <ChevronUp size={20} strokeWidth={1.75} aria-hidden="true" />
+                : <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" />}
+            </button>
+          ) : <>
+            <button
+              type="button"
+              className={ccVisible ? 'is-active' : ''}
+              aria-expanded={ccVisible}
+              disabled={hasCc}
               onClick={() => onToggleCc?.()}
             >
               抄送
             </button>
             <button
               type="button"
-              className={bccOpen ? 'is-active' : ''}
-              aria-expanded={bccOpen}
+              className={bccVisible ? 'is-active' : ''}
+              aria-expanded={bccVisible}
+              disabled={hasBcc}
               onClick={() => onToggleBcc?.()}
             >
               密送
@@ -459,7 +470,7 @@ export default function ComposerPrimaryFields({
         )}
       />
 
-      {ccOpen && (
+      {ccVisible && (
         <RecipientField
           label="抄送"
           placeholder="姓名或邮箱"
@@ -471,7 +482,7 @@ export default function ComposerPrimaryFields({
         />
       )}
 
-      {bccOpen && (
+      {bccVisible && (
         <RecipientField
           label="密送"
           placeholder="姓名或邮箱"

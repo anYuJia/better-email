@@ -67,7 +67,7 @@ describe('AttachmentList compact summary', () => {
     await act(async () => { fireEvent.click(preview); });
     expect(input.onPreview).toHaveBeenCalledWith(photo, preview);
     fireEvent.contextMenu(view.container.querySelectorAll('.attachment-item')[1], { clientX: 20, clientY: 30 });
-    expect(input.onContextMenu).toHaveBeenCalledWith({ attachment: photo, x: 20, y: 30 });
+    expect(input.onContextMenu).toHaveBeenCalledWith({ attachment: photo, trigger: expect.any(HTMLButtonElement), x: 20, y: 30 });
   });
 
   it('opens downloaded files from the compact summary without downloading them again', async () => {

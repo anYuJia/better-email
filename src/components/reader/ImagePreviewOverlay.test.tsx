@@ -54,6 +54,7 @@ function PreviewHarness({
           imagePreview={hook.imagePreview}
           imagePreviewFit={hook.imagePreviewFit}
           imagePreviewZoom={hook.imagePreviewZoom}
+          imagePreviewScale={hook.imagePreviewScale}
           imagePreviewPan={hook.imagePreviewPan}
           imagePreviewLoading={hook.imagePreviewLoading}
           imagePreviewError={hook.imagePreviewError ?? initialError}
@@ -112,6 +113,7 @@ function ContextMenuPreviewHarness() {
           imagePreview={hook.imagePreview}
           imagePreviewFit={hook.imagePreviewFit}
           imagePreviewZoom={hook.imagePreviewZoom}
+          imagePreviewScale={hook.imagePreviewScale}
           imagePreviewPan={hook.imagePreviewPan}
           imagePreviewLoading={hook.imagePreviewLoading}
           imagePreviewError={hook.imagePreviewError}
@@ -157,14 +159,34 @@ describe('image preview modal', () => {
     expect(dialog?.parentElement).toBe(document.body);
   });
 
+  it('reports fitted and original zoom against the natural image dimensions', () => {
+    render(<PreviewHarness />);
+    fireEvent.click(screen.getByRole('button', { name: '打开预览' }));
+    const image = screen.getByRole('img', { name: '测试图片' });
+    Object.defineProperties(image, {
+      offsetWidth: { value: 400 }, offsetHeight: { value: 300 },
+      naturalWidth: { value: 800 }, naturalHeight: { value: 600 },
+    });
+    fireEvent.load(image);
+    const label = document.querySelector('.reader-image-preview-zoom');
+    expect(label?.textContent).toBe('50%');
+    fireEvent.click(screen.getByRole('button', { name: '原始' }));
+    expect(label?.textContent).toBe('100%');
+    expect(image.style.transform).toContain('scale(2)');
+    fireEvent.click(screen.getByRole('button', { name: '适配' }));
+    expect(label?.textContent).toBe('50%');
+    expect(image.style.transform).toBe('');
+  });
+
   it('zooms in and out and closes through the close button, mask and Escape', () => {
     render(<PreviewHarness />);
     fireEvent.click(screen.getByRole('button', { name: '打开预览' }));
     expect(document.querySelector('.reader-image-preview-backdrop')).not.toBeNull();
 
+    fireEvent.load(screen.getByRole('img', { name: '测试图片' }));
     fireEvent.click(screen.getByRole('button', { name: '放大' }));
     fireEvent.click(screen.getByRole('button', { name: '放大' }));
-    const zoomLabel = document.querySelector('.reader-image-preview-toolbar span')?.textContent;
+    const zoomLabel = document.querySelector('.reader-image-preview-zoom')?.textContent;
     expect(zoomLabel).toMatch(/\d+%/);
 
     fireEvent.click(screen.getByRole('button', { name: '关闭图片预览' }));
@@ -258,19 +280,23 @@ describe('image preview modal', () => {
     expect(document.querySelector('.reader-image-preview-backdrop')).toBeNull();
   });
 
-  it('surfaces save-as failures inside the modal without crashing', async () => {
-    vi.mocked(invoke).mockRejectedValue(new Error('附件文件不存在或已被删除。'));
+  it('preserves the loaded image and allows another save after a save-as failure', async () => {
+    vi.mocked(invoke).mockRejectedValueOnce(new Error('无法写入保存位置。')).mockResolvedValueOnce('已另存');
     render(<PreviewHarness saveAsFailure />);
     fireEvent.click(screen.getByRole('button', { name: '打开预览' }));
 
-    fireEvent.click(screen.getByRole('button', { name: '另存为' }));
-    await waitFor(() => {
-      expect(document.querySelector('.reader-image-preview-error')).not.toBeNull();
-    });
-    expect(document.querySelector('.reader-image-preview-error')?.textContent).toContain('附件文件不存在或已被删除');
-    // 错误态仍可关闭，不会卡死。
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(document.querySelector('.reader-image-preview-backdrop')).toBeNull();
+    const image = screen.getByRole('img', { name: '测试图片' });
+    fireEvent.load(image);
+    const save = screen.getByRole('button', { name: '另存为' });
+    save.focus();
+    fireEvent.click(save);
+    expect((await screen.findByRole('alert')).textContent).toContain('无法写入保存位置');
+    expect(screen.getByRole('img', { name: '测试图片' })).toBe(image);
+    expect(document.activeElement).toBe(save);
+    expect(screen.getByRole('button', { name: '放大' })).toHaveProperty('disabled', false);
+    fireEvent.click(save);
+    await waitFor(() => expect(save.hasAttribute('aria-busy')).toBe(false));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('keeps the preview unchanged when the user cancels the system save-as dialog', async () => {
@@ -278,6 +304,7 @@ describe('image preview modal', () => {
     render(<PreviewHarness saveAsFailure />);
     fireEvent.click(screen.getByRole('button', { name: '打开预览' }));
 
+    fireEvent.load(screen.getByRole('img', { name: '测试图片' }));
     fireEvent.click(screen.getByRole('button', { name: '另存为' }));
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith('save_attachment_as', { attachmentId: 42 });
@@ -292,6 +319,7 @@ describe('image preview modal', () => {
     render(<PreviewHarness />);
     fireEvent.click(screen.getByRole('button', { name: '打开预览' }));
 
+    fireEvent.load(screen.getByRole('img', { name: '测试图片' }));
     const dialog = document.querySelector('.reader-image-preview') as HTMLElement;
     const firstButton = screen.getByRole('button', { name: '缩小' });
     const lastButton = screen.getByRole('button', { name: '关闭图片预览' });

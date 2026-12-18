@@ -117,7 +117,7 @@ export default function AttachmentList({
     // trigger because a pointer click does not focus buttons on every platform.
     trigger.focus({ preventScroll: true });
     const bounds = trigger.getBoundingClientRect();
-    onContextMenu({ attachment, ...(position ?? { x: bounds.left, y: bounds.bottom }) });
+    onContextMenu({ attachment, trigger, ...(position ?? { x: bounds.left, y: bounds.bottom }) });
   }
 
   function renderMore(attachment: Attachment) {

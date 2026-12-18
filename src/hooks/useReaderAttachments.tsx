@@ -33,6 +33,8 @@ export default function useReaderAttachments({
     () => new Set(),
   );
   const [attachmentErrors, setAttachmentErrors] = useState<Record<number, string>>({});
+  // Keep the old path unusable even when reloading attachment metadata fails.
+  const [missingLocalPaths, setMissingLocalPaths] = useState<ReadonlyMap<number, string>>(() => new Map());
   const downloadRequestsRef = useRef(new Map<number, Promise<Attachment | null>>());
   const batchRequestsRef = useRef(new Map<number, Promise<void>>());
   const [downloadingBatchMessageIds, setDownloadingBatchMessageIds] = useState<Set<number>>(() => new Set());
@@ -57,7 +59,16 @@ export default function useReaderAttachments({
       const request = Promise.resolve().then(async () => {
         try {
           const fresh = await onDownloadAttachment(attachment);
-          return fresh instanceof Object && fresh !== null ? fresh : null;
+          if (!fresh) return null;
+          if (fresh.is_downloaded && fresh.local_path) {
+            setMissingLocalPaths((current) => {
+              if (!current.has(attachment.id)) return current;
+              const next = new Map(current);
+              next.delete(attachment.id);
+              return next;
+            });
+          }
+          return fresh;
         } catch (error) {
           setAttachmentErrors((current) => ({
             ...current,
@@ -80,8 +91,12 @@ export default function useReaderAttachments({
   );
 
   const regularAttachments = useMemo(
-    () => attachments.filter((attachment) => !attachment.is_inline),
-    [attachments],
+    () => attachments.filter((attachment) => !attachment.is_inline).map((attachment) =>
+      attachment.is_downloaded && missingLocalPaths.get(attachment.id) === attachment.local_path
+        ? { ...attachment, is_downloaded: false, local_path: '' }
+        : attachment,
+    ),
+    [attachments, missingLocalPaths],
   );
   const pendingAttachmentCount = useMemo(
     () => regularAttachments.filter((attachment) => !attachment.is_downloaded).length,
@@ -150,11 +165,19 @@ export default function useReaderAttachments({
         }, trigger ?? null);
       } catch (error) {
         // 预览按钮会吞掉 rejected Promise，错误必须写入附件行，不能静默失败。
-        setAttachmentErrors((currentErrors) => ({
-          ...currentErrors,
-          [current.id]: attachmentErrorMessage(error) || '无法生成附件预览地址，请重新下载后再试。',
-        }));
-        await onRefreshAttachments?.(attachment.message_id);
+        const message = attachmentErrorMessage(error);
+        // Only native missing/invalidated-copy errors invalidate metadata.
+        // A temporary bridge/asset URL failure does not make a valid file disappear.
+        if (current.is_downloaded && /已标记为未下载|附件尚未下载到本地/.test(message)) {
+          const { id, local_path } = current;
+          setMissingLocalPaths((paths) => new Map(paths).set(id, local_path));
+        }
+        setAttachmentErrors((currentErrors) => ({ ...currentErrors, [current.id]: message }));
+        try {
+          await onRefreshAttachments?.(attachment.message_id);
+        } catch {
+          // Refresh is best effort; the row should keep the original error.
+        }
       }
       return;
     }
@@ -185,7 +208,7 @@ export default function useReaderAttachments({
     }
   }, [handleAttachmentDownload]);
 
-  const attachmentMenuItems = useCallback((attachment: Attachment): ContextMenuItem[] => {
+  const attachmentMenuItems = useCallback((attachment: Attachment, trigger?: HTMLElement): ContextMenuItem[] => {
     const downloaded = attachment.is_downloaded;
     const downloading = downloadingAttachmentIds.has(attachment.id);
     const canPreview = attachmentKind(attachment) === 'image';
@@ -197,7 +220,7 @@ export default function useReaderAttachments({
         label: '预览',
         icon: <ImageIcon size={14} />,
         disabled: downloading,
-        onSelect: () => { previewAttachment(attachment).catch(() => undefined); },
+        onSelect: () => { previewAttachment(attachment, trigger).catch(() => undefined); },
       }] : []),
       {
         id: 'open',

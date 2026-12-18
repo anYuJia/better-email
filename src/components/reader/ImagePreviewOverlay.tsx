@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, ImageOff, LoaderCircle, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { PreviewImage } from './useImagePreview';
@@ -9,6 +9,7 @@ type ImagePreviewOverlayProps = {
   imagePreview: PreviewImage;
   imagePreviewFit: boolean;
   imagePreviewZoom: number;
+  imagePreviewScale: number;
   imagePreviewPan: Pan;
   isPanning: boolean;
   imagePreviewLoading: boolean;
@@ -19,7 +20,7 @@ type ImagePreviewOverlayProps = {
   zoomOut: () => void;
   showOriginalSize: () => void;
   resetImagePreview: () => void;
-  saveImageAs: (image: PreviewImage) => Promise<void>;
+  saveImageAs: (image: PreviewImage) => Promise<string | undefined>;
   downloadImage: (image: PreviewImage) => void;
   handleImageLoad: () => void;
   handleImagePreviewError: () => void;
@@ -35,6 +36,7 @@ export default function ImagePreviewOverlay({
   imagePreview,
   imagePreviewFit,
   imagePreviewZoom,
+  imagePreviewScale,
   imagePreviewPan,
   isPanning,
   imagePreviewLoading,
@@ -59,6 +61,23 @@ export default function ImagePreviewOverlay({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
   const onBackgroundRestoredRef = useRef(onBackgroundRestored);
+  const saveInProgress = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | undefined>();
+  const controlsDisabled = imagePreviewLoading || Boolean(imagePreviewError);
+
+  async function handleSaveAs() {
+    if (saveInProgress.current || controlsDisabled) return;
+    saveInProgress.current = true;
+    setSaving(true);
+    setSaveError(undefined);
+    try {
+      setSaveError(await saveImageAs(imagePreview));
+    } finally {
+      saveInProgress.current = false;
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     onBackgroundRestoredRef.current = onBackgroundRestored;
@@ -89,7 +108,10 @@ export default function ImagePreviewOverlay({
     }
     const chromeNode = root.querySelector<HTMLElement>('[data-window-chrome]');
     const backgroundTargets = chromeNode?.parentElement
-      ? Array.from(chromeNode.parentElement.children).filter((element) => element !== chromeNode)
+      ? [
+        ...Array.from(chromeNode.parentElement.children).filter((element) => element !== chromeNode),
+        ...chromeNode.querySelectorAll('.titlebar-sidebar-toggle, .titlebar-center, .titlebar-refresh, .titlebar-sync-status'),
+      ]
       : [root];
     const previousAccessibilityState = new Map<Element, {
       inert: boolean;
@@ -173,48 +195,52 @@ export default function ImagePreviewOverlay({
         className={`reader-image-preview ${imagePreviewFit ? 'is-fit' : 'is-zoomed'}${imagePreviewError ? ' has-error' : ''}`}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="reader-image-preview-toolbar" aria-label="图片预览工具">
+        <div className="reader-image-preview-toolbar" role="group" aria-label="图片预览工具">
           <strong className="reader-image-preview-title" title={imagePreview.alt}>
             {imagePreview.alt || '图片预览'}
           </strong>
-          <span className="reader-image-preview-toolbar-actions">
+          <div className="reader-image-preview-toolbar-actions">
             <button
               type="button"
               aria-label="缩小"
               title="缩小"
               onClick={zoomOut}
-              disabled={Boolean(imagePreviewError)}
+              disabled={controlsDisabled}
             >
               <ZoomOut size={16} />
             </button>
-            <span>{Math.round((imagePreviewFit ? 1 : imagePreviewZoom) * 100)}%</span>
+            <span className="reader-image-preview-zoom">
+              {controlsDisabled ? '–' : `${Math.round(imagePreviewZoom * 100)}%`}
+            </span>
             <button
               type="button"
               aria-label="放大"
               title="放大"
               onClick={zoomIn}
-              disabled={Boolean(imagePreviewError)}
+              disabled={controlsDisabled}
             >
               <ZoomIn size={16} />
             </button>
             <button
               type="button"
               onClick={resetImagePreview}
-              disabled={Boolean(imagePreviewError)}
+              disabled={controlsDisabled}
             >
               适配
             </button>
             <button
               type="button"
               onClick={showOriginalSize}
-              disabled={Boolean(imagePreviewError)}
+              disabled={controlsDisabled}
             >
               原始
             </button>
             <button
               type="button"
-              onClick={() => { void saveImageAs(imagePreview); }}
-              disabled={Boolean(imagePreviewError)}
+              onClick={() => { void handleSaveAs(); }}
+              disabled={controlsDisabled}
+              aria-disabled={saving || undefined}
+              aria-busy={saving || undefined}
             >
               另存为
             </button>
@@ -223,22 +249,23 @@ export default function ImagePreviewOverlay({
               aria-label="下载图片"
               title="下载图片"
               onClick={() => downloadImage(imagePreview)}
-              disabled={Boolean(imagePreviewError)}
+              disabled={controlsDisabled}
             >
               <Download size={16} />
             </button>
-            <button
-              ref={closeButtonRef}
-              type="button"
-              className="reader-image-preview-close"
-              aria-label="关闭图片预览"
-              title="关闭"
-              onClick={onClose}
-            >
-              <X size={16} />
-            </button>
-          </span>
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="reader-image-preview-close"
+            aria-label="关闭图片预览"
+            title="关闭"
+            onClick={onClose}
+          >
+            <X size={16} />
+          </button>
         </div>
+        {saveError && <p className="reader-image-preview-save-error" role="alert">另存为失败：{saveError}</p>}
         {imagePreviewError ? (
           <div className="reader-image-preview-error" role="alert">
             <ImageOff size={26} aria-hidden="true" />
@@ -278,7 +305,7 @@ export default function ImagePreviewOverlay({
               style={{
                 transform: imagePreviewFit
                   ? undefined
-                  : `translate(${imagePreviewPan.x}px, ${imagePreviewPan.y}px) scale(${imagePreviewZoom})`,
+                  : `translate(${imagePreviewPan.x}px, ${imagePreviewPan.y}px) scale(${imagePreviewScale})`,
               }}
               draggable={false}
             />

@@ -1,7 +1,15 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { composerPopoverPosition } from './composerPopoverPosition';
-import { Check, FileSignature, FileText, LoaderCircle, Save, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  FileSignature,
+  FileText,
+  LoaderCircle,
+  Save,
+  Trash2,
+  X,
+} from '../icons';
 import type {
   Account,
   ComposeTemplate,

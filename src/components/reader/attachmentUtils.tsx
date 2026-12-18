@@ -4,7 +4,7 @@ import {
   FileImage,
   FileText,
   FileVideo,
-} from 'lucide-react';
+} from '../icons';
 import type { Attachment } from '../../app/types';
 
 export function attachmentKind(attachment: Attachment) {

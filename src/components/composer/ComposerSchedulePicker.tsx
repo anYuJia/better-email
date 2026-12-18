@@ -1,5 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+} from '../icons';
 import { createPortal } from 'react-dom';
 import { composerPopoverPosition } from './composerPopoverPosition';
 import { useWheelContainment } from '../../hooks/useWheelContainment';

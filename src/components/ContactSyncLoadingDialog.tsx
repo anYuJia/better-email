@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import {
+  RefreshCw,
+} from './icons';
 import useModalAccessibility from '../hooks/useModalAccessibility';
 import './contact-sync-loading.css';
 

@@ -1,5 +1,7 @@
 import { createContext, Suspense, useLayoutEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import {
+  X,
+} from '../icons';
 import useComposerGeometry from '../../hooks/useComposerGeometry';
 import useModalAccessibility from '../../hooks/useModalAccessibility';
 import './composer-frame.css';

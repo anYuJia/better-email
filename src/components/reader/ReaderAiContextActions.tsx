@@ -1,5 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Loader2, MessageSquareText, Sparkles, WandSparkles, X } from 'lucide-react';
+import {
+  Loader2,
+  MessageSquareText,
+  Sparkles,
+  WandSparkles,
+  X,
+} from '../icons';
 import type { Message } from '../../app/types';
 import { aiErrorMessage, generateTemplate, summarizeMessage } from '../../app/aiService';
 import type { AiRequestError } from '../../app/types/ai';

@@ -1,5 +1,9 @@
 import React from 'react';
-import { ChevronDown, Search, X } from 'lucide-react';
+import {
+  ChevronDown,
+  Search,
+  X,
+} from './icons';
 import { describeSearchScope } from '../app/searchScopePresentation';
 import type { MessageSummary, SearchScope } from '../app/types';
 import {

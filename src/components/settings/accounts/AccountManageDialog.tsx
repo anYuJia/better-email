@@ -1,6 +1,9 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { X, Save } from 'lucide-react';
+import {
+  X,
+  Save,
+} from '../../icons';
 import type { Account, IncomingProtocol } from '../../../app/types';
 import AccountRemovalPanel from '../AccountRemovalPanel';
 import {

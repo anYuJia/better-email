@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   ArrowLeft,
-} from 'lucide-react';
+} from './icons';
 import type {
   AccountScope,
   OutboxItem,

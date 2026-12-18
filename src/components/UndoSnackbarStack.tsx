@@ -1,4 +1,7 @@
-import { RotateCcw, X } from 'lucide-react';
+import {
+  RotateCcw,
+  X,
+} from './icons';
 import type { UndoAction } from '../app/types';
 import type { SendUndoDelaySeconds } from '../app/appConfig';
 

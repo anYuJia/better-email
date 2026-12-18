@@ -10,7 +10,7 @@ import {
   Send,
   UsersRound,
   X,
-} from 'lucide-react';
+} from './icons';
 import { isDraftEmpty } from '../app/appConfig';
 import { smtpUploadPercent } from '../app/smtpUploadProgress';
 import type {

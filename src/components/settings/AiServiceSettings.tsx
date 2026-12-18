@@ -4,7 +4,7 @@ import {
   PlugZap,
   Save,
   ShieldAlert,
-} from 'lucide-react';
+} from '../icons';
 import useAiService from '../../hooks/useAiService';
 import { secretDraftLabel } from '../../app/aiServiceConfig';
 import AiSettingsLoadNotice from './AiSettingsLoadNotice';

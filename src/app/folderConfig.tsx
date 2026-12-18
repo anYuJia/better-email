@@ -1,5 +1,13 @@
 import React from 'react';
-import { Archive, Clock, Edit3, Inbox, Mail, Send, Trash2 } from 'lucide-react';
+import {
+  Archive,
+  Clock,
+  Edit3,
+  Inbox,
+  Mail,
+  Send,
+  Trash2,
+} from '../components/icons';
 import type {
   Folder,
   FolderRole,

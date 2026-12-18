@@ -8,7 +8,7 @@ import {
   Settings2,
   UserRound,
   X,
-} from 'lucide-react';
+} from '../icons';
 import type { Contact, DraftInput } from '../../app/types';
 import { parseRecipientInput } from './recipientAddresses';
 import './contact-scan.css';

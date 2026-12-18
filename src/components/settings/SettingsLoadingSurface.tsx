@@ -1,4 +1,6 @@
-import { X } from 'lucide-react';
+import {
+  X,
+} from '../icons';
 import './settings-loading.css';
 
 /** Lightweight first-open surface. Settings code can load without dimming the

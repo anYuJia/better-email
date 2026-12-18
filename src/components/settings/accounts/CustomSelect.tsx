@@ -7,7 +7,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+} from '../../icons';
 import { useWheelContainment } from '../../../hooks/useWheelContainment';
 import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter, pauseMenuExit } from '../../../app/transientMenuMotion';
 import { visualViewportBounds } from '../../../app/visualViewportBounds';

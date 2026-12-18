@@ -7,7 +7,7 @@ import {
   Mailbox,
   RotateCcw,
   Send,
-} from 'lucide-react';
+} from './icons';
 import type { Account } from '../app/types';
 import {
   sendUndoDelayOptions,

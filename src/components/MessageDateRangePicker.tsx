@@ -1,6 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from './icons';
 import useModalAccessibility from '../hooks/useModalAccessibility';
 import { resolveLocalDateTimeRange, type LocalDateTimeRange } from '../mailUtils';
 

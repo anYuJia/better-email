@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Trash2,
+  X,
+} from '../icons';
 import type { Account } from '../../app/types';
 import { formatInvokeError } from '../../app/accountConnectionFlows';
 import { SettingsButton, SettingsSwitch } from './shared';

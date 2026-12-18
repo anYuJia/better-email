@@ -1,5 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, Download, File, FileArchive, FileAudio, FileChartColumn, FileImage, FileSpreadsheet, FileText, FileVideo, MoreHorizontal, Paperclip } from 'lucide-react';
+import {
+  ChevronDown,
+  Download,
+  File,
+  FileArchive,
+  FileAudio,
+  FileChartColumn,
+  FileImage,
+  FileSpreadsheet,
+  FileText,
+  FileVideo,
+  MoreHorizontal,
+  Paperclip,
+} from '../icons';
 import type { Attachment } from '../../app/types';
 import { formatBytes } from '../../mailUtils';
 import { attachmentKind, attachmentTypeDescription } from './attachmentUtils';

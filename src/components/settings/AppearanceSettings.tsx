@@ -1,4 +1,8 @@
-import { Monitor, Moon, Sun } from 'lucide-react';
+import {
+  Monitor,
+  Moon,
+  Sun,
+} from '../icons';
 import type { KeyboardEvent } from 'react';
 import {
   SettingsRow,

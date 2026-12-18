@@ -13,7 +13,7 @@ import {
   ShieldOff,
   Sparkles,
   Trash2,
-} from 'lucide-react';
+} from '../icons';
 import { canSnoozeRole } from '../../app/snooze';
 import {
   canArchiveMessageRole,

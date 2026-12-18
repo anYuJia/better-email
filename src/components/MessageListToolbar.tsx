@@ -1,5 +1,12 @@
 import React from 'react';
-import { ArrowDownWideNarrow, ArrowUpWideNarrow, ListFilter, Menu, PenLine, X } from 'lucide-react';
+import {
+  ArrowDownWideNarrow,
+  ArrowUpWideNarrow,
+  ListFilter,
+  Menu,
+  PenLine,
+  X,
+} from './icons';
 import { filters, listSortOptions } from '../app/appConfig';
 import type {
   FilterMode,

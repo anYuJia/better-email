@@ -6,7 +6,7 @@ import {
   LoaderCircle,
   Save,
   X,
-} from 'lucide-react';
+} from '../icons';
 import SettingsPageShell from './SettingsPageShell';
 import AccountSwitcher from '../AccountSwitcher';
 import type { Account, AccountScope } from '../../app/types';

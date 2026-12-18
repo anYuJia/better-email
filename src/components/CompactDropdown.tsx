@@ -1,5 +1,8 @@
 import React from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+} from './icons';
 import { useDetailsMenu } from '../hooks/useDetailsMenu';
 import { focusMenuItem } from '../app/menuFocus';
 

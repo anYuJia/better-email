@@ -7,7 +7,7 @@ import {
   Coffee,
   MoonStar,
   X,
-} from 'lucide-react';
+} from './icons';
 import {
   buildSnoozeOptions,
   parseFutureDateTimeLocal,

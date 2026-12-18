@@ -6,7 +6,7 @@ import {
   LoaderCircle,
   Mail,
   ShieldCheck,
-} from 'lucide-react';
+} from './icons';
 import type { AccountCreateInput, IncomingProtocol } from '../app/types';
 import { providerPresetForEmail } from '../providerCatalog';
 import {

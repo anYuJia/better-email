@@ -1,4 +1,7 @@
-import { Mail, X } from 'lucide-react';
+import {
+  Mail,
+  X,
+} from './icons';
 import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import useModalAccessibility from '../hooks/useModalAccessibility';
 import type { ComposerSaveResult } from '../app/types';

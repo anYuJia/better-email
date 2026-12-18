@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Copy, Minus, PanelLeft, PanelLeftClose, RefreshCw, Square, X } from 'lucide-react';
+import {
+  Copy,
+  Minus,
+  PanelLeft,
+  PanelLeftClose,
+  RefreshCw,
+  Square,
+  X,
+} from './icons';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { logError } from '../app/logger';

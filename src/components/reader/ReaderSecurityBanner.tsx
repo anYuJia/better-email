@@ -1,5 +1,10 @@
 import { useId, useRef, useState } from 'react';
-import { ChevronDown, MoreHorizontal, ShieldAlert, ShieldCheck } from 'lucide-react';
+import {
+  ChevronDown,
+  MoreHorizontal,
+  ShieldAlert,
+  ShieldCheck,
+} from '../icons';
 import { readerSecurityCopy } from '../../app/readerSecurityCopy';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';
 

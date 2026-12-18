@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type React from 'react';
-import { X } from 'lucide-react';
+import {
+  X,
+} from '../icons';
 import { useWheelContainment } from '../../hooks/useWheelContainment';
 import type { ContactSearchEntry } from './contactSuggestions';
 import { matchingContacts } from './contactSuggestions';

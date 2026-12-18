@@ -2,7 +2,7 @@ import {
   ChevronRight,
   Search,
   X,
-} from 'lucide-react';
+} from '../icons';
 import {
   memo,
   useEffect,

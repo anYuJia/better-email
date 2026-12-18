@@ -4,7 +4,7 @@ import {
   ExternalLink,
   Github,
   RefreshCw,
-} from 'lucide-react';
+} from '../icons';
 import packageJson from '../../../package.json';
 import {
   checkForAppUpdate,

@@ -1,4 +1,9 @@
-import { ExternalLink, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  ExternalLink,
+  KeyRound,
+  RefreshCw,
+  ShieldCheck,
+} from '../icons';
 import type {
   OAuthCallbackReport,
   OAuthRefreshReport,

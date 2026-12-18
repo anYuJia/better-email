@@ -9,7 +9,7 @@ import {
   UserPlus,
   Users,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type {
   Account,

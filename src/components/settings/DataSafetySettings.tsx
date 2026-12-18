@@ -8,7 +8,7 @@ import {
   RotateCcw,
   Trash2,
   Upload,
-} from 'lucide-react';
+} from '../icons';
 import ConfirmDialog from '../ConfirmDialog';
 import type {
   AppSettingsReport,

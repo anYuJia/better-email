@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { Copy, Minus, Square, X } from 'lucide-react';
+import {
+  Copy,
+  Minus,
+  Square,
+  X,
+} from './icons';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { logError } from '../app/logger';

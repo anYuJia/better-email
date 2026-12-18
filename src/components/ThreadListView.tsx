@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MessageSquare, Search, VolumeX } from 'lucide-react';
+import {
+  MessageSquare,
+  Search,
+  VolumeX,
+} from './icons';
 import type { ThreadSummary } from '../app/types';
 import { formatDate, formatListDate } from '../mailUtils';
 import { calculateVisibleRange } from './messageListLayout';

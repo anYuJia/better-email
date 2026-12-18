@@ -8,7 +8,7 @@ import {
   Save,
   ShieldAlert,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type { AiServiceConfig } from '../../app/types/ai';

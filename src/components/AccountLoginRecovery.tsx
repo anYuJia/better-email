@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { AlertTriangle, ChevronDown } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronDown,
+} from './icons';
 import type { Account, AccountScope } from '../app/types';
 import type { SettingsSectionId } from './settings/settingsNavigation';
 import useAccountCredentialHealth from '../hooks/useAccountCredentialHealth';

@@ -1,4 +1,9 @@
-import { AlertCircle, FileUp, RotateCw, X } from 'lucide-react';
+import {
+  AlertCircle,
+  FileUp,
+  RotateCw,
+  X,
+} from '../icons';
 import { useEffect, useId, useLayoutEffect, useRef, type FocusEvent } from 'react';
 import type { AttachmentImportItem } from '../../app/attachmentImports';
 import type { ComposerSendIssue } from '../../hooks/useComposerSend';

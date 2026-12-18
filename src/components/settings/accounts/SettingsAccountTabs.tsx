@@ -1,5 +1,7 @@
 import { memo } from 'react';
-import { AtSign } from 'lucide-react';
+import {
+  AtSign,
+} from '../../icons';
 
 export type SettingsAccountTabOption = {
   id: number;

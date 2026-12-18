@@ -1,7 +1,7 @@
 import {
   FolderPlus,
   RefreshCw,
-} from 'lucide-react';
+} from '../icons';
 import { imapMailboxDisplayName } from '../../app/imapMailboxDisplay';
 import {
   MIXED_ACCOUNT_SETTING_VALUE,

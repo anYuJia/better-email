@@ -6,7 +6,7 @@ import {
   MoreHorizontal,
   Settings,
   X,
-} from 'lucide-react';
+} from './icons';
 import type {
   Account,
   AccountScope,

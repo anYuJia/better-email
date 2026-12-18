@@ -13,8 +13,8 @@ import {
   Sparkles,
   UserRound,
   Workflow,
-  type LucideIcon,
-} from 'lucide-react';
+  type IconComponent,
+} from '../icons';
 
 export type SettingsSectionId =
   | 'general'
@@ -38,7 +38,7 @@ export type SettingsNavigationItem = {
   label: string;
   description: string;
   keywords?: string[];
-  icon: LucideIcon;
+  icon: IconComponent;
 };
 
 export type SettingsNavigationGroup = {

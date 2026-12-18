@@ -1,5 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { MoreHorizontal, Paperclip, Star } from 'lucide-react';
+import {
+  MoreHorizontal,
+  Paperclip,
+  Star,
+} from './icons';
 import type { MessageSummary } from '../app/types';
 import { formatDate, formatListDate, mailboxListPreview } from '../mailUtils';
 import { writeMessageDragPayload } from './messageDrag';

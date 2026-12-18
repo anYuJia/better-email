@@ -6,7 +6,7 @@ import {
   Settings,
   UserRound,
   X,
-} from 'lucide-react';
+} from '../icons';
 import type { Account, AccountScope, Folder } from '../../app/types';
 import { folderIconForRole } from '../../app/appConfig';
 import { useRef } from 'react';

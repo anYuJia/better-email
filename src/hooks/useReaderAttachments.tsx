@@ -1,5 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Copy, Download, ExternalLink, FolderOpen, ImageIcon } from 'lucide-react';
+import {
+  Copy,
+  Download,
+  ExternalLink,
+  FolderOpen,
+  ImageIcon,
+} from '../components/icons';
 import type { Attachment } from '../app/types';
 import { attachmentKind } from '../components/reader/attachmentUtils';
 import { attachmentErrorMessage } from '../components/reader/useInlineImages';

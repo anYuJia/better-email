@@ -1,5 +1,9 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ChevronRight,
+  X,
+} from '../icons';
 import useCompositionGuard from '../../hooks/useCompositionGuard';
 import { handleSettingsSearchKeys } from '../settings/settingsSearchKeyboard';
 import type { Account, AccountScope } from '../../app/types';

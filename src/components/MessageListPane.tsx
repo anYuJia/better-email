@@ -4,7 +4,7 @@ import {
   Volume2,
   VolumeX,
   ListChecks,
-} from 'lucide-react';
+} from './icons';
 import {
   listSortOptions,
 } from '../app/appConfig';

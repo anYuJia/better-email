@@ -16,7 +16,7 @@ import {
   StarOff,
   Tag,
   Trash2,
-} from 'lucide-react';
+} from './icons';
 import { movableFoldersForBulk } from '../app/appConfig';
 import { canSnoozeRole } from '../app/snooze';
 import {

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Check, Info, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Check,
+  Info,
+  X,
+} from './icons';
 import type { PendingSendUndo } from './UndoSnackbarStack';
 import { formatDate } from '../mailUtils';
 

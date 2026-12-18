@@ -1,4 +1,7 @@
-import { ChevronRight, UserRound } from 'lucide-react';
+import {
+  ChevronRight,
+  UserRound,
+} from '../../icons';
 import type { Account, AccountScope } from '../../../app/types';
 import SettingsNotice from './SettingsNotice';
 import SettingsSection from './SettingsSection';

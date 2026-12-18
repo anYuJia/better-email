@@ -1,4 +1,9 @@
-import { Eye, EyeOff, Plus, X } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Plus,
+  X,
+} from '../../icons';
 import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { AccountCreateInput, IncomingProtocol } from '../../../app/types';

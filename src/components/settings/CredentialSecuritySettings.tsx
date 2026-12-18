@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   Trash2,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { buildProviderCredentialGuidance } from '../../app/providerCredentialGuidance';
 import type {
   Account,

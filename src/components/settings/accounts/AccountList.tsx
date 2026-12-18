@@ -1,5 +1,8 @@
 import { memo } from 'react';
-import { AtSign, Plus } from 'lucide-react';
+import {
+  AtSign,
+  Plus,
+} from '../../icons';
 import type { Account } from '../../../app/types';
 import { providerPresetForEmail } from '../../../providerCatalog';
 import { SettingsButton } from '../shared';

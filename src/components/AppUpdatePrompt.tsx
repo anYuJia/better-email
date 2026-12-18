@@ -1,4 +1,9 @@
-import { AlertCircle, Download, RefreshCw, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Download,
+  RefreshCw,
+  X,
+} from './icons';
 import type { AppUpdate, UpdateInstallProgress } from '../app/updateService';
 
 type AppUpdatePromptProps = {

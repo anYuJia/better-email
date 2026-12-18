@@ -1,4 +1,6 @@
-import { PenLine } from 'lucide-react';
+import {
+  PenLine,
+} from '../icons';
 
 type MobileBottomNavProps = {
   onCompose: () => void;

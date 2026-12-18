@@ -10,7 +10,7 @@ import {
   Star,
   Trash2,
   Wand2,
-} from 'lucide-react';
+} from '../icons';
 import type { ComposeTemplate } from '../../app/types/composer';
 import type { Account } from '../../app/types/account';
 import type { AccountScope } from '../../app/types';

@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import { LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Trash2,
+} from '../icons';
 import {
   ruleActionParts,
   ruleActionPresets,

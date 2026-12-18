@@ -1,4 +1,7 @@
-import { ShieldAlert, Sparkles } from 'lucide-react';
+import {
+  ShieldAlert,
+  Sparkles,
+} from '../../icons';
 import type { Account, AccountScope, RemoteImageTrust } from '../../../app/types';
 import {
   MIXED_ACCOUNT_SETTING_VALUE,

@@ -1,4 +1,6 @@
-import { ChevronRight } from 'lucide-react';
+import {
+  ChevronRight,
+} from '../icons';
 import type {
   SettingsNavigationItem,
   SettingsSectionId,

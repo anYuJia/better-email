@@ -1,7 +1,7 @@
 import {
   MoreHorizontal,
   X,
-} from 'lucide-react';
+} from './icons';
 import { useEffect, useRef } from 'react';
 import {
   buildMessageCollectionActionState,

@@ -1,5 +1,10 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { Pencil, Plus, Tag, Trash2 } from 'lucide-react';
+import {
+  Pencil,
+  Plus,
+  Tag,
+  Trash2,
+} from '../icons';
 import type { Label } from '../../app/types';
 import { logError } from '../../app/logger';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';

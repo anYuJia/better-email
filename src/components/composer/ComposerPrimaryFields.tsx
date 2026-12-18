@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type React from 'react';
-import { ChevronDown, ChevronUp, File, FileArchive, FileImage, FileSpreadsheet, FileText, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  File,
+  FileArchive,
+  FileImage,
+  FileSpreadsheet,
+  FileText,
+  X,
+} from '../icons';
 import type { Contact, DraftInput, OutboundAttachmentInput } from '../../app/types';
 import { formatBytes } from '../../mailUtils';
 import { buildContactSearchEntries } from './contactSuggestions';

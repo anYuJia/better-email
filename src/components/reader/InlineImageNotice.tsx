@@ -1,4 +1,6 @@
-import { ImageIcon } from 'lucide-react';
+import {
+  ImageIcon,
+} from '../icons';
 import type { InlineImageResolution } from '../../app/inlineImages';
 
 type InlineImageNoticeProps = {

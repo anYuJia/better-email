@@ -1,5 +1,12 @@
 import React from 'react';
-import { ChevronDown, ChevronsUpDown, Layers3, Plus, Settings, Star } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronsUpDown,
+  Layers3,
+  Plus,
+  Settings,
+  Star,
+} from './icons';
 import type { Account, AccountScope } from '../app/types';
 import ContextMenu, { type ContextMenuItem } from './ContextMenu';
 import './account-switcher.css';

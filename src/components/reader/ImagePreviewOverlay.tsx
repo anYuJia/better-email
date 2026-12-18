@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, ImageOff, LoaderCircle, X, ZoomIn, ZoomOut } from 'lucide-react';
+import {
+  Download,
+  ImageOff,
+  LoaderCircle,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from '../icons';
 import type { PreviewImage } from './useImagePreview';
 
 type Pan = { x: number; y: number };

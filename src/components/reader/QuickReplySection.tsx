@@ -1,5 +1,9 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { Maximize2, Reply, Send } from 'lucide-react';
+import {
+  Maximize2,
+  Reply,
+  Send,
+} from '../icons';
 import type { Message } from '../../app/types';
 import type { ComposerSendIssue } from '../../hooks/useComposerSend';
 

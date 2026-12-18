@@ -1,4 +1,7 @@
-import { Languages, Loader2 } from 'lucide-react';
+import {
+  Languages,
+  Loader2,
+} from '../icons';
 import type { MessageTranslationState } from '../../hooks/useMessageTranslation';
 
 type ReaderTranslationPanelProps = {

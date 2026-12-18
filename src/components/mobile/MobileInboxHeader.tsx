@@ -9,7 +9,7 @@ import {
   Search,
   SlidersHorizontal,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { filters } from '../../app/appConfig';
 import type { FilterMode, ListMode, SearchScope } from '../../app/types';
 import { describeSearchScope } from '../../app/searchScopePresentation';

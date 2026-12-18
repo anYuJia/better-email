@@ -1,6 +1,10 @@
 import { anchoredScrollTop } from './messageListAnchor';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Inbox, RefreshCw, Search } from 'lucide-react';
+import {
+  Inbox,
+  RefreshCw,
+  Search,
+} from './icons';
 import type {
   FilterMode,
   MessageSummary,

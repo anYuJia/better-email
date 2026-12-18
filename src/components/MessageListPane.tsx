@@ -41,6 +41,7 @@ export type MessageListPaneProps = {
   bulkActionProgress?: string | null;
   onRetryBulkAction?: () => void;
   onRefreshBulkResult?: () => void;
+  mailboxScopeLabel?: string;
   searchResultScope?: string;
   onDismissBulkActionIssue?: () => void;
   mailboxPending?: boolean;
@@ -113,6 +114,7 @@ function MessageListPane({
   bulkActionProgress,
   onRetryBulkAction,
   onRefreshBulkResult,
+  mailboxScopeLabel,
   searchResultScope,
   onDismissBulkActionIssue,
   mailboxPending = false,
@@ -185,6 +187,11 @@ function MessageListPane({
     paneRef.current?.focus({ preventScroll: true });
     onExpandSearch?.();
   }, [onExpandSearch]);
+  const handleRetryMailbox = () => {
+    // The retry action disappears as soon as the next request starts.
+    paneRef.current?.focus({ preventScroll: true });
+    onRetryMailbox?.();
+  };
   const [messageMenu, setMessageMenu] = React.useState<{
     x: number;
     y: number;
@@ -409,6 +416,7 @@ function MessageListPane({
           listMode={listMode}
           listSort={listSort}
           currentViewLabel={currentViewLabel}
+          mailboxScopeLabel={mailboxScopeLabel}
           searchResultScope={searchResultScope}
           bulkActionBusy={Boolean(bulkActionProgress)}
           visibleListSummary={mailboxUnavailable ? '' : visibleListSummary}
@@ -471,11 +479,11 @@ function MessageListPane({
       </div>}
       {mailboxUnavailable && (
         <div className="mailbox-load-state" aria-busy={mailboxPending}>
-          {mailboxError ? <div role="alert"><strong>暂时无法显示邮件</strong><p>{mailboxError}</p><button type="button" className="mailbox-state-action" onClick={onRetryMailbox}>重新加载</button></div>
+          {mailboxError ? <div role="alert"><strong>暂时无法显示邮件</strong><p>{mailboxError}</p><button type="button" className="mailbox-state-action" onClick={handleRetryMailbox}>重新加载</button></div>
             : <MailboxLoadingPlaceholder listMode={listMode} />}
         </div>
       )}
-      {!mailboxUnavailable && mailboxError && <div className="message-list-refresh-error" role="alert"><span>{mailboxError}</span><button type="button" className="mailbox-state-action" onClick={onRetryMailbox}>重试</button></div>}
+      {!mailboxUnavailable && mailboxError && <div className="message-list-refresh-error" role="alert"><span>{mailboxError}</span><button type="button" className="mailbox-state-action" onClick={handleRetryMailbox}>重试</button></div>}
       {!mailboxUnavailable && threadMenuError && <div className="message-list-refresh-error" role="alert">{threadMenuError}</div>}
       <div className="mailbox-list-content" hidden={mailboxUnavailable}>
       {listMode === 'threads' ? (

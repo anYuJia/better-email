@@ -29,6 +29,17 @@ export default function useMessageSelectionControls(
   const previousSelectedCountRef = useRef(selectedMessageIds.length);
   const selectAllRequestRef = useRef(0);
 
+  const cancelPendingSelection = useCallback(() => {
+    selectAllRequestRef.current += 1;
+    groupRequestRef.current += 1;
+    dateRangeRequestRef.current += 1;
+    groupBusyRef.current = false;
+    dateRangeBusyRef.current = false;
+    setSelectingAll?.(false);
+    setGroupSyncBusy(false);
+    setDateRangeBusy(false);
+  }, [setSelectingAll]);
+
   useEffect(() => {
     messages.forEach((message) => messageSnapshotRef.current.set(message.id, message));
   }, [messages]);
@@ -36,11 +47,12 @@ export default function useMessageSelectionControls(
   useEffect(() => {
     if (selectionContextRef.current === selectionContextKey) return;
     selectionContextRef.current = selectionContextKey;
+    cancelPendingSelection();
     messageSnapshotRef.current.clear();
     setSnapshotRevision((current) => current + 1);
     setSelectionMode('none');
     if (selectedMessageIds.length > 0) setSelectedMessageIds([]);
-  }, [selectedMessageIds.length, selectionContextKey, setSelectedMessageIds]);
+  }, [cancelPendingSelection, selectedMessageIds.length, selectionContextKey, setSelectedMessageIds]);
 
   useEffect(() => {
     const hadSelectedMessages = previousSelectedCountRef.current > 0;
@@ -66,30 +78,23 @@ export default function useMessageSelectionControls(
   const selectedMessages = useMemo(() => {
     const visibleById = new Map(messages.map((message) => [message.id, message]));
     const seen = new Set<number>();
-    // Snapshot entries are written synchronously by rememberMessages before
-    // selected ids are committed, so off-page selections remain actionable.
+    // Rendered rows have the latest mailbox state. Cached summaries are only
+    // a fallback for selected messages that are not on a loaded page.
     return selectedMessageIds.flatMap((id) => {
       if (seen.has(id)) return [];
       seen.add(id);
-      const message = messageSnapshotRef.current.get(id) ?? visibleById.get(id);
+      const message = visibleById.get(id) ?? messageSnapshotRef.current.get(id);
       return message ? [message] : [];
     });
   }, [messages, selectedMessageIds, snapshotRevision]);
 
   const clearSelection = useCallback(() => {
-    selectAllRequestRef.current += 1;
-    groupRequestRef.current += 1;
-    dateRangeRequestRef.current += 1;
-    groupBusyRef.current = false;
-    dateRangeBusyRef.current = false;
-    setSelectingAll?.(false);
-    setGroupSyncBusy(false);
-    setDateRangeBusy(false);
+    cancelPendingSelection();
     messageSnapshotRef.current.clear();
     setSnapshotRevision((current) => current + 1);
     setSelectionMode('none');
     setSelectedMessageIds([]);
-  }, [setSelectedMessageIds, setSelectingAll]);
+  }, [cancelPendingSelection, setSelectedMessageIds]);
 
   const markPartialSelection = useCallback((sourceMessages: MessageSummary[] = []) => {
     rememberMessages(sourceMessages);
@@ -102,6 +107,8 @@ export default function useMessageSelectionControls(
   }, [rememberMessages]);
 
   const toggleMessageSelection = useCallback((messageId: number, checked: boolean) => {
+    // A user changing one checkbox is a newer intent than a pending full-result query.
+    cancelPendingSelection();
     if (checked) {
       const message = messages.find((item) => item.id === messageId);
       if (message) rememberMessages([message]);
@@ -111,17 +118,16 @@ export default function useMessageSelectionControls(
       if (checked) return current.includes(messageId) ? current : [...current, messageId];
       return current.filter((id) => id !== messageId);
     });
-  }, [markPartialSelection, messages, rememberMessages, setSelectedMessageIds]);
+  }, [cancelPendingSelection, markPartialSelection, messages, rememberMessages, setSelectedMessageIds]);
 
   const toggleAllMessages = useCallback(async (checked: boolean): Promise<number | null> => {
-    const requestId = selectAllRequestRef.current + 1;
-    selectAllRequestRef.current = requestId;
     if (!checked) {
       clearSelection();
-      setSelectingAll?.(false);
       return null;
     }
 
+    cancelPendingSelection();
+    const requestId = selectAllRequestRef.current;
     const refreshId = mailboxRefreshRef?.current;
     setSelectingAll?.(true);
     try {
@@ -141,14 +147,14 @@ export default function useMessageSelectionControls(
     } finally {
       if (requestId === selectAllRequestRef.current) setSelectingAll?.(false);
     }
-  }, [clearSelection, loadAllMessages, mailboxRefreshRef, markAllSelected, messages, setSelectingAll, setSelectedMessageIds, setStatus]);
+  }, [cancelPendingSelection, clearSelection, loadAllMessages, mailboxRefreshRef, markAllSelected, messages, setSelectingAll, setSelectedMessageIds, setStatus]);
 
   const toggleMessageGroup = useCallback(async (groupId: string, visibleMessageIds: number[], checked: boolean) => {
     if (groupBusyRef.current || dateRangeBusyRef.current) return;
+    cancelPendingSelection();
     groupBusyRef.current = true;
     setGroupSyncBusy(true);
-    const requestId = groupRequestRef.current + 1;
-    groupRequestRef.current = requestId;
+    const requestId = groupRequestRef.current;
     const startedRefreshId = mailboxRefreshRef?.current;
     try {
       const sourceMessages = loadAllMessages ? await loadAllMessages() : messages;
@@ -179,14 +185,14 @@ export default function useMessageSelectionControls(
         setGroupSyncBusy(false);
       }
     }
-  }, [loadAllMessages, mailboxRefreshRef, messages, rememberMessages, setSelectedMessageIds, setStatus]);
+  }, [cancelPendingSelection, loadAllMessages, mailboxRefreshRef, messages, rememberMessages, setSelectedMessageIds, setStatus]);
 
   const selectMessagesByDateRange = useCallback(async (range: LocalDateTimeRange) => {
     if (groupBusyRef.current || dateRangeBusyRef.current) return;
+    cancelPendingSelection();
     dateRangeBusyRef.current = true;
     setDateRangeBusy(true);
-    const requestId = dateRangeRequestRef.current + 1;
-    dateRangeRequestRef.current = requestId;
+    const requestId = dateRangeRequestRef.current;
     const startedRefreshId = mailboxRefreshRef?.current;
     try {
       const sourceMessages = loadAllMessages ? await loadAllMessages() : messages;
@@ -211,7 +217,7 @@ export default function useMessageSelectionControls(
         setDateRangeBusy(false);
       }
     }
-  }, [loadAllMessages, mailboxRefreshRef, messages, rememberMessages, setSelectedMessageIds, setStatus]);
+  }, [cancelPendingSelection, loadAllMessages, mailboxRefreshRef, messages, rememberMessages, setSelectedMessageIds, setStatus]);
 
   return {
     toggleGroup: toggleMessageGroup,

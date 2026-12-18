@@ -58,6 +58,44 @@ describe('useMessageSelectionControls', () => {
     expect(result.current.groupSyncBusy).toBe(false);
     expect(result.current.isAllMessagesSelected).toBe(false);
   });
+  it('uses the newly rendered state for visible selected rows without losing off-page rows', async () => {
+    const visible = message(1, localDay(0));
+    const offPage = message(2, localDay(0));
+    const { result, rerender } = renderHook(({ items }: { items: MessageSummary[] }) => {
+      const [selected, setSelected] = useState<number[]>([]);
+      return useMessageSelectionControls(items, setSelected, vi.fn(), async () => [visible, offPage], undefined, selected);
+    }, { initialProps: { items: [visible] } });
+
+    await act(async () => { await result.current.toggleAllMessages(true); });
+    rerender({ items: [{ ...visible, is_read: false, is_starred: true, labels: ['工作'] }] });
+    expect(result.current.selectedMessages.map(({ id }) => id)).toEqual([1, 2]);
+    expect(result.current.selectedMessages[0]).toMatchObject({ is_read: false, is_starred: true, labels: ['工作'] });
+    expect(result.current.selectedMessages[1]).toBe(offPage);
+  });
+
+  it.each(['all', 'group', 'date'] as const)('keeps a manual deselection when a pending %s query returns', async (kind) => {
+    const day = localDateKey(localDay(0))!;
+    const visible = [message(1, localDay(0)), message(2, localDay(0))];
+    let finish!: (items: MessageSummary[]) => void;
+    const pending = new Promise<MessageSummary[]>(resolve => { finish = resolve; });
+    const { result } = renderHook(() => {
+      const [selected, setSelected] = useState<number[]>([1, 2]);
+      return { selected, ...useMessageSelectionControls(visible, setSelected, vi.fn(), () => pending, undefined, selected) };
+    });
+    let work!: Promise<unknown>;
+    act(() => {
+      work = kind === 'all' ? result.current.toggleAllMessages(true)
+        : kind === 'group' ? result.current.toggleGroup('all', [1, 2], true)
+        : result.current.selectDateRange({ startDate: day, endDate: day, startTime: '00:00:00', endTime: '24:00:00' });
+    });
+
+    act(() => result.current.toggleMessageSelection(1, false));
+    await act(async () => { finish(visible); await work; });
+    expect(result.current.selected).toEqual([2]);
+    expect(result.current.groupSyncBusy).toBe(false);
+    expect(result.current.isAllMessagesSelected).toBe(false);
+  });
+
   it('selects and cancels a complete date group, including unloaded messages', async () => {
     const visible = [message(1, localDay(0)), message(3, localDay(1))];
     const hiddenToday = message(2, localDay(0));

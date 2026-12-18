@@ -940,6 +940,7 @@ function MailboxApp({
     quickReplyComposerActive,
     setQuickReplyBody,
     quickReplySaveError,
+    quickReplySendIssue,
     retryQuickReplySave,
     isSubmitting,
     isRichComposer,
@@ -1210,7 +1211,8 @@ function MailboxApp({
     && !isComposerOpen && !isSettingsOpen && !mailboxView.unavailable ? bulkActionIssue : null;
   useStatusFeedback(status, showMessageToast, {
     visible: isComposerOpen && !isComposerMinimized, sendIssue, imports: attachmentImports,
-  }, visibleBulkIssue);
+  }, visibleBulkIssue ?? (selected && !quickReplyComposerActive && !isSettingsOpen && (!isMobileApp || mobileScreen === 'reader')
+    ? quickReplySendIssue?.message : null));
   const {
     restoreUndoAction,
     moveMessagesToFolderByIds,
@@ -1680,6 +1682,7 @@ function MailboxApp({
         alwaysShowAccountSource={searchingAllAccounts}
         accountSourceLabels={accountSourceLabels}
         appliedQuery={appliedQuery}
+        mailboxScopeLabel={mobileAccountScopeLabel}
         searchResultScope={searchResultScope}
         onOpenNavigation={isMobileApp ? undefined : showNarrowSidebar}
         onCompose={isMobileApp ? undefined : () => handleComposeNew(undefined)}
@@ -1775,6 +1778,7 @@ function MailboxApp({
         readerReplyRef={readerReplyRef}
         quickReplyComposerActive={quickReplyComposerActive}
         quickReplySaveError={quickReplySaveError}
+        quickReplySendIssue={quickReplySendIssue}
         onRetryQuickReplySave={retryQuickReplySave}
         submissionPending={isSubmitting}
         onSelectMessage={selectMessageForReading}
@@ -2024,7 +2028,6 @@ function MailboxApp({
               templateName={templateName}
               richComposer={isRichComposer}
               dropActive={isComposerDropActive}
-              status={status}
               autosave={composerAutosave}
             onRetryAutosave={retryComposerAutosave}
               onMinimize={() => setComposerMinimized(true)}

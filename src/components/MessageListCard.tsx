@@ -247,7 +247,7 @@ export default React.memo(function MessageListCard({
           </div>
         )}
         {accountSource && showAccountSourceLabel && (
-          <span className="message-account-source" title={`来源邮箱：${accountSource}`}>
+          <span className={`message-account-source${accountSourceShort === accountSource ? ' is-address' : ''}`} title={`来源邮箱：${accountSource}`}>
             {accountSourceShort}
           </span>
         )}

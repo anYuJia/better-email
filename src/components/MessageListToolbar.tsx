@@ -18,6 +18,7 @@ type MessageListToolbarProps = {
   listMode: ListMode;
   listSort: ListSort;
   currentViewLabel: string;
+  mailboxScopeLabel?: string;
   searchResultScope?: string;
   bulkActionBusy?: boolean;
   visibleListSummary: string;
@@ -53,6 +54,7 @@ function MessageListToolbar({
   listMode,
   listSort,
   currentViewLabel,
+  mailboxScopeLabel,
   searchResultScope,
   bulkActionBusy,
   visibleListSummary,
@@ -114,9 +116,16 @@ function MessageListToolbar({
           </button>
         )}
         <div className="list-summary">
-          <h2 className="list-folder-title" title={searchResultScope ? `搜索结果 · ${searchResultScope}` : currentViewLabel}>
-            {searchResultScope ? `搜索结果 · ${searchResultScope}` : currentViewLabel}
-          </h2>
+          <div className="list-summary-copy">
+            <h2 className="list-folder-title" title={searchResultScope ? '搜索结果 · ' + searchResultScope : currentViewLabel}>
+              {searchResultScope ? <>{'搜索结果 '}<span className="list-heading-search-scope">· {searchResultScope}</span></> : currentViewLabel}
+            </h2>
+            {(searchResultScope || mailboxScopeLabel) && (
+              <p className="list-mailbox-scope" title={searchResultScope || mailboxScopeLabel}>
+                {searchResultScope || mailboxScopeLabel}
+              </p>
+            )}
+          </div>
           {filter !== 'all' && (isSelectionMode
             ? <span className="list-active-filter">{activeFilterLabel}</span>
             : <button

@@ -33,6 +33,19 @@ export default [
     },
   },
   {
+    /* 图标只能从统一入口引入，保证换库时只改一处（见 src/components/icons/index.ts）。 */
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/components/icons/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: '@tabler/icons-react',
+          message: "图标请从 'src/components/icons' 统一入口引入，不要直接依赖图标库。",
+        }],
+      }],
+    },
+  },
+  {
     files: [
       'src/hooks/lint-contract-*.ts',
       'src/hooks/useComposerRecovery.ts',

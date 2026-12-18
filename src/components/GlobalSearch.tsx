@@ -122,8 +122,8 @@ export default function GlobalSearch({
         onSearchSubmit(event);
       }}
       role="search"
-    >
-      <Search size={16} aria-hidden="true" />
+ >
+      <Search size={18} aria-hidden="true" />
       <input
         ref={setInputRef}
         value={query}
@@ -185,7 +185,7 @@ export default function GlobalSearch({
           ? `${searchSuggestionListId}-${activeSearchSuggestion.id}`
           : undefined}
         placeholder="搜索邮件"
-      />
+ />
       {(query.trim() || appliedQuery.trim()) && (
         <button
           type="button"
@@ -196,21 +196,21 @@ export default function GlobalSearch({
             onClearSearch();
             inputRef.current?.focus({ preventScroll: true });
           }}
-        >
-          <X size={14} aria-hidden="true" />
+ >
+          <X size={16} aria-hidden="true" />
         </button>
       )}
       <details
         className="compact-menu search-scope-menu"
         ref={searchScopeMenuRef}
         data-floating-menu="true"
-      >
+ >
         <summary
           title={`搜索范围：${activeSearchScope.label}`}
           aria-label={`搜索范围：${activeSearchScope.label}`}
-        >
+ >
           <span className="search-scope-value">{activeSearchScope.label}</span>
-          <ChevronDown size={13} aria-hidden="true" />
+          <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div data-floating-menu-panel="true">
           <span className="menu-section-title">搜索范围</span>
@@ -227,7 +227,7 @@ export default function GlobalSearch({
                 event.preventDefault();
                 searchScopeMenu.closeMenu();
               }}
-            >
+ >
               {item.label}
             </button>
           ))}
@@ -241,7 +241,7 @@ export default function GlobalSearch({
           className="search-suggestion-panel search-quick-chips-panel"
           role="region"
           aria-label="快速筛选"
-        >
+ >
           <span className="search-suggestion-title" aria-hidden="true">快捷语法过滤</span>
           <div className="search-quick-chips" role="group" aria-label="快捷语法过滤">
             {QUICK_FILTER_CHIPS.map((chip) => (
@@ -251,7 +251,7 @@ export default function GlobalSearch({
                 className="search-quick-chip"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => applySuggestedSearch(chip.syntax.endsWith(':') ? chip.syntax : `${chip.syntax} `)}
-              >
+ >
                 <span className="search-chip-label">{chip.label}</span>
                 <code className="search-chip-syntax">{chip.syntax}</code>
               </button>
@@ -266,7 +266,7 @@ export default function GlobalSearch({
           id={searchSuggestionListId}
           role="listbox"
           aria-label="搜索建议"
-        >
+ >
           <span className="search-suggestion-title" aria-hidden="true">搜索方式</span>
           {searchSuggestions.map((item, index) => (
             <button
@@ -279,7 +279,7 @@ export default function GlobalSearch({
               tabIndex={-1}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => applySuggestedSearch(item.query)}
-            >
+ >
               <span>
                 <strong>{item.label}</strong>
               </span>

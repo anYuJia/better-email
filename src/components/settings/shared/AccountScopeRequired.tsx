@@ -30,7 +30,7 @@ export default function AccountScopeRequired({
         tone="info"
         icon={UserRound}
         title={title}
-      >
+ >
         <p data-account-scope-required={String(accountScope)}>{description}</p>
       </SettingsNotice>
 
@@ -45,7 +45,7 @@ export default function AccountScopeRequired({
                 if (onSelectAccount) onSelectAccount(acc);
                 if (onSelectScope) onSelectScope(acc.id);
               }}
-            >
+ >
               <span className="account-scope-picker-avatar" aria-hidden="true">
                 {(acc.display_name || acc.email || 'M').slice(0, 1).toUpperCase()}
               </span>
@@ -55,7 +55,7 @@ export default function AccountScopeRequired({
               </div>
               <span className="account-scope-picker-action">
                 配置此账号
-                <ChevronRight size={14} aria-hidden="true" />
+                <ChevronRight size={16} aria-hidden="true" />
               </span>
             </button>
           ))}

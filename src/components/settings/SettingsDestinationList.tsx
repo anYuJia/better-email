@@ -27,15 +27,15 @@ export default function SettingsDestinationList({
             className="settings-destination-row"
             key={item.id}
             onClick={() => onNavigate(item.id)}
-          >
+ >
             <span className="settings-destination-icon" aria-hidden="true">
-              <Icon size={17} />
+              <Icon size={18} />
             </span>
             <span className="settings-destination-copy">
               <strong>{item.label}</strong>
               <small>{item.description}</small>
             </span>
-            <ChevronRight size={17} aria-hidden="true" />
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
         );
       })}

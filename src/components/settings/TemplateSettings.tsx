@@ -273,29 +273,29 @@ export default function TemplateSettings({
       description="维护常用写信模板，支持变量与 AI 辅助生成。"
       badge={<SettingsBadge tone="neutral">{visibleTemplates.length} 个模板</SettingsBadge>}
       dataSection="templates"
-    >
+ >
       <div className="template-toolbar">
         <div className="template-search">
-          <Search size={14} aria-hidden="true" />
+          <Search size={16} aria-hidden="true" />
           <input
             type="text"
             placeholder="搜索模板名称、主题或标签"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-          />
+ />
         </div>
         <SettingsButton
           className={`template-filter-button${favoritesOnly ? ' active' : ''}`}
           aria-pressed={favoritesOnly}
-          icon={<Star size={14} />}
+          icon={<Star size={16} />}
           onClick={() => setFavoritesOnly((current) => !current)}
-        >
+ >
           常用
         </SettingsButton>
-        <SettingsButton icon={<Sparkles size={14} />} onClick={openAiGenerator}>
+        <SettingsButton icon={<Sparkles size={16} />} onClick={openAiGenerator}>
           AI 生成
         </SettingsButton>
-        <SettingsButton variant="primary" icon={<Plus size={14} />} onClick={startCreate}>
+        <SettingsButton variant="primary" icon={<Plus size={16} />} onClick={startCreate}>
           新建模板
         </SettingsButton>
       </div>
@@ -307,11 +307,11 @@ export default function TemplateSettings({
           aria-label="AI 辅助生成模板"
           aria-expanded={aiOpen}
           onClick={() => setAiOpen((current) => !current)}
-        >
-          <Wand2 size={15} aria-hidden="true" />
+ >
+          <Wand2 size={16} aria-hidden="true" />
           <strong>AI 辅助生成模板</strong>
           <small>描述用途后自动生成主题与正文，可编辑后保存。</small>
-          <ChevronDown size={14} className="template-ai-chevron" aria-hidden="true" />
+          <ChevronDown size={16} className="template-ai-chevron" aria-hidden="true" />
         </button>
         {aiOpen && (
           <div className="template-ai-body">
@@ -331,13 +331,13 @@ export default function TemplateSettings({
                 placeholder="描述模板用途，如：给新客户发送产品介绍与报价"
                 value={aiPrompt}
                 onChange={(event) => setAiPrompt(event.target.value)}
-              />
+ />
               <SettingsButton
                 variant="primary"
                 disabled={aiBusy || !aiPrompt.trim()}
-                icon={<Sparkles size={14} />}
+                icon={<Sparkles size={16} />}
                 onClick={runAiGenerate}
-              >
+ >
                 {aiBusy ? '生成中…' : 'AI 生成'}
               </SettingsButton>
             </div>
@@ -349,7 +349,7 @@ export default function TemplateSettings({
                     type="text"
                     value={aiPreview.subject}
                     onChange={(event) => setAiPreview({ ...aiPreview, subject: event.target.value })}
-                  />
+ />
                 </SettingsField>
                 <SettingsField label="生成的正文">
                   <textarea
@@ -357,11 +357,11 @@ export default function TemplateSettings({
                     rows={6}
                     value={aiPreview.body}
                     onChange={(event) => setAiPreview({ ...aiPreview, body: event.target.value })}
-                  />
+ />
                 </SettingsField>
                 <div className="st-actions">
                   <SettingsButton onClick={() => setAiPreview(null)}>放弃</SettingsButton>
-                  <SettingsButton variant="primary" icon={<Pencil size={14} />} onClick={saveAiPreview}>
+                  <SettingsButton variant="primary" icon={<Pencil size={16} />} onClick={saveAiPreview}>
                     保存为模板
                   </SettingsButton>
                 </div>
@@ -375,7 +375,7 @@ export default function TemplateSettings({
         <div className="template-editor">
           <div className="template-editor-header">
             <h3>{editor.id ? '编辑模板' : '新建模板'}</h3>
-            <SettingsButton size="sm" icon={<Sparkles size={13} />} onClick={openAiGenerator}>
+            <SettingsButton size="sm" icon={<Sparkles size={16} />} onClick={openAiGenerator}>
               用 AI 生成
             </SettingsButton>
           </div>
@@ -387,7 +387,7 @@ export default function TemplateSettings({
               placeholder="模板名称"
               value={editor.name}
               onChange={(event) => setEditor({ ...editor, name: event.target.value })}
-            />
+ />
           </SettingsField>
           <SettingsField label="邮件主题">
             <input
@@ -398,7 +398,7 @@ export default function TemplateSettings({
               value={editor.subject}
               onFocus={() => setActiveVariableField('subject')}
               onChange={(event) => setEditor({ ...editor, subject: event.target.value })}
-            />
+ />
           </SettingsField>
           <SettingsField label="正文">
             <textarea
@@ -409,7 +409,7 @@ export default function TemplateSettings({
               value={editor.body}
               onFocus={() => setActiveVariableField('body')}
               onChange={(event) => setEditor({ ...editor, body: event.target.value })}
-            />
+ />
           </SettingsField>
           <SettingsField label="分类">
             <input
@@ -419,7 +419,7 @@ export default function TemplateSettings({
               placeholder="如：商务 / 跟进 / 感谢（留空为未分类）"
               value={editor.category}
               onChange={(event) => setEditor({ ...editor, category: event.target.value })}
-            />
+ />
           </SettingsField>
           <SettingsField label="标签（逗号分隔）">
             <input
@@ -429,7 +429,7 @@ export default function TemplateSettings({
               placeholder="如：销售, 客户"
               value={editor.tags}
               onChange={(event) => setEditor({ ...editor, tags: event.target.value })}
-            />
+ />
           </SettingsField>
           <SettingsField label="适用账号" labelMode="static">
             <CustomSelect
@@ -444,14 +444,14 @@ export default function TemplateSettings({
                 })),
               ]}
               onChange={(nextValue) => setEditor({ ...editor, account_id: Number(nextValue) || 0 })}
-            />
+ />
           </SettingsField>
           <SettingsSwitch
             label="设为常用模板"
             description="在写信时优先展示，并可通过「常用」筛选快速查找。"
             checked={editor.is_favorite}
             onChange={(checked) => setEditor({ ...editor, is_favorite: checked })}
-          />
+ />
 
           <div className="template-variable-hints">
             <strong>变量（点击插入到{activeVariableField === 'subject' ? '主题' : '正文'}）</strong>
@@ -462,7 +462,7 @@ export default function TemplateSettings({
                 className="template-variable-chip"
                 title={variable.description}
                 onClick={() => insertVariable(variable.name)}
-              >
+ >
                 <code>{variable.name}</code>
                 <small>{variable.label}</small>
               </button>
@@ -485,7 +485,7 @@ export default function TemplateSettings({
 
           <div className="st-actions">
             <SettingsButton onClick={() => setEditing(false)}>取消</SettingsButton>
-            <SettingsButton variant="primary" icon={<Pencil size={14} />} onClick={saveEditor}>
+            <SettingsButton variant="primary" icon={<Pencil size={16} />} onClick={saveEditor}>
               保存模板
             </SettingsButton>
           </div>
@@ -496,15 +496,15 @@ export default function TemplateSettings({
         <SettingsEmptyState
           actions={
             <div className="st-actions">
-              <SettingsButton variant="primary" icon={<Plus size={14} />} onClick={startCreate}>
+              <SettingsButton variant="primary" icon={<Plus size={16} />} onClick={startCreate}>
                 新建模板
               </SettingsButton>
-              <SettingsButton icon={<Sparkles size={14} />} onClick={openAiGenerator}>
+              <SettingsButton icon={<Sparkles size={16} />} onClick={openAiGenerator}>
                 AI 生成
               </SettingsButton>
             </div>
           }
-        >
+ >
           <span className="template-empty-icon" aria-hidden="true"><FileText size={20} /></span>
           <strong>暂无模板</strong>
           <small>新建一个模板，或使用 AI 辅助生成。</small>
@@ -518,7 +518,7 @@ export default function TemplateSettings({
             <div className="template-row" key={template.id}>
               <div className="template-row-main">
                 <strong>
-                  {template.is_favorite && <Star size={13} className="template-favorite" />}
+                  {template.is_favorite && <Star size={16} className="template-favorite" />}
                   {template.name}
                 </strong>
                 <small>{template.subject || '（无主题）'}</small>
@@ -528,16 +528,16 @@ export default function TemplateSettings({
                 <span className="template-updated">更新于 {new Date(template.updated_at).toLocaleDateString()}</span>
               </div>
               <div className="template-row-actions">
-                <SettingsButton size="sm" variant="ghost" title="编辑" aria-label={`编辑 ${template.name}`} icon={<Pencil size={14} />} onClick={() => startEdit(template)} />
-                <SettingsButton size="sm" variant="ghost" title="复制" aria-label={`复制 ${template.name}`} icon={<Copy size={14} />} onClick={() => duplicate(template)} />
+                <SettingsButton size="sm" variant="ghost" title="编辑" aria-label={`编辑 ${template.name}`} icon={<Pencil size={16} />} onClick={() => startEdit(template)} />
+                <SettingsButton size="sm" variant="ghost" title="复制" aria-label={`复制 ${template.name}`} icon={<Copy size={16} />} onClick={() => duplicate(template)} />
                 <SettingsButton
                   size="sm"
                   variant="danger-secondary"
                   title="删除"
                   aria-label={`删除 ${template.name}`}
-                  icon={<Trash2 size={14} />}
+                  icon={<Trash2 size={16} />}
                   onClick={() => setConfirmDeleteId(template.id)}
-                />
+ />
               </div>
             </div>
           ))}
@@ -552,7 +552,7 @@ export default function TemplateSettings({
         confirmText="删除模板"
         onCancel={() => setConfirmDeleteId(null)}
         onConfirm={removeTemplate}
-      />
+ />
     </SettingsSection>
   );
 }

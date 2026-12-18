@@ -82,7 +82,7 @@ export default function AccountManageDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-    >
+ >
       <section
         ref={dialogRef}
         className="settings-account-add-dialog settings-account-manage-dialog"
@@ -91,14 +91,14 @@ export default function AccountManageDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-      >
+ >
         <header>
           <span>
             <strong id={titleId}>{accountDialogTitle(mode)}</strong>
             <small>{account.email}</small>
           </span>
           <button type="button" aria-label="关闭" onClick={onClose}>
-            <X size={17} />
+            <X size={18} />
           </button>
         </header>
 
@@ -114,7 +114,7 @@ export default function AccountManageDialog({
                     display_name: event.target.value,
                   })}
                   placeholder="默认使用邮箱地址"
-                />
+ />
               </label>
               <div className="settings-account-form-field">
                 检查新邮件频率
@@ -124,14 +124,14 @@ export default function AccountManageDialog({
                   value={account.sync_mode === 'push' ? '5min' : account.sync_mode}
                   options={syncModeOptions}
                   onChange={(val) => onAccountChange({ ...account, sync_mode: val })}
-                />
+ />
               </div>
               <label>
                 服务商
                 <input
                   value={account.provider}
                   onChange={(event) => onAccountChange({ ...account, provider: event.target.value })}
-                />
+ />
               </label>
               <div className="settings-account-form-field">
                 认证方式
@@ -141,7 +141,7 @@ export default function AccountManageDialog({
                   value={account.auth_type}
                   options={authTypeOptions}
                   onChange={(val) => onAccountChange({ ...account, auth_type: val })}
-                />
+ />
               </div>
               <div className="settings-account-form-field">
                 收信协议
@@ -151,21 +151,21 @@ export default function AccountManageDialog({
                   value={account.incoming_protocol}
                   options={protocolOptions}
                   onChange={(val) => onProtocolChange(val as IncomingProtocol)}
-                />
+ />
               </div>
               <label>
                 收信服务器（{protocolLabel(account.incoming_protocol)}）
                 <input
                   value={account.imap_host}
                   onChange={(event) => onAccountChange({ ...account, imap_host: event.target.value })}
-                />
+ />
               </label>
               <label>
                 发信服务器（SMTP）
                 <input
                   value={account.smtp_host}
                   onChange={(event) => onAccountChange({ ...account, smtp_host: event.target.value })}
-                />
+ />
               </label>
             </div>
 
@@ -178,7 +178,7 @@ export default function AccountManageDialog({
                   ...account,
                   cross_account_risk_warning: checked,
                 })}
-              />
+ />
             </div>
 
             <div className="settings-account-risk-toggle">
@@ -190,7 +190,7 @@ export default function AccountManageDialog({
                   ...account,
                   auto_download_attachments: checked,
                 })}
-              />
+ />
             </div>
 
             {error && (
@@ -204,9 +204,9 @@ export default function AccountManageDialog({
               <SettingsButton
                 variant="primary"
                 disabled={submitting}
-                icon={<Save size={14} />}
+                icon={<Save size={16} />}
                 onClick={handleSave}
-              >
+ >
                 {submitting ? '保存中...' : '保存'}
               </SettingsButton>
             </footer>
@@ -222,7 +222,7 @@ export default function AccountManageDialog({
               await onRemoveAccount(deleteSecret);
               onClose();
             }}
-          />
+ />
         )}
       </section>
     </div>

@@ -32,8 +32,8 @@ function threadPreview(thread: ThreadSummary): string {
     return candidate;
   }
 
-  // A missing body snippet should still expose useful state without
-  // manufacturing a duplicate subject or bringing back count-only metadata.
+ // A missing body snippet should still expose useful state without
+ // manufacturing a duplicate subject or bringing back count-only metadata.
   if (thread.unread_count > 0) return `${thread.unread_count} 条未读`;
   return '';
 }
@@ -93,7 +93,7 @@ export default function ThreadListView({
   const visibleRangeRef = useRef(visibleRange);
   visibleRangeRef.current = visibleRange;
 
-  // 布局或视口高度变化时，用当前滚动位置重新计算可见范围，避免渲染缺口。
+ // 布局或视口高度变化时，用当前滚动位置重新计算可见范围，避免渲染缺口。
   useLayoutEffect(() => {
     setVisibleRange((current) => {
       const next = calculateVisibleRange(layoutRef.current, listRef.current?.scrollTop ?? 0, viewportHeightRef.current);
@@ -101,7 +101,7 @@ export default function ThreadListView({
     });
   }, [layout, viewportHeight]);
 
-  // 当活动会话变化时（如通过键盘导航切换），保持其在视口可见
+ // 当活动会话变化时（如通过键盘导航切换），保持其在视口可见
   useLayoutEffect(() => {
     if (!activeThread || !listRef.current) return;
     const index = threads.findIndex((t) => t.thread_key === activeThread.thread_key);
@@ -190,7 +190,7 @@ export default function ThreadListView({
             height: totalHeight,
             width: '100%',
           }}
-        >
+ >
           {visibleThreads.map(({ index, thread }) => {
             const hasUnread = thread.unread_count > 0;
             const sender = thread.participants.trim() || '未知发件人';
@@ -216,7 +216,7 @@ export default function ThreadListView({
                   height: layout[index].height,
                   transform: `translateY(${layout[index].top}px)`,
                 }}
-              >
+ >
                 <button
                   className={[
                     'thread-card',
@@ -240,7 +240,7 @@ export default function ThreadListView({
                       bounds.top + bounds.height / 2,
                     );
                   }}
-                >
+ >
                   {hasUnread && <span className="thread-unread-dot" aria-label="未读" />}
                   <div className="thread-topline">
                     <span className={hasUnread ? 'thread-sender is-unread' : 'thread-sender'} title={sender}>
@@ -259,7 +259,7 @@ export default function ThreadListView({
                     )}
                     {thread.is_muted && (
                       <span className="thread-muted-indicator" title="已静音" aria-label="已静音">
-                        <VolumeX size={12} aria-hidden="true" />
+                        <VolumeX size={16} aria-hidden="true" />
                         静音
                       </span>
                     )}
@@ -274,7 +274,7 @@ export default function ThreadListView({
       {threads.length === 0 && (
         <div className="empty-state mailbox-empty-state">
           <div className="empty-state-mark">
-            {searchQuery.trim() ? <Search size={22} /> : <MessageSquare size={22} />}
+            {searchQuery.trim() ? <Search size={20} /> : <MessageSquare size={20} />}
           </div>
           <strong>{searchQuery.trim() ? '未找到匹配会话' : '没有会话'}</strong>
           <span>{searchQuery.trim() ? '仅搜索已同步到本机的邮件。' : '新会话会显示在这里。'}</span>

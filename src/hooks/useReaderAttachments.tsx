@@ -39,7 +39,7 @@ export default function useReaderAttachments({
     () => new Set(),
   );
   const [attachmentErrors, setAttachmentErrors] = useState<Record<number, string>>({});
-  // Keep the old path unusable even when reloading attachment metadata fails.
+ // Keep the old path unusable even when reloading attachment metadata fails.
   const [missingLocalPaths, setMissingLocalPaths] = useState<ReadonlyMap<number, string>>(() => new Map());
   const downloadRequestsRef = useRef(new Map<number, Promise<Attachment | null>>());
   const batchRequestsRef = useRef(new Map<number, Promise<void>>());
@@ -60,8 +60,8 @@ export default function useReaderAttachments({
         next.add(attachment.id);
         return next;
       });
-      // Register before starting the native call. A second click, preview or
-      // batch joins the same result even before React commits the busy state.
+ // Register before starting the native call. A second click, preview or
+ // batch joins the same result even before React commits the busy state.
       const request = Promise.resolve().then(async () => {
         try {
           const fresh = await onDownloadAttachment(attachment);
@@ -121,8 +121,8 @@ export default function useReaderAttachments({
     const pending = regularAttachments.filter((attachment) => attachment.message_id === ownerId && !attachment.is_downloaded);
     if (pending.length === 0) return Promise.resolve();
     setDownloadingBatchMessageIds((current) => new Set(current).add(ownerId));
-    // A background batch remains owned by its message. Switching readers does
-    // not block another message, and finishing A cannot clear B's busy state.
+ // A background batch remains owned by its message. Switching readers does
+ // not block another message, and finishing A cannot clear B's busy state.
     const request = Promise.resolve().then(async () => {
       try {
         for (const attachment of pending) {
@@ -146,8 +146,8 @@ export default function useReaderAttachments({
     trigger?: HTMLElement | null,
   ) => {
     const ownerId = selectedIdRef.current;
-    // 未下载的图片附件：先下载，再用下载接口返回的新附件生成资源地址，
-    // 绝不使用下载前为空（或过期）的 local_path。
+ // 未下载的图片附件：先下载，再用下载接口返回的新附件生成资源地址，
+ // 绝不使用下载前为空（或过期）的 local_path。
     let current = attachment;
     if (!current.is_downloaded) {
       const downloaded = await handleAttachmentDownload(current);
@@ -156,8 +156,8 @@ export default function useReaderAttachments({
     }
     if (attachmentKind(current) === 'image') {
       try {
-        // Validate on the native side before converting the path. This repairs
-        // legacy sent copies and detects missing files without base64 copies.
+ // Validate on the native side before converting the path. This repairs
+ // legacy sent copies and detects missing files without base64 copies.
         current = await invoke<Attachment>(IPC.PrepareAttachmentPreview, { attachmentId: current.id });
         const assetUrl = await localFileAssetUrl(current.local_path);
         if (!assetUrl.trim()) {
@@ -170,10 +170,10 @@ export default function useReaderAttachments({
           attachmentId: current.id,
         }, trigger ?? null);
       } catch (error) {
-        // 预览按钮会吞掉 rejected Promise，错误必须写入附件行，不能静默失败。
+ // 预览按钮会吞掉 rejected Promise，错误必须写入附件行，不能静默失败。
         const message = attachmentErrorMessage(error);
-        // Only native missing/invalidated-copy errors invalidate metadata.
-        // A temporary bridge/asset URL failure does not make a valid file disappear.
+ // Only native missing/invalidated-copy errors invalidate metadata.
+ // A temporary bridge/asset URL failure does not make a valid file disappear.
         if (current.is_downloaded && /已标记为未下载|附件尚未下载到本地/.test(message)) {
           const { id, local_path } = current;
           setMissingLocalPaths((paths) => new Map(paths).set(id, local_path));
@@ -182,7 +182,7 @@ export default function useReaderAttachments({
         try {
           await onRefreshAttachments?.(attachment.message_id);
         } catch {
-          // Refresh is best effort; the row should keep the original error.
+ // Refresh is best effort; the row should keep the original error.
         }
       }
       return;
@@ -224,14 +224,14 @@ export default function useReaderAttachments({
       ...(canPreview ? [{
         id: 'preview',
         label: '预览',
-        icon: <ImageIcon size={14} />,
+        icon: <ImageIcon size={16} />,
         disabled: downloading,
         onSelect: () => { previewAttachment(attachment, trigger).catch(() => undefined); },
       }] : []),
       {
         id: 'open',
         label: '打开',
-        icon: <ExternalLink size={14} />,
+        icon: <ExternalLink size={16} />,
         disabled: !downloaded || downloading,
         onSelect: () => onOpenAttachment(attachment),
       },
@@ -241,28 +241,28 @@ export default function useReaderAttachments({
         detail: downloaded
           ? (isWindows ? '在文件资源管理器中定位后选择应用' : '在 Finder 中定位后选择应用')
           : '先下载并定位文件',
-        icon: <FolderOpen size={14} />,
+        icon: <FolderOpen size={16} />,
         disabled: downloading,
         onSelect: () => { revealAttachmentInFinder(attachment).catch(() => undefined); },
       },
       {
         id: 'download',
         label: downloaded ? '重新下载' : '下载',
-        icon: <Download size={14} />,
+        icon: <Download size={16} />,
         disabled: downloading,
         onSelect: () => { handleAttachmentDownload(attachment).catch(() => undefined); },
       },
       {
         id: 'save-as',
         label: '另存为…',
-        icon: <Download size={14} />,
+        icon: <Download size={16} />,
         disabled: !downloaded || downloading,
         onSelect: () => onSaveAttachmentAs(attachment),
       },
       {
         id: 'copy',
         label: '复制文件',
-        icon: <Copy size={14} />,
+        icon: <Copy size={16} />,
         separatorBefore: true,
         onSelect: () => { copyAttachmentToClipboard(attachment).catch(() => undefined); },
       },

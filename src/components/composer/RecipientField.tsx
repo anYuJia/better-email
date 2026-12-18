@@ -218,8 +218,8 @@ export default function RecipientField({
 
   function commitCurrentRecipient() {
     const raw = queryRef.current.trim();
-    // An explicitly typed complete address wins over a fuzzy default match.
-    // Arrow/pointer selection is the user's explicit choice of a suggestion.
+ // An explicitly typed complete address wins over a fuzzy default match.
+ // Arrow/pointer selection is the user's explicit choice of a suggestion.
     if (menuOpen && activeMatch && (suggestionChosenRef.current || !parseRecipientToken(raw).valid)) {
       commitEmail(activeMatch.email);
     } else if (raw) {
@@ -250,8 +250,8 @@ export default function RecipientField({
     if (event.key === 'Enter' && performance.now() - compositionEndedAtRef.current < compositionEnterGuardMs) return;
 
     if (event.key === 'Tab') {
-      // Commit only a visible forward suggestion; Shift+Tab goes back without
-      // silently choosing a contact. Leave focus traversal to the browser.
+ // Commit only a visible forward suggestion; Shift+Tab goes back without
+ // silently choosing a contact. Leave focus traversal to the browser.
       if (!event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
         const raw = queryRef.current.trim();
         if (menuOpen || (raw && parseRecipientToken(raw).valid)) commitCurrentRecipient();
@@ -336,8 +336,8 @@ export default function RecipientField({
                   event.stopPropagation();
                   removeChip(index);
                 }}
-              >
-                <X size={16} />
+ >
+                <X size={18} />
               </button>
             </span>
           ))}
@@ -376,7 +376,7 @@ export default function RecipientField({
               setSuggestionsDismissed(false);
             }}
             onBlur={handleBlur}
-          />
+ />
         </div>
       </div>
 
@@ -389,7 +389,7 @@ export default function RecipientField({
           id={suggestionListId}
           role="listbox"
           aria-label={`${label}匹配联系人`}
-        >
+ >
           <span aria-hidden="true">匹配联系人</span>
           {matches.map((contact, index) => (
             <button
@@ -406,7 +406,7 @@ export default function RecipientField({
                 setHighlight(index);
               }}
               onClick={() => commitEmail(contact.email)}
-            >
+ >
               <strong>{contact.name || contact.email}</strong>
               {contact.name && <small>{contact.email}</small>}
             </button>

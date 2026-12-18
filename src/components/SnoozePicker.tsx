@@ -44,9 +44,9 @@ export default function SnoozePicker({
   const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<Element | null>(null);
 
-  // 聚焦与背景隔离必须在同一个 effect 中按相反顺序恢复：
-  // 先解除 inert/aria-hidden，再把焦点还给触发元素。否则浏览器会
-  // 拒绝聚焦仍处于 inert 背景中的按钮，最终焦点落到 body。
+ // 聚焦与背景隔离必须在同一个 effect 中按相反顺序恢复：
+ // 先解除 inert/aria-hidden，再把焦点还给触发元素。否则浏览器会
+ // 拒绝聚焦仍处于 inert 背景中的按钮，最终焦点落到 body。
   useEffect(() => {
     previouslyFocusedRef.current = document.activeElement;
     firstOptionRef.current?.focus();
@@ -80,13 +80,13 @@ export default function SnoozePicker({
         try {
           previouslyFocused.focus({ preventScroll: true });
         } catch {
-          // 忽略不可聚焦的恢复目标。
+ // 忽略不可聚焦的恢复目标。
         }
       }
     };
   }, []);
 
-  // 焦点循环：Tab/Shift+Tab 在对话框内循环，不逃逸到背景。
+ // 焦点循环：Tab/Shift+Tab 在对话框内循环，不逃逸到背景。
   useEffect(() => {
     const modalNode = modalRef.current;
     if (!modalNode) return;
@@ -130,7 +130,7 @@ export default function SnoozePicker({
         onClose();
       }
     }
-    // 顶层对话框必须在应用级 Escape 快捷键之前消费事件。
+ // 顶层对话框必须在应用级 Escape 快捷键之前消费事件。
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [onClose, submitting]);
@@ -161,18 +161,18 @@ export default function SnoozePicker({
       onClick={(event) => {
         if (event.target === event.currentTarget && !submitting) onClose();
       }}
-    >
+ >
       <section className="snooze-dialog" role="dialog" aria-modal="true" aria-labelledby="snooze-title">
         <header>
           <span className="snooze-dialog-icon" aria-hidden="true">
-            <Clock3 size={19} />
+            <Clock3 size={20} />
           </span>
           <span>
             <strong id="snooze-title">稍后处理</strong>
             <small>{targetCount > 1 ? `${targetCount} 封邮件` : targetLabel}</small>
           </span>
           <button type="button" aria-label="关闭稍后处理" title="关闭" onClick={onClose} disabled={submitting}>
-            <X size={16} />
+            <X size={18} />
           </button>
         </header>
 
@@ -187,8 +187,8 @@ export default function SnoozePicker({
                 data-snooze-preset={option.id}
                 disabled={submitting}
                 onClick={() => { void confirm(option.date); }}
-              >
-                <span aria-hidden="true"><Icon size={17} /></span>
+ >
+                <span aria-hidden="true"><Icon size={18} /></span>
                 <strong>{option.label}</strong>
                 <small>{option.detail}</small>
               </button>
@@ -211,7 +211,7 @@ export default function SnoozePicker({
                 setCustomValue(event.target.value);
                 setError('');
               }}
-            />
+ />
             <button type="button" onClick={() => { void confirmCustom(); }} disabled={submitting}>
               确定
             </button>

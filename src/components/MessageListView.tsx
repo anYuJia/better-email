@@ -117,8 +117,8 @@ export default function MessageListView({
     if (!showAccountSource || alwaysShowAccountSource || hasMoreMessages || messages.length === 0) return showAccountSource;
     const first = messages[0];
     const email = first.account_email.trim().toLocaleLowerCase();
-    // Only a complete result can establish a single source. A partial page or
-    // missing identity must not imply that the remaining results share it.
+ // Only a complete result can establish a single source. A partial page or
+ // missing identity must not imply that the remaining results share it.
     return !(Number.isInteger(first.account_id) && first.account_id > 0 && email
       && messages.every((message) => message.account_id === first.account_id
         && message.account_email.trim().toLocaleLowerCase() === email));
@@ -338,7 +338,7 @@ export default function MessageListView({
   );
   const toggleMessageGroup = useCallback((messageIds: number[], checked: boolean) => {
     if (onToggleMessageGroup) {
-      // The group id is attached by the virtual header item at call time.
+ // The group id is attached by the virtual header item at call time.
       return;
     }
     messageIds.forEach((messageId) => onToggleMessageSelection(messageId, checked));
@@ -398,7 +398,7 @@ export default function MessageListView({
   const viewportHeightRef = useRef(viewportHeight);
   viewportHeightRef.current = viewportHeight;
 
-  // Synchronize visibleRange when layout or viewportHeight changes (layout effect, not render phase)
+ // Synchronize visibleRange when layout or viewportHeight changes (layout effect, not render phase)
   useLayoutEffect(() => {
     const nextRange = calculateVisibleRange(layout, latestScrollTopRef.current, viewportHeight);
     setVisibleRange((current) => (
@@ -434,8 +434,8 @@ export default function MessageListView({
     }
   }, [listStateKey, initialScrollTop, flatItems, itemIndexByKey, layout, viewportHeight, visibilityVersion]);
 
-  // Absorb newly added ids after their appearance animation has finished, so
-  // the is-new highlight is not replayed when virtualized cards remount.
+ // Absorb newly added ids after their appearance animation has finished, so
+ // the is-new highlight is not replayed when virtualized cards remount.
   useLayoutEffect(() => {
     if (newIds.size === 0) return undefined;
     const absorb = () => {
@@ -458,8 +458,8 @@ export default function MessageListView({
         for (const entry of [{ target: listElement }]) {
           const height = entry.target.clientHeight;
           const width = entry.target.clientWidth;
-          // Mobile keeps the inbox mounted behind its reader. display:none
-          // reports zero geometry; it is not a real density/width change.
+ // Mobile keeps the inbox mounted behind its reader. display:none
+ // reports zero geometry; it is not a real density/width change.
           if (height <= 0 || width <= 0) {
             wasHiddenRef.current = true;
             continue;
@@ -624,8 +624,8 @@ export default function MessageListView({
     }
 
     if (!loadMoreFocusTarget) {
-      // Keep the request alive across partial/concurrent renders. The target
-      // is resolved by message identity when the transitioned rows commit.
+ // Keep the request alive across partial/concurrent renders. The target
+ // is resolved by message identity when the transitioned rows commit.
       return;
     }
 
@@ -673,7 +673,7 @@ export default function MessageListView({
             : null;
         }}
         onBlurCapture={(event) => {
-          // Removing the focused DOM node can blur it without a new target.
+ // Removing the focused DOM node can blur it without a new target.
           if (event.relatedTarget) focusedRowRef.current = null;
         }}
         onScroll={handleListScroll}
@@ -681,20 +681,20 @@ export default function MessageListView({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchCancel}
-      >
+ >
         {isMobileViewport && (pullDistance > 0 || pullRefreshing) && (
           <div
             className="mobile-pull-indicator"
             style={{ height: `${pullDistance}px`, opacity: Math.min(1, pullDistance / 35) }}
             aria-hidden="true"
-          >
+ >
             <RefreshCw
-              size={17}
+              size={18}
               className={pullRefreshing ? 'animate-spin' : ''}
               style={{
                 transform: pullRefreshing ? undefined : `rotate(${pullDistance * 4.5}deg)`,
               }}
-            />
+ />
             <span>{pullRefreshing ? '正在同步…' : pullDistance >= 50 ? '释放立即刷新' : '下拉刷新'}</span>
           </div>
         )}
@@ -718,7 +718,7 @@ export default function MessageListView({
             onToggleAllVisible={onToggleAllVisible}
             onToggleMessageSelection={onToggleMessageSelection}
             onSelectMessageDateRange={onSelectMessageDateRange}
-          />
+ />
         )}
         <div
           className="message-list-viewport-wrapper"
@@ -727,13 +727,13 @@ export default function MessageListView({
             height: totalHeight + (showFooter ? LIST_FOOTER_HEIGHT : 0),
             width: '100%',
           }}
-        >
+ >
           <div
             className="message-list-items"
             role="list"
             aria-label="邮件项目"
             style={{ position: 'relative', height: totalHeight, width: '100%' }}
-          >
+ >
           {visibleItems.map(({ index, item, style }) => {
             const itemKey = item.key;
             if (item.type === 'header') {
@@ -755,7 +755,7 @@ export default function MessageListView({
                       itemNodeRefs.current.delete(itemKey);
                     }
                   }}
-                >
+ >
                   <label className="message-date-header-selection">
                     <input
                       ref={(element) => {
@@ -774,7 +774,7 @@ export default function MessageListView({
                           toggleMessageGroup(item.messageIds, event.target.checked);
                         }
                       }}
-                    />
+ />
                     <span>{item.label}</span>
                   </label>
                   <em>{item.count} 封</em>
@@ -798,7 +798,7 @@ export default function MessageListView({
                       itemNodeRefs.current.delete(itemKey);
                     }
                   }}
-                >
+ >
                   <MessageListCard
                     mobile={mobile}
                     showAccountSource={showAccountSource}
@@ -819,7 +819,7 @@ export default function MessageListView({
                     onCloseMessageMenu={onCloseMessageMenu}
                     onSetDraggingMessageIds={onSetDraggingMessageIds}
                     onFocusClaimed={handleLoadMoreFocusClaimed}
-                  />
+ />
                 </div>
               );
             }
@@ -840,7 +840,7 @@ export default function MessageListView({
               justifyContent: 'center',
               fontSize: '12px',
             }}
-          >
+ >
             <span>
               已显示 {messages.length} 封
               {hasMoreMessages ? (
@@ -875,7 +875,7 @@ export default function MessageListView({
                           settleWithoutNewRows,
                         );
                       }}
-                    >
+ >
                       加载更多
                     </button>
                   </>
@@ -890,7 +890,7 @@ export default function MessageListView({
       {messages.length === 0 && (
         <div className="empty-state mailbox-empty-state">
           <div className="empty-state-mark">
-            {query.trim() || filter !== 'all' ? <Search size={22} /> : <Inbox size={22} />}
+            {query.trim() || filter !== 'all' ? <Search size={20} /> : <Inbox size={20} />}
           </div>
           <strong>
             {query.trim() || filter !== 'all' ? '未找到匹配邮件' : '暂无邮件'}
@@ -929,7 +929,7 @@ export default function MessageListView({
         style={{
           width: `${SCROLLBAR_SIZE_PX}px`,
         }}
-      />
+ />
     </div>
   );
 }

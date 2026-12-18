@@ -30,7 +30,7 @@ export default function UndoSnackbarStack({
       {undoAction && (
         <section className="undo-snackbar" role="status" aria-live="polite" aria-atomic="true">
           <span className="undo-snackbar-icon" aria-hidden="true">
-            <RotateCcw size={16} />
+            <RotateCcw size={18} />
           </span>
           <div className="undo-snackbar-copy">
             <strong>{undoAction.title}</strong>
@@ -41,11 +41,11 @@ export default function UndoSnackbarStack({
             className="undo-snackbar-action"
             aria-label={`撤销${undoAction.title}`}
             onClick={onUndoAction}
-          >
+ >
             撤销
           </button>
           <button type="button" className="undo-close" aria-label="关闭撤销提示" onClick={onDismissAction}>
-            <X size={15} />
+            <X size={16} />
           </button>
         </section>
       )}

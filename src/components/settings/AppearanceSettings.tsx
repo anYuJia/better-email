@@ -109,7 +109,7 @@ export default function AppearanceSettings({
                   title={option.description}
                   onClick={() => onThemeModeChange(option.value)}
                 >
-                  <Icon size={14} aria-hidden="true" />
+                  <Icon size={16} aria-hidden="true" />
                   <span>{option.label}</span>
                 </button>
               );

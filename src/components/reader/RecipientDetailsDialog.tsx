@@ -54,7 +54,7 @@ export default function RecipientDetailsDialog({ groups, onClose }: RecipientDet
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-    >
+ >
       <section
         ref={dialogRef}
         className="dialog-card recipient-details-dialog"
@@ -62,7 +62,7 @@ export default function RecipientDetailsDialog({ groups, onClose }: RecipientDet
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-      >
+ >
         <header>
           <span className="dialog-card-heading">
             <strong id={titleId}>收件人详情</strong>
@@ -75,8 +75,8 @@ export default function RecipientDetailsDialog({ groups, onClose }: RecipientDet
             title="关闭"
             aria-label="关闭收件人详情"
             onClick={onClose}
-          >
-            <X size={16} />
+ >
+            <X size={18} />
           </button>
         </header>
 

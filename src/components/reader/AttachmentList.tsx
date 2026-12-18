@@ -72,8 +72,8 @@ export default function AttachmentList({
   const batchBusy = batchPending || isDownloadingAll;
   const anyTransfer = attachments.some((attachment) => downloadingIds.has(attachment.id) || pendingActions.has(attachment.id));
   useEffect(() => {
-    // Download progress and failures stay discoverable even when the user
-    // started the transfer from the compact summary.
+ // Download progress and failures stay discoverable even when the user
+ // started the transfer from the compact summary.
     if (activeTransfers || isDownloadingAll) setExpanded(true);
   }, [activeTransfers, isDownloadingAll]);
 
@@ -83,8 +83,8 @@ export default function AttachmentList({
   }
 
   async function runAction(attachment: Attachment, action: 'download' | 'preview' | 'open', trigger?: HTMLElement) {
-    // Props update after the click. The ref also protects the intervening
-    // double-click/key-repeat and overlap with a batch download.
+ // Props update after the click. The ref also protects the intervening
+ // double-click/key-repeat and overlap with a batch download.
     if (isBusy(attachment)) return;
     activeActions.current.set(attachment.id, action);
     setPendingActions(new Map(activeActions.current));
@@ -126,8 +126,8 @@ export default function AttachmentList({
 
   function openMenu(attachment: Attachment, trigger: HTMLElement, position?: { x: number; y: number }) {
     if (isBusy(attachment)) return;
-    // ContextMenu restores the active element on close; explicitly focus the
-    // trigger because a pointer click does not focus buttons on every platform.
+ // ContextMenu restores the active element on close; explicitly focus the
+ // trigger because a pointer click does not focus buttons on every platform.
     trigger.focus({ preventScroll: true });
     const bounds = trigger.getBoundingClientRect();
     onContextMenu({ attachment, trigger, ...(position ?? { x: bounds.left, y: bounds.bottom }) });
@@ -142,7 +142,7 @@ export default function AttachmentList({
       title="更多附件操作"
       disabled={isBusy(attachment)}
       onClick={(event) => { if (event.detail < 2) openMenu(attachment, event.currentTarget); }}
-    ><MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" /></button>;
+ ><MoreHorizontal size={18}  aria-hidden="true" /></button>;
   }
 
   function renderActions(attachment: Attachment, includeMore = true) {
@@ -160,7 +160,7 @@ export default function AttachmentList({
             disabled={busy}
             aria-busy={pendingActions.get(attachment.id) === 'preview'}
             onClick={(event) => { if (event.detail < 2) void runAction(attachment, 'preview', event.currentTarget); }}
-          >
+ >
             预览
           </button>
         )}
@@ -174,7 +174,7 @@ export default function AttachmentList({
           onClick={(event) => {
             if (event.detail < 2) void runAction(attachment, attachment.is_downloaded ? 'open' : 'download');
           }}
-        >
+ >
           {primaryLabel}
         </button>
         {includeMore && renderMore(attachment)}
@@ -193,13 +193,13 @@ export default function AttachmentList({
           aria-label={`${expanded ? '收起' : '查看'}附件：${singleAttachment?.filename ?? `${attachments.length} 个附件`}，${formatBytes(totalSize)}`}
           title={singleAttachment?.filename}
           onClick={() => setExpanded((value) => !value)}
-        >
-          <SummaryIcon size={18} strokeWidth={1.75} aria-hidden="true" />
+ >
+          <SummaryIcon size={18} aria-hidden="true" />
           <span className="attachment-summary-copy">
             <strong>{singleAttachment?.filename ?? `${attachments.length} 个附件`}</strong>
             <small>{formatBytes(totalSize)}</small>
           </span>
-          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />
+          <ChevronDown size={18}  aria-hidden="true" />
         </button>
         {singleAttachment && renderActions(singleAttachment, false)}
         {!singleAttachment && pendingAttachmentCount > 0 && (
@@ -210,8 +210,8 @@ export default function AttachmentList({
               aria-busy={batchBusy}
               aria-label={`下载全部 ${pendingAttachmentCount} 个附件`}
               onClick={(event) => { if (event.detail < 2) void downloadAll(); }}
-            >
-              <Download size={16} strokeWidth={1.75} aria-hidden="true" />
+ >
+              <Download size={18}  aria-hidden="true" />
               {batchBusy
                 ? '下载中…'
                 : '下载全部'}
@@ -247,9 +247,9 @@ export default function AttachmentList({
                   if (trigger) openMenu(attachment, trigger);
                 }
               }}
-            >
+ >
               <span className={`attachment-file-icon attachment-file-icon-${kind}`} aria-hidden="true">
-                <FileIcon size={18} strokeWidth={1.75} />
+                <FileIcon size={18} />
               </span>
               <span className="attachment-copy">
                 <strong title={attachment.filename}>{attachment.filename}</strong>

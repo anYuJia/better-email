@@ -55,7 +55,7 @@ export default function AppUpdatePrompt({
     <section className="app-update-prompt" role="status" aria-live="polite">
       <div className="app-update-prompt-heading">
         <span className="app-update-prompt-icon" aria-hidden="true">
-          {installing ? <RefreshCw className="settings-action-spinner" size={16} /> : <Download size={16} />}
+          {installing ? <RefreshCw className="settings-action-spinner" size={18} /> : <Download size={18} />}
         </span>
         <span className="app-update-prompt-title">
           <strong>发现新版本</strong>
@@ -63,7 +63,7 @@ export default function AppUpdatePrompt({
         </span>
         {!installing && (
           <button type="button" className="app-update-prompt-close" onClick={onDismiss} aria-label="稍后处理更新">
-            <X size={15} />
+            <X size={16} />
           </button>
         )}
       </div>
@@ -82,13 +82,13 @@ export default function AppUpdatePrompt({
             max="100"
             value={progressPercent ?? undefined}
             aria-label={getProgressLabel(progress)}
-          />
+ />
         </div>
       )}
 
       {error && (
         <p className="app-update-prompt-error" role="alert">
-          <AlertCircle size={14} aria-hidden="true" />
+          <AlertCircle size={16} aria-hidden="true" />
           <span>{error}。可以重试，或稍后在设置的“关于”页面更新。</span>
         </p>
       )}

@@ -36,7 +36,7 @@ function indentPlainText(target: HTMLTextAreaElement, outdent: boolean) {
   const start = target.selectionStart ?? target.value.length;
   const end = target.selectionEnd ?? start;
   const lineStart = start === 0 ? 0 : target.value.lastIndexOf('\n', start - 1) + 1;
-  // A selection ending at the next line's beginning does not include that line.
+ // A selection ending at the next line's beginning does not include that line.
   const selectedEnd = end > start && target.value[end - 1] === '\n' ? end - 1 : end;
   const nextBreak = target.value.indexOf('\n', selectedEnd);
   const lineEnd = nextBreak === -1 ? target.value.length : nextBreak;
@@ -153,7 +153,7 @@ export default function ComposerPrimaryFields({
   buildInlineImageAttachments,
   onInlineImagesAdded,
 }: ComposerPrimaryFieldsProps) {
-  // Disclosure controls may collapse empty fields, never actual recipients.
+ // Disclosure controls may collapse empty fields, never actual recipients.
   const hasCc = Boolean(draft.cc.trim());
   const hasBcc = Boolean(draft.bcc.trim());
   const ccVisible = ccOpen || hasCc;
@@ -214,8 +214,8 @@ export default function ComposerPrimaryFields({
     if (!editor) return;
     if (document.activeElement === editor) return;
     const nextHtml = draft.html_body || plainTextToRichHtml(editableBody);
-    // A hidden/restored editor already owns this source, including hydrated CID
-    // images. Rewriting it would reset selection and the native undo history.
+ // A hidden/restored editor already owns this source, including hydrated CID
+ // images. Rewriting it would reset selection and the native undo history.
     if (renderedHtmlRef.current === nextHtml) return;
     if (editor.innerHTML !== nextHtml) {
       editor.innerHTML = nextHtml;
@@ -246,7 +246,7 @@ export default function ComposerPrimaryFields({
           image.setAttribute('src', assetUrl);
         }
       } catch {
-        // keep cid: placeholder; the image still ships as an inline attachment
+ // keep cid: placeholder; the image still ships as an inline attachment
       }
     });
     return () => {
@@ -262,8 +262,8 @@ export default function ComposerPrimaryFields({
     if (hydrated.size > 0) {
       const sourceToCid = new Map(Array.from(hydrated, ([cid, source]) => [source, cid]));
       if (Array.from(editor.querySelectorAll('img[src]')).some((image) => sourceToCid.has(image.getAttribute('src') ?? ''))) {
-        // Persist CID references without touching live images. Even a temporary
-        // src rewrite can reload previews and disturb the browser's undo stack.
+ // Persist CID references without touching live images. Even a temporary
+ // src rewrite can reload previews and disturb the browser's undo stack.
         const copy = editor.cloneNode(true) as HTMLElement;
         copy.querySelectorAll('img[src]').forEach((image) => {
           const cid = sourceToCid.get(image.getAttribute('src') ?? '');
@@ -320,8 +320,8 @@ export default function ComposerPrimaryFields({
     return () => { if (flushPendingRef.current === flushRichBody) flushPendingRef.current = null; };
   }, [flushPendingRef, flushRichBody]);
 
-  // A supplied replacement draft or a deactivated editor invalidates any old
-  // frame. Normal keystrokes remain batched until a frame or an action boundary.
+ // A supplied replacement draft or a deactivated editor invalidates any old
+ // frame. Normal keystrokes remain batched until a frame or an action boundary.
   useLayoutEffect(() => cancelPendingRichBodySync, [
     active, draft.account_id, draft.draft_id, draft.body, draft.html_body, richComposer, cancelPendingRichBodySync,
   ]);
@@ -354,8 +354,8 @@ export default function ComposerPrimaryFields({
     if (!files || files.length === 0) return;
     const imageFiles = Array.from(files).filter((file) => file.type.startsWith('image/'));
     const otherFiles = Array.from(files).filter((file) => !file.type.startsWith('image/'));
-    // Register both kinds in the current composer session before awaiting any
-    // image import. Otherwise a late completion can start files in a new draft.
+ // Register both kinds in the current composer session before awaiting any
+ // image import. Otherwise a late completion can start files in a new draft.
     if (otherFiles.length > 0) {
       event.preventDefault();
       event.stopPropagation();
@@ -400,7 +400,7 @@ export default function ComposerPrimaryFields({
       return;
     }
     if (['a', 'c', 'x', 'v', 'z', 'y', 'b', 'i', 'u'].includes(key)) {
-      // Preserve the WebView/native edit command. We only stop app-level shortcuts.
+ // Preserve the WebView/native edit command. We only stop app-level shortcuts.
       event.stopPropagation();
     }
   }
@@ -451,10 +451,10 @@ export default function ComposerPrimaryFields({
                 if (!hasCc && ccOpen !== nextOpen) onToggleCc?.();
                 if (!hasBcc && bccOpen !== nextOpen) onToggleBcc?.();
               }}
-            >
+ >
               {emptyRecipientFieldsOpen
-                ? <ChevronUp size={20} strokeWidth={1.75} aria-hidden="true" />
-                : <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" />}
+                ? <ChevronUp size={20}  aria-hidden="true" />
+                : <ChevronDown size={20}  aria-hidden="true" />}
             </button>
           ) : <>
             <button
@@ -463,7 +463,7 @@ export default function ComposerPrimaryFields({
               aria-expanded={ccVisible}
               disabled={hasCc}
               onClick={() => onToggleCc?.()}
-            >
+ >
               抄送
             </button>
             <button
@@ -472,12 +472,12 @@ export default function ComposerPrimaryFields({
               aria-expanded={bccVisible}
               disabled={hasBcc}
               onClick={() => onToggleBcc?.()}
-            >
+ >
               密送
             </button>
           </>
         )}
-      />
+ />
 
       {ccVisible && (
         <RecipientField
@@ -488,7 +488,7 @@ export default function ComposerPrimaryFields({
           blockedEmails={blockedRecipientEmails.cc}
           onChange={(value) => onPatchDraft({ cc: value })}
           onFocus={() => onRecipientFieldFocus?.('cc')}
-        />
+ />
       )}
 
       {bccVisible && (
@@ -500,7 +500,7 @@ export default function ComposerPrimaryFields({
           blockedEmails={blockedRecipientEmails.bcc}
           onChange={(value) => onPatchDraft({ bcc: value })}
           onFocus={() => onRecipientFieldFocus?.('bcc')}
-        />
+ />
       )}
 
       <label className="composer-field-row composer-subject-field">
@@ -519,7 +519,7 @@ export default function ComposerPrimaryFields({
             if ((event.metaKey || event.ctrlKey) && !event.altKey) event.stopPropagation();
           }}
           placeholder="添加主题"
-        />
+ />
       </label>
 
       {formattingToolbar?.(richBodyRef)}
@@ -531,7 +531,7 @@ export default function ComposerPrimaryFields({
         onDragEnter={onAttachmentDragEnter}
         onDragLeave={onAttachmentDragLeave}
         onDragOver={onAttachmentDragOver}
-      >
+ >
         {richComposer ? (
           <div
             ref={richBodyRef}
@@ -556,7 +556,7 @@ export default function ComposerPrimaryFields({
             onDragEnter={onAttachmentDragEnter}
             onDragLeave={onAttachmentDragLeave}
             onDragOver={onAttachmentDragOver}
-          />
+ />
         ) : (
           <textarea
             aria-label="邮件正文"
@@ -593,7 +593,7 @@ export default function ComposerPrimaryFields({
               });
             }}
             placeholder="开始写邮件…"
-          />
+ />
         )}
         {regularAttachments.length > 0 && (
           <section ref={attachmentsRef} className="composer-body-attachments composer-attachment-list" aria-label="附件">
@@ -615,7 +615,7 @@ export default function ComposerPrimaryFields({
                     };
                     onRemoveAttachment(attachmentIndex);
                   }}>
-                    <X size={16} aria-hidden="true" />
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </article>
               );

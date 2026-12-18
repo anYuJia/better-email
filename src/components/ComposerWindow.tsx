@@ -64,7 +64,7 @@ function formatScheduleLabel(value: string) {
 }
 
 export type ComposerWindowProps = {
-  /** Parent retains the presentation via useExitPresence after business close. */
+ /** Parent retains the presentation via useExitPresence after business close. */
   open?: boolean;
   editorFlushRef?: React.MutableRefObject<(() => void) | null>;
   minimized: boolean;
@@ -198,8 +198,8 @@ export default function ComposerWindow({
   useLayoutEffect(() => {
     if (open) lastVisibleDraftRef.current = incomingDraft;
   }, [incomingDraft, open]);
-  // Closing may immediately clear the controller draft. Keep the last committed
-  // text for the outgoing presentation without delaying that business action.
+ // Closing may immediately clear the controller draft. Keep the last committed
+ // text for the outgoing presentation without delaying that business action.
   const draft = open ? incomingDraft : lastVisibleDraftRef.current;
   const panelRef = useRef<HTMLElement | null>(null);
   const contactsPanelRef = useRef<HTMLElement | null>(null);
@@ -249,8 +249,8 @@ export default function ComposerWindow({
   useSurfaceMotion(panelRef, surfaceActive, { enabled: !standaloneWindow, getOffset: minimizeOffset });
   useSurfaceMotion(minimizedLayerRef, open && minimized, { distance: -8 });
   useLayoutEffect(() => {
-    // The loading frame is already visible at this exact geometry. Do not
-    // reveal the ready editor from transparent again during the handoff.
+ // The loading frame is already visible at this exact geometry. Do not
+ // reveal the ready editor from transparent again during the handoff.
     if (loadingHandoff.current) panelRef.current?.getAnimations?.().forEach(animation => animation.cancel());
   }, []);
   useLayoutEffect(() => { previousMinimized.current = minimized; }, [minimized]);
@@ -281,8 +281,8 @@ export default function ComposerWindow({
     ?? draftIdentities.find((identity) => identity.is_default)
     ?? draftIdentities[0]
     ?? null;
-  // The composer is non-modal: a settings or mailbox status can change
-  // while a draft is open. Only this draft's operations own its save feedback.
+ // The composer is non-modal: a settings or mailbox status can change
+ // while a draft is open. Only this draft's operations own its save feedback.
   const saveFailed = !saveDraftPending && autosave?.save_state === 'error';
   const autosaveLabel = saveDraftPending ? '正在保存草稿…'
     : saveFailed ? '草稿保存失败'
@@ -347,8 +347,8 @@ export default function ComposerWindow({
     let saved = false;
     try {
       const result = await onSaveDraft();
-      // Legacy callbacks complete with void; the controller explicitly reports
-      // blocked/empty attempts so they cannot be mistaken for a saved draft.
+ // Legacy callbacks complete with void; the controller explicitly reports
+ // blocked/empty attempts so they cannot be mistaken for a saved draft.
       saved = !result || result.status === 'saved';
       if (result && result.status !== 'saved') setSaveDraftFeedback({ message: result.message, error: false });
     } catch (error) {
@@ -389,8 +389,8 @@ export default function ComposerWindow({
     const session = focusSessionRef.current;
     session.mounted = true;
     session.generation += 1;
-    // Capture once, before passive autofocus. StrictMode's second setup must
-    // never replace the external opener with a field from this same composer.
+ // Capture once, before passive autofocus. StrictMode's second setup must
+ // never replace the external opener with a field from this same composer.
     if (composerOpenerRef.current === undefined) {
       const active = document.activeElement;
       composerOpenerRef.current = active instanceof HTMLElement && active !== document.body
@@ -401,8 +401,8 @@ export default function ComposerWindow({
       session.mounted = false;
       if (session.closeHandled) return;
       const generation = ++session.generation;
-      // Also support callers that unmount directly, after modal inert cleanup.
-      // A StrictMode replay or a newer opening invalidates this queued request.
+ // Also support callers that unmount directly, after modal inert cleanup.
+ // A StrictMode replay or a newer opening invalidates this queued request.
       queueMicrotask(() => {
         if (!session.mounted && session.generation === generation && !session.closeHandled) restoreComposerFocus();
       });
@@ -414,8 +414,8 @@ export default function ComposerWindow({
     const generation = ++session.generation;
     session.closeHandled = !open;
     if (open) return;
-    // Restore once at business close. The visual-tail unmount must not steal
-    // focus again after the user starts another task.
+ // Restore once at business close. The visual-tail unmount must not steal
+ // focus again after the user starts another task.
     queueMicrotask(() => {
       if (session.generation === generation && session.closeHandled) restoreComposerFocus();
     });
@@ -465,8 +465,8 @@ export default function ComposerWindow({
       return;
     }
     if (contactsOverlayOpen) return;
-    // Desktop loading never owns the workspace: completing the lazy import
-    // must not steal focus if the user continued reading another message.
+ // Desktop loading never owns the workspace: completing the lazy import
+ // must not steal focus if the user continued reading another message.
     if (!isMobileComposerViewport && loadingHandoff.current?.focusMoved && focusRequest === initialFocusRequest.current) return;
     if (editingSession.restore()) return;
     const panel = panelRef.current;
@@ -537,7 +537,7 @@ export default function ComposerWindow({
         aria-label="已最小化的新邮件"
         aria-hidden={!open || !minimized || undefined}
         {...(!open || !minimized ? { inert: '' } : {})}
-      >
+ >
         <section className="composer-minimized" aria-label="已最小化的新邮件">
           <button ref={minimizedRestoreRef} className="composer-mini-main" type="button" onClick={onRestore}>
             <Mail size={18} />
@@ -548,11 +548,11 @@ export default function ComposerWindow({
           </button>
           <div className="composer-mini-actions">
             <button type="button" onClick={onRestore} aria-label="展开写信窗口">
-              <Maximize2 size={16} />
+              <Maximize2 size={18} />
               展开
             </button>
             <button type="button" onClick={requestClose} aria-label="关闭写信窗口">
-              <X size={16} />
+              <X size={18} />
               关闭
             </button>
           </div>
@@ -619,7 +619,7 @@ export default function ComposerWindow({
           requestClose();
         }
       }}
-    >
+ >
       <section
         ref={panelRef}
         className={`composer composer-frame${contactsPanelVisible ? ' has-contacts-panel' : ''}`}
@@ -632,7 +632,7 @@ export default function ComposerWindow({
         onLostPointerCapture={geometry.end}
         onFocusCapture={(event) => editingSession.capture(event.target)}
         onBlurCapture={(event) => editingSession.capture(event.target)}
-      >
+ >
         <div className={`composer-workspace${contactsPanelVisible ? ' has-contacts' : ''}`}>
           <div className="composer-editor-pane">
             <header className="composer-editor-header" onPointerDown={standaloneWindow ? beginNativeDrag : geometry.beginDrag}>
@@ -642,7 +642,7 @@ export default function ComposerWindow({
                   data-tauri-drag-region
                   onPointerDown={beginNativeDrag}
                   aria-hidden="true"
-                />
+ />
               )}
               <span className="composer-title-copy">
                 <strong>{windowHeading}</strong>
@@ -652,8 +652,8 @@ export default function ComposerWindow({
                   role={saveFailed ? 'alert' : 'status'}
                   data-save-state={saveDraftPending ? 'saving' : saveFailed ? 'error' : autosave?.save_state ?? 'saved'}
                   title={autosaveDetail}
-                >
-                  <CheckCircle2 size={16} aria-hidden="true" style={{ visibility: autosaveLabel === '草稿已保存' ? 'visible' : 'hidden' }} />
+ >
+                  <CheckCircle2 size={18} aria-hidden="true" style={{ visibility: autosaveLabel === '草稿已保存' ? 'visible' : 'hidden' }} />
                   {autosaveLabel}
                   {saveFailed && onRetryAutosave && (
                     <button type="button" onClick={onRetryAutosave}>重试</button>
@@ -678,7 +678,7 @@ export default function ComposerWindow({
                       return next;
                     });
                   }}
-                >
+ >
                   <UsersRound size={18} aria-hidden="true" />
                   <span>联系人</span>
                 </button>
@@ -703,11 +703,11 @@ export default function ComposerWindow({
                 accountId={accountId}
                 identityId={draftIdentity?.id || 0}
                 onPatchDraft={patchDraft}
-              />
+ />
 
               {crossAccountRisks.length > 0 && (
                 <div className="composer-risk-banner" role="alert">
-                  <AlertTriangle size={16} />
+                  <AlertTriangle size={18} />
                   <div>
                     {crossAccountRisks.map((risk) => (
                       <p key={risk.id}>
@@ -742,7 +742,7 @@ export default function ComposerWindow({
                 onAttachmentPaste={onAttachmentPaste}
                 buildInlineImageAttachments={buildInlineImageAttachments}
                 onInlineImagesAdded={onInlineImagesAdded}
-              />
+ />
 
               <ComposerAdvancedTools
                 mode={surfaceActive ? popoverMode : null}
@@ -761,7 +761,7 @@ export default function ComposerWindow({
                 saveDraftPending={saveDraftPending}
                 saveDraftBlockedReason={saveDraftBlockedReason}
                 saveDraftFeedback={saveDraftFeedback}
-              />
+ />
 
               <ComposerTransferStatus
                 imports={attachmentImports}
@@ -770,7 +770,7 @@ export default function ComposerWindow({
                 onRetry={onRetryAttachmentImport}
                 onDismiss={onDismissAttachmentImport}
                 onRetrySend={handlePrimarySend}
-              />
+ />
             </div>
 
             <footer>
@@ -784,11 +784,11 @@ export default function ComposerWindow({
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={normalizedAttachmentProgress}
-                    >
+ >
                       <div
                         className="composer-attachment-progress-fill"
                         style={{ transform: `scaleX(${normalizedAttachmentProgress / 100})` }}
-                      />
+ />
                     </div>
                     <span className="composer-attachment-progress-message" title={attachmentProgressMessage}>
                       {attachmentProgressMessage}
@@ -805,11 +805,11 @@ export default function ComposerWindow({
                       aria-valuemax={100}
                       aria-valuenow={uploadPercent ?? (uploadingToServer ? undefined : normalizedSendProgress)}
                       aria-valuetext={sendProgressMessage || '正在准备发送'}
-                    >
+ >
                       <div
                         className="composer-send-progress-fill"
                         style={{ transform: `scaleX(${(uploadPercent ?? normalizedSendProgress) / 100})` }}
-                      />
+ />
                     </div>
                     {sendProgressMessage ? <span className="composer-send-progress-message">{sendProgressMessage}</span> : null}
                   </div>
@@ -833,7 +833,7 @@ export default function ComposerWindow({
                   moreButtonRef={moreButtonRef}
                   formattingExpanded={formattingOpen}
                   hideRichToolbar
-                />
+ />
                 {draft.send_at.trim() ? (
                   <div className="composer-schedule-status">
                     <ComposerSchedulePicker
@@ -843,14 +843,14 @@ export default function ComposerWindow({
                       openRequest={scheduleOpenRequest}
                       triggerLabel={`将于 ${formatScheduleLabel(draft.send_at)} 发送`}
                       compactTriggerLabel={formatScheduleLabel(draft.send_at)}
-                    />
+ />
                     <button
                       type="button"
                       className="composer-schedule-clear"
                       aria-label="取消定时发送"
                       onClick={() => setScheduleClearConfirmOpen(true)}
-                    >
-                      <X size={16} aria-hidden="true" />
+ >
+                      <X size={18} aria-hidden="true" />
                     </button>
                     {scheduleClearConfirmOpen && (
                       <div className="composer-schedule-clear-confirm" role="alertdialog" aria-label="取消定时发送确认">
@@ -863,7 +863,7 @@ export default function ComposerWindow({
                             patchDraft({ send_at: '' });
                             setScheduleClearConfirmOpen(false);
                           }}
-                        >
+ >
                           确认取消
                         </button>
                       </div>
@@ -877,7 +877,7 @@ export default function ComposerWindow({
                     openRequest={scheduleOpenRequest}
                     anchorRef={scheduleAnchorRef}
                     showTrigger={false}
-                  />
+ />
                 )}
                 <div className="composer-send-split">
                   <button
@@ -887,7 +887,7 @@ export default function ComposerWindow({
                     aria-busy={sendWorking || isImportingAttachments}
                     title={sendStateLabel ? sendProgressMessage || (sendIssue?.kind === 'uncertain' ? '请先在发件箱核对发送结果' : sendStateLabel) : undefined}
                     onClick={handlePrimarySend}
-                  >
+ >
                     {sendWorking || isImportingAttachments ? <LoaderCircle size={18} className="ui-spinner" aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}
                     {sendStateLabel || (draft.send_at.trim() ? (
                       <>
@@ -905,7 +905,7 @@ export default function ComposerWindow({
                     aria-haspopup="menu"
                     disabled={composerBusy}
                     onClick={() => setSendMenuOpen((current) => !current)}
-                  >
+ >
                     <ChevronDown size={18} aria-hidden="true" />
                   </button>
                   {surfaceActive && sendMenuOpen && (
@@ -914,7 +914,7 @@ export default function ComposerWindow({
                       className="composer-send-menu"
                       role="menu"
                       aria-label="发送选项"
-                    >
+ >
                       <button ref={(element) => { if (element) sendMenuItemRefs.current[0] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onSendDraft(); }}>
                         立即发送
                       </button>
@@ -936,7 +936,7 @@ export default function ComposerWindow({
               ref={contactsBackdropRef}
               className="composer-contacts-layer"
               onClick={(event) => { if (event.target === event.currentTarget && compactContacts) closeContacts(); }}
-            >
+ >
               <ComposerContactsPanel
                 panelRef={contactsPanelRef}
                 modal={contactsOverlayOpen}
@@ -948,7 +948,7 @@ export default function ComposerWindow({
                 showClose
                 onOpenContactsSettings={onOpenContactsSettings}
                 onScanRecentContacts={onScanRecentContacts}
-              />
+ />
             </div>
           )}
         </div>
@@ -975,7 +975,7 @@ export default function ComposerWindow({
         cancelText="返回修改"
         onConfirm={onSendRiskConfirm}
         onCancel={onSendRiskCancel}
-      />
+ />
     </div>
     )}
     </>

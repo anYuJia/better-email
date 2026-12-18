@@ -70,8 +70,8 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
     const usableHeight = (scrollPort?.clientHeight ?? window.innerHeight)
       - (Number.parseFloat(scrollStyle?.scrollPaddingTop ?? '') || 0)
       - (Number.parseFloat(scrollStyle?.scrollPaddingBottom ?? '') || 0);
-    // On a phone, reveal Send together with the input when the whole reply
-    // fits. Large error/draft surfaces still prioritize the editing caret.
+ // On a phone, reveal Send together with the input when the whole reply
+ // fits. Large error/draft surfaces still prioritize the editing caret.
     const target = isMobileViewport && section && section.getBoundingClientRect().height <= usableHeight
       ? section : editor;
     target.scrollIntoView?.({
@@ -109,9 +109,9 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
     const duration = Number.isFinite(durationValue)
       ? Math.max(0, durationValue * (durationToken.endsWith('ms') ? 1 : 1000)) : 180;
     if (!duration) return undefined;
-    // Reserve the final layout once, then reveal only this small editing
-    // surface. Neither the long message nor its text scales/reflows per frame.
-    // Focus/input are available immediately while the presentation settles.
+ // Reserve the final layout once, then reveal only this small editing
+ // surface. Neither the long message nor its text scales/reflows per frame.
+ // Focus/input are available immediately while the presentation settles.
     section.setAttribute('data-reply-revealing', '');
     const animation = section.animate([
       { clipPath: `inset(0px 0px ${hiddenHeight}px 0px)` },
@@ -147,10 +147,10 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
       className={`quick-reply${expanded && !continuingInComposer ? '' : ' is-collapsed'}`}
       aria-label="快速回复"
       aria-busy={submissionPending}
-    >
+ >
       {continuingInComposer ? (
         <button className="quick-reply-entry" type="button" onClick={revealEditor}>
-          <Maximize2 size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Maximize2 size={18}  aria-hidden="true" />
           <span>继续在写信窗口编辑</span>
         </button>
       ) : !expanded ? (
@@ -160,14 +160,14 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
           aria-expanded={false}
           aria-controls={editorId}
           onClick={revealEditor}
-        >
-          <Reply size={16} strokeWidth={1.75} aria-hidden="true" />
+ >
+          <Reply size={18}  aria-hidden="true" />
           <span>回复 {selected.sender_name || selected.sender_email}…</span>
         </button>
       ) : <>
       <header>
         <div>
-          <Reply size={16} strokeWidth={1.75} aria-hidden="true" />
+          <Reply size={18}  aria-hidden="true" />
           <span>回复 <strong title={selected.sender_email}>{selected.sender_name || selected.sender_email}</strong></span>
         </div>
       </header>
@@ -184,7 +184,7 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
           onQuickReplyChange(event.target.value);
         }}
         placeholder="输入回复…"
-      />
+ />
       {sendIssue && <div className="quick-reply-error" role="alert" id={sendIssueId} data-quick-reply-outcome={sendIssue.kind}>
         {sendIssue.message}
       </div>}
@@ -195,8 +195,8 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
             type="button"
             disabled={submissionPending}
             onClick={() => onComposeFromMessage(selected, 'reply', quickReplyBody)}
-          >
-            <Maximize2 size={16} strokeWidth={1.75} aria-hidden="true" />
+ >
+            <Maximize2 size={18}  aria-hidden="true" />
             展开回复
           </button>
           <button
@@ -204,15 +204,15 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
             data-waiting-confirmation={awaitingConfirmation || undefined}
             type="button"
             onClick={() => {
-              // Sending clears the body on success and disables this button.
-              // Keep the editing surface as the stable focus destination for
-              // both success and retry flows.
+ // Sending clears the body on success and disables this button.
+ // Keep the editing surface as the stable focus destination for
+ // both success and retry flows.
               replyInputRef.current?.focus({ preventScroll: true });
               onSendQuickReply(selected);
             }}
             disabled={submissionPending || awaitingConfirmation || !quickReplyBody.trim()}
-          >
-            <Send size={16} strokeWidth={1.75} aria-hidden="true" />
+ >
+            <Send size={18}  aria-hidden="true" />
             {awaitingConfirmation ? '等待确认' : '发送回复'}
           </button>
         </div>

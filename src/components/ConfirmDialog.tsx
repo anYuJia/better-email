@@ -49,7 +49,7 @@ export default function ConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
 
-  // A reused dialog must not expose the previous attempt's transient state.
+ // A reused dialog must not expose the previous attempt's transient state.
   useEffect(() => {
     generation.current += 1;
     pendingRef.current = false;
@@ -108,7 +108,7 @@ export default function ConfirmDialog({
           onCancel();
         }
       }}
-    >
+ >
       <section
         ref={dialogRef}
         className="dialog-card"
@@ -118,13 +118,13 @@ export default function ConfirmDialog({
         aria-describedby={descId}
         aria-busy={pending || busy || undefined}
         tabIndex={-1}
-      >
+ >
         <header>
           <span
             className={`dialog-card-mark ${danger ? 'dialog-card-mark-danger' : 'dialog-card-mark-info'}`}
             aria-hidden="true"
-          >
-            {danger ? <Trash2 size={17} /> : <AlertTriangle size={17} />}
+ >
+            {danger ? <Trash2 size={18} /> : <AlertTriangle size={18} />}
           </span>
           <span className="dialog-card-heading">
             <strong id={titleId}>{title}</strong>
@@ -137,8 +137,8 @@ export default function ConfirmDialog({
             aria-label="关闭确认"
             disabled={pending || busy}
             onClick={handleCancelClick}
-          >
-            <X size={16} />
+ >
+            <X size={18} />
           </button>
         </header>
         {summaryText && (
@@ -163,7 +163,7 @@ export default function ConfirmDialog({
             type="button"
             disabled={pending || busy}
             onClick={handleCancelClick}
-          >
+ >
             {cancelText}
           </button>
           <button
@@ -172,7 +172,7 @@ export default function ConfirmDialog({
             type="button"
             disabled={pending || busy}
             onClick={handleConfirm}
-          >
+ >
             {pending ? pendingText : confirmText}
           </button>
         </footer>

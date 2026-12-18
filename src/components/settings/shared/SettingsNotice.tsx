@@ -39,7 +39,7 @@ export default function SettingsNotice({
   return (
     <div className={`st-notice st-notice-${tone} ${className}`.trim()} role={tone === 'danger' ? 'alert' : 'note'} style={style}>
       <span className="st-notice-icon" aria-hidden="true">
-        <Icon size={15} />
+        <Icon size={16} />
       </span>
       <span className="st-notice-copy">
         {title != null && <strong>{title}</strong>}

@@ -36,7 +36,7 @@ function groupToasts(toasts: MessageToast[]): GroupedToast[] {
   for (const toast of toasts) {
     const groupKey = JSON.stringify([toast.tone ?? 'success', toast.text.trim()]);
     const previous = groups.get(groupKey);
-    // A repeated result remains one announcement, while its visual count updates.
+ // A repeated result remains one announcement, while its visual count updates.
     groups.delete(groupKey);
     groups.set(groupKey, { ...toast, text: toast.text.trim(), groupKey, count: (previous?.count ?? 0) + 1 });
   }
@@ -175,7 +175,7 @@ export default function MessageToastStack({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-        >
+ >
           邮件将在 {pendingSendUndo.delaySeconds} 秒后发送。主题：{pendingSendUndo.subject}。可选择撤回发送。
         </span>
       )}
@@ -186,7 +186,7 @@ export default function MessageToastStack({
           role={toast.tone === 'error' ? 'alert' : 'status'}
           aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}
           aria-atomic="true"
-        >
+ >
           {toast.text}
         </span>
       ))}
@@ -204,12 +204,12 @@ export default function MessageToastStack({
           onBlurCapture={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) focusOwnerRef.current = null;
           }}
-        >
+ >
           {renderedUndo && (
             <section
               className={`message-toast message-toast-undo${renderedUndo.leaving ? ' leaving' : ''}`}
               aria-hidden={renderedUndo.leaving || undefined}
-            >
+ >
               <div className="message-toast-undo-main">
                 <strong>
                   邮件将在 <b key={secondsLeft} className="message-toast-count">{secondsLeft}</b> 秒后发送
@@ -222,7 +222,7 @@ export default function MessageToastStack({
                 撤回发送
               </button>
               <button type="button" className="message-toast-close" aria-label="关闭发送提示" disabled={renderedUndo.leaving} onClick={onDismissSend}>
-                <X size={13} />
+                <X size={16} />
               </button>
               <span
                 className="message-toast-progress"
@@ -230,7 +230,7 @@ export default function MessageToastStack({
                   '--ui-animation-send-undo-progress-duration': `${renderedUndo.delaySeconds}s`,
                 } as React.CSSProperties}
                 aria-hidden="true"
-              />
+ />
             </section>
           )}
           {renderedToasts.length > 0 && <div
@@ -238,7 +238,7 @@ export default function MessageToastStack({
             role="region"
             aria-label="最近通知"
             tabIndex={0}
-          >
+ >
           {renderedToasts.slice(0, toastCapacity).map((toast) => (
             <div
               key={toast.groupKey}
@@ -246,13 +246,13 @@ export default function MessageToastStack({
               className={`message-toast toast-${toast.tone ?? 'success'}${toast.leaving ? ' leaving' : ''}${
                 renderedUndo?.leaving && !toast.leaving ? ' toast-delayed' : ''
               }`}
-            >
+ >
               {toast.tone === 'error' ? (
-                <AlertCircle size={15} strokeWidth={2.2} aria-hidden="true" />
+                <AlertCircle size={16}  aria-hidden="true" />
               ) : toast.tone === 'info' ? (
-                <Info size={15} strokeWidth={2.2} aria-hidden="true" />
+                <Info size={16}  aria-hidden="true" />
               ) : (
-                <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                <Check size={16}  aria-hidden="true" />
               )}
               <span className="message-toast-text">{toast.text}</span>
               {toast.count > 1 && <span className="message-toast-repeat" aria-label={`重复 ${toast.count} 次`}>×{toast.count}</span>}

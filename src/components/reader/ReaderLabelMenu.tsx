@@ -31,7 +31,7 @@ export default function ReaderLabelMenu({
   const [editingLabelId, setEditingLabelId] = useState<number | null>(null);
   const [editingLabelName, setEditingLabelName] = useState('');
   const labelMenuRef = useRef<HTMLDetailsElement>(null);
-  // 标签菜单支持连续选择/编辑，选中后保持打开；外部点击与 Escape 仍会关闭。
+ // 标签菜单支持连续选择/编辑，选中后保持打开；外部点击与 Escape 仍会关闭。
   useDetailsMenu(labelMenuRef, { floating: true, align: 'start' });
 
   async function handleCreateLabel() {
@@ -70,12 +70,12 @@ export default function ReaderLabelMenu({
         className="compact-menu label-menu"
         ref={labelMenuRef}
         data-floating-menu="true"
-      >
-        <summary><Tag size={15} /> 标签</summary>
+ >
+        <summary><Tag size={16} /> 标签</summary>
         <div
           className="label-menu-container"
           data-floating-menu-panel="true"
-        >
+ >
           <div className="label-menu-add-section">
             <input
               type="text"
@@ -89,7 +89,7 @@ export default function ReaderLabelMenu({
                   await handleCreateLabel();
                 }
               }}
-            />
+ />
             <div className="label-color-selectors">
               {(
                 [
@@ -110,7 +110,7 @@ export default function ReaderLabelMenu({
                   aria-pressed={newLabelColor === c}
                   title={`${colorName}标签颜色`}
                   onClick={() => setNewLabelColor(c)}
-                />
+ />
               ))}
               <button
                 type="button"
@@ -119,8 +119,8 @@ export default function ReaderLabelMenu({
                 aria-label="新建标签"
                 title="新建标签"
                 onClick={handleCreateLabel}
-              >
-                <Plus size={15} aria-hidden="true" />
+ >
+                <Plus size={16} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -148,7 +148,7 @@ export default function ReaderLabelMenu({
                               await handleUpdateLabel(label.id);
                             }
                           }}
-                        />
+ />
                         <div className="label-edit-actions">
                           <button type="button" onClick={() => handleUpdateLabel(label.id)}>确定</button>
                           <button type="button" onClick={() => setEditingLabelId(null)}>取消</button>
@@ -160,7 +160,7 @@ export default function ReaderLabelMenu({
                           type="button"
                           className={`label-select-btn ${selectedLabels.includes(label.name) ? 'active' : ''}`}
                           onClick={() => onToggleLabel(label)}
-                        >
+ >
                           <span className="label-dot" style={{ background: label.color }} />
                           <span className="label-name-text">{label.name}</span>
                         </button>
@@ -175,8 +175,8 @@ export default function ReaderLabelMenu({
                               setEditingLabelId(label.id);
                               setEditingLabelName(label.name);
                             }}
-                          >
-                            <Pencil size={15} aria-hidden="true" />
+ >
+                            <Pencil size={16} aria-hidden="true" />
                           </button>
                           <button
                             type="button"
@@ -189,8 +189,8 @@ export default function ReaderLabelMenu({
                                 onDeleteLabel(label.id);
                               }
                             }}
-                          >
-                            <Trash2 size={15} aria-hidden="true" />
+ >
+                            <Trash2 size={16} aria-hidden="true" />
                           </button>
                         </div>
                       </>

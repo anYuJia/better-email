@@ -67,7 +67,7 @@ export default function ComposerCloseConfirmDialog({
           onClose();
         }
       }}
-    >
+ >
       <section
         ref={dialogRef}
         className="dialog-card composer-close-dialog"
@@ -77,10 +77,10 @@ export default function ComposerCloseConfirmDialog({
         aria-describedby={descriptionId}
         aria-busy={pending || undefined}
         tabIndex={-1}
-      >
+ >
         <header>
           <span className="dialog-card-mark dialog-card-mark-info" aria-hidden="true">
-            <Mail size={17} />
+            <Mail size={18} />
           </span>
           <span className="dialog-card-heading">
             <strong id={titleId}>保存这封邮件？</strong>
@@ -93,8 +93,8 @@ export default function ComposerCloseConfirmDialog({
             aria-label="关闭确认"
             disabled={pending}
             onClick={handleClose}
-          >
-            <X size={16} />
+ >
+            <X size={18} />
           </button>
         </header>
         <p id={descriptionId} className="composer-close-dialog-description">
@@ -112,7 +112,7 @@ export default function ComposerCloseConfirmDialog({
             type="button"
             disabled={pending}
             onClick={handleClose}
-          >
+ >
             继续编辑
           </button>
           <button
@@ -120,7 +120,7 @@ export default function ComposerCloseConfirmDialog({
             type="button"
             disabled={pending}
             onClick={onDiscard}
-          >
+ >
             舍弃并关闭
           </button>
           <button
@@ -128,7 +128,7 @@ export default function ComposerCloseConfirmDialog({
             type="button"
             disabled={pending}
             onClick={() => { void handleSaveDraft(); }}
-          >
+ >
             {pending ? '正在保存…' : '保存并关闭'}
           </button>
         </footer>

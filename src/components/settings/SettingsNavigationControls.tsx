@@ -144,7 +144,7 @@ export const SettingsSearch = memo(function SettingsSearch({
         closeSearch();
         if (!mobile) searchInputRef.current?.focus();
       }}
-    >
+ >
       {mobile && !expanded && <button
         ref={searchToggleRef}
         type="button"
@@ -154,11 +154,11 @@ export const SettingsSearch = memo(function SettingsSearch({
         onClick={() => {
           onExpandedChange(true);
         }}
-      >
-        <Search size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+        <Search size={20}  aria-hidden="true" />
       </button>}
       {(!mobile || expanded) && <div className="settings-search-field">
-        <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+        <Search size={18}  aria-hidden="true" />
         <input
           ref={searchInputRef}
           type="search"
@@ -169,7 +169,7 @@ export const SettingsSearch = memo(function SettingsSearch({
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
           aria-controls={normalizedQuery ? resultId : undefined}
-        />
+ />
         {query ? (
           <button
             type="button"
@@ -179,8 +179,8 @@ export const SettingsSearch = memo(function SettingsSearch({
               setQuery('');
               searchInputRef.current?.focus();
             }}
-          >
-            <X size={16} strokeWidth={1.75} aria-hidden="true" />
+ >
+            <X size={18}  aria-hidden="true" />
           </button>
         ) : (
           <kbd className="settings-search-shortcut">
@@ -203,7 +203,7 @@ export const SettingsSearch = memo(function SettingsSearch({
           className="settings-search-popover"
           role="region"
           aria-label="设置搜索结果"
-        >
+ >
           <span className="settings-nav-match-count" role="status" aria-live="polite">
             {searchResults.length > 0 ? `${searchResults.length} 个匹配` : '没有匹配'}
           </span>
@@ -220,7 +220,7 @@ export const SettingsSearch = memo(function SettingsSearch({
                 onPointerEnter={() => preloadSettingsSection(entry.section)}
                 onFocus={() => preloadSettingsSection(entry.section)}
                 onClick={() => navigateToSearchResult(entry)}
-              >
+ >
                 <strong>{entry.label}</strong>
                 <small>{entry.path}</small>
               </button>
@@ -237,7 +237,7 @@ export const SettingsSearch = memo(function SettingsSearch({
                   setQuery('');
                   searchInputRef.current?.focus();
                 }}
-              >
+ >
                 清除搜索
               </button>
             </div>
@@ -336,7 +336,7 @@ export const SettingsSidebar = memo(function SettingsSidebar({
                       onPointerEnter={() => preloadSettingsSection(item.id)}
                       onFocus={() => preloadSettingsSection(item.id)}
                       onClick={activateParent}
-                    >
+ >
                       <span className="settings-nav-icon">
                         <Icon size={18} aria-hidden="true" />
                       </span>
@@ -344,7 +344,7 @@ export const SettingsSidebar = memo(function SettingsSidebar({
                         <span className="settings-nav-label">{item.label}</span>
                       </span>
                       {exposesDetailItems && (
-                        <ChevronRight className="settings-nav-disclosure" size={16} aria-hidden="true" />
+                        <ChevronRight className="settings-nav-disclosure" size={18} aria-hidden="true" />
                       )}
                     </button>
                     {exposesDetailItems && (
@@ -354,7 +354,7 @@ export const SettingsSidebar = memo(function SettingsSidebar({
                         role="group"
                         aria-label={`${item.label}详细设置`}
                         aria-hidden={!showDetailItems}
-                      >
+ >
                         <div className="settings-nav-subsection-content">
                           {detailItems.map((detailItem) => {
                             const detailActive = activeSection === detailItem.id;
@@ -372,7 +372,7 @@ export const SettingsSidebar = memo(function SettingsSidebar({
                                 onPointerEnter={() => preloadSettingsSection(detailItem.id)}
                                 onFocus={() => preloadSettingsSection(detailItem.id)}
                                 onClick={() => onNavigate(detailItem.id)}
-                              >
+ >
                                 <span className="settings-nav-subitem-label">{detailItem.label}</span>
                               </button>
                             );

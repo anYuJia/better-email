@@ -111,8 +111,8 @@ export default function RuleAutomationSettings({
     }
   }
 
-  // The account refresh is asynchronous. Do not leave the previous account's
-  // rules visible while the new scope is loading.
+ // The account refresh is asynchronous. Do not leave the previous account's
+ // rules visible while the new scope is loading.
   const visibleRules = useMemo(
     () => typeof accountScope === 'number'
       ? rules.filter((rule) => rule.account_id === accountScope)
@@ -128,7 +128,7 @@ export default function RuleAutomationSettings({
         onSelectAccount={onSelectAccount}
         title="请选择具体邮箱账号"
         description="自动化规则只对一个邮箱账号的新邮件生效。请从下方选择账号或使用顶部的邮箱范围选择器继续。"
-      />
+ />
     );
   }
 
@@ -138,7 +138,7 @@ export default function RuleAutomationSettings({
       description="按发件人、主题、正文或收件人处理新邮件"
       badge={<SettingsBadge tone="neutral">{visibleRules.length} 条规则</SettingsBadge>}
       dataSection="rules"
-    >
+ >
       <div className="settings-rule-editor">
         <header className="settings-rule-editor-header">
           <span>
@@ -155,7 +155,7 @@ export default function RuleAutomationSettings({
               onRuleFormChange({ ...ruleForm, name: event.target.value });
             }}
             placeholder="规则名称"
-          />
+ />
         </SettingsField>
         <div className="settings-rule-builder">
           <section className="settings-rule-builder-group">
@@ -171,7 +171,7 @@ export default function RuleAutomationSettings({
                     label: field.label,
                   }))}
                   onChange={(nextField) => onRuleConditionFieldChange(nextField as RuleConditionField)}
-                />
+ />
               </div>
               <label>
                 <span>包含</span>
@@ -183,7 +183,7 @@ export default function RuleAutomationSettings({
                     onRuleConditionValueChange(event.target.value);
                   }}
                   placeholder="关键词或邮箱"
-                />
+ />
                 {saveIssue?.field === 'condition' && <small className="st-field-error">{saveIssue.message}</small>}
               </label>
             </div>
@@ -207,7 +207,7 @@ export default function RuleAutomationSettings({
                   clearSaveIssue();
                   onRuleLabelActionChange(labelName);
                 }}
-              />
+ />
             </div>
             <div className="settings-rule-action-row">
               <span>附加操作</span>
@@ -223,7 +223,7 @@ export default function RuleAutomationSettings({
                       clearSaveIssue();
                       onToggleRuleAction(item.id);
                     }}
-                  >
+ >
                     {item.label}
                   </button>
                 ))}
@@ -242,7 +242,7 @@ export default function RuleAutomationSettings({
             }}
             placeholder="条件，如 from contains customer"
             aria-label="规则条件语法"
-          />
+ />
           <input
             value={ruleForm.action}
             onChange={(event) => {
@@ -251,7 +251,7 @@ export default function RuleAutomationSettings({
             }}
             placeholder="动作，如 apply label 重要客户; mark read; star; stop processing"
             aria-label="规则动作语法"
-          />
+ />
         </AnimatedDisclosure>
         {saveIssue?.field === 'save' && (
           <p className="settings-rule-save-error" role="alert">无法保存规则：{saveIssue.message}</p>
@@ -262,13 +262,13 @@ export default function RuleAutomationSettings({
             description="保存后立即参与新邮件处理"
             checked={ruleForm.enabled}
             onChange={(checked) => onRuleFormChange({ ...ruleForm, enabled: checked })}
-          />
+ />
           <SettingsButton
             variant="primary"
-            icon={saving ? <LoaderCircle className="spinning" size={14} /> : <Plus size={14} />}
+            icon={saving ? <LoaderCircle className="spinning" size={16} /> : <Plus size={16} />}
             disabled={saving}
             onClick={() => { void handleSaveRule(); }}
-          >
+ >
             {saving ? '保存中…' : editingRuleId ? '更新规则' : '新增规则'}
           </SettingsButton>
         </div>
@@ -290,11 +290,11 @@ export default function RuleAutomationSettings({
                   ariaLabel={`${rule.enabled ? '停用' : '启用'}规则：${rule.name}`}
                   checked={rule.enabled}
                   onChange={() => onToggleRule(rule)}
-                />
-                <SettingsButton size="sm" icon={<Pencil size={13} />} onClick={() => onEditRule(rule)}>
+ />
+                <SettingsButton size="sm" icon={<Pencil size={16} />} onClick={() => onEditRule(rule)}>
                   编辑
                 </SettingsButton>
-                <SettingsButton size="sm" variant="danger-secondary" icon={<Trash2 size={13} />} onClick={() => onRemoveRule(rule)}>
+                <SettingsButton size="sm" variant="danger-secondary" icon={<Trash2 size={16} />} onClick={() => onRemoveRule(rule)}>
                   删除
                 </SettingsButton>
               </div>

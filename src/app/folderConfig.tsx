@@ -48,15 +48,15 @@ export function movableFoldersForBulk(folders: Folder[], selectedMessages: Messa
 }
 
 export const folderIcon: Record<SystemFolderRole, React.ReactNode> = {
-  inbox: <Inbox size={17} />,
-  sent: <Send size={17} />,
-  drafts: <Edit3 size={17} />,
-  outbox: <Send size={17} />,
-  archive: <Archive size={17} />,
-  trash: <Trash2 size={17} />,
-  spam: <Mail size={17} />,
-  snoozed: <Clock size={17} />,
-  custom: <Mail size={17} />,
+  inbox: <Inbox size={18} />,
+  sent: <Send size={18} />,
+  drafts: <Edit3 size={18} />,
+  outbox: <Send size={18} />,
+  archive: <Archive size={18} />,
+  trash: <Trash2 size={18} />,
+  spam: <Mail size={18} />,
+  snoozed: <Clock size={18} />,
+  custom: <Mail size={18} />,
 };
 
 export function folderIconForRole(role: FolderRole): React.ReactNode {

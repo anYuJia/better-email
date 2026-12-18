@@ -147,7 +147,7 @@ function McpConnectionGuide({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-    >
+ >
       <section
         ref={(node) => { dialogRef.current = node; }}
         className="settings-mcp-guide"
@@ -156,7 +156,7 @@ function McpConnectionGuide({
         aria-labelledby="settings-mcp-guide-title"
         tabIndex={-1}
         aria-busy={saving}
-      >
+ >
         <header className="settings-mcp-guide-header">
           <span className="settings-mcp-guide-mark" aria-hidden="true"><PlugZap size={18} /></span>
           <span className="settings-mcp-guide-heading">
@@ -171,8 +171,8 @@ function McpConnectionGuide({
             title="关闭"
             disabled={saving}
             onClick={onClose}
-          >
-            <X size={17} aria-hidden="true" />
+ >
+            <X size={18} aria-hidden="true" />
           </button>
         </header>
 
@@ -188,7 +188,7 @@ function McpConnectionGuide({
             className={activeTab === 'connection' ? 'is-active' : ''}
             onClick={() => selectTab('connection')}
             onKeyDown={(event) => handleTabKeyDown(event, 0)}
-          >
+ >
             连接信息
           </button>
           <button
@@ -202,7 +202,7 @@ function McpConnectionGuide({
             className={activeTab === 'prompts' ? 'is-active' : ''}
             onClick={() => selectTab('prompts')}
             onKeyDown={(event) => handleTabKeyDown(event, 1)}
-          >
+ >
             初始化与提示词
           </button>
         </div>
@@ -215,14 +215,14 @@ function McpConnectionGuide({
               id="settings-mcp-panel-connection"
               role="tabpanel"
               aria-labelledby="settings-mcp-tab-connection"
-            >
+ >
               <div className="settings-mcp-guide-intro">
                 <strong>填写 MCP 服务连接信息</strong>
                 <p>Better Email 将通过此地址连接外部 MCP 服务，并在通信建立时自动完成协议初始化。</p>
               </div>
 
               <div className="settings-mcp-guide-direction" role="note">
-                <Link2 size={15} aria-hidden="true" />
+                <Link2 size={16} aria-hidden="true" />
                 <span><strong>连接说明</strong> 由 Better Email 主动连接外部 MCP 服务</span>
               </div>
 
@@ -230,7 +230,7 @@ function McpConnectionGuide({
                 label="MCP 服务端点"
                 htmlFor="settings-mcp-endpoint"
                 hint="填写 Streamable HTTP 端点；暂不支持旧版 HTTP+SSE 或 stdio。"
-              >
+ >
                 <input
                   id="settings-mcp-endpoint"
                   className="settings-text-input"
@@ -248,14 +248,14 @@ function McpConnectionGuide({
                         : {}),
                     });
                   }}
-                />
+ />
               </SettingsField>
 
               <SettingsField
                 label="访问 Token"
                 htmlFor="settings-mcp-token"
                 hint="按需填写；无认证的本地服务可留空。Token 保存在本地，不会写入提示词。"
-              >
+ >
                 <div className="settings-mcp-token-row">
                   <input
                     id="settings-mcp-token"
@@ -266,19 +266,19 @@ function McpConnectionGuide({
                     autoComplete="off"
                     disabled={saving}
                     onChange={(event) => patchConfig({ mcpApiKey: event.target.value })}
-                  />
+ />
                   {providerHasApiKey && !token ? (
                     <SettingsButton
                       size="sm"
                       variant="ghost"
                       disabled={saving}
                       onClick={() => patchConfig({ clearMcpApiKey: true, hasMcpApiKey: false })}
-                    >
+ >
                       清除 Token
                     </SettingsButton>
                   ) : (
                     <span className="settings-mcp-token-state">
-                      <KeyRound size={12} aria-hidden="true" />
+                      <KeyRound size={16} aria-hidden="true" />
                       {secretDraftLabel(providerHasApiKey, token, config.clearMcpApiKey === true)}
                     </span>
                   )}
@@ -295,7 +295,7 @@ function McpConnectionGuide({
                 checked={config.privacyAcknowledged}
                 disabled={saving}
                 onChange={(checked) => patchConfig({ privacyAcknowledged: checked })}
-              />
+ />
 
               <div className="settings-mcp-connection-preview">
                 <div className="settings-mcp-preview-header">
@@ -306,9 +306,9 @@ function McpConnectionGuide({
                   <SettingsButton
                     size="sm"
                     variant="ghost"
-                    icon={copiedKey === 'connection' ? <Check size={14} /> : <Copy size={14} />}
+                    icon={copiedKey === 'connection' ? <Check size={16} /> : <Copy size={16} />}
                     onClick={() => { void handleCopy('connection', connectionInfo); }}
-                  >
+ >
                     {copiedKey === 'connection' ? '已复制' : '复制信息'}
                   </SettingsButton>
                 </div>
@@ -320,8 +320,8 @@ function McpConnectionGuide({
                 <SettingsButton
                   onClick={onTestConnection}
                   disabled={testing || saving || !endpoint}
-                  icon={testing ? <LoaderCircle className="settings-action-spinner" size={14} /> : <PlugZap size={14} />}
-                >
+                  icon={testing ? <LoaderCircle className="settings-action-spinner" size={16} /> : <PlugZap size={16} />}
+ >
                   {testing ? '测试中…' : '测试连接'}
                 </SettingsButton>
               </div>
@@ -338,7 +338,7 @@ function McpConnectionGuide({
               id="settings-mcp-panel-prompts"
               role="tabpanel"
               aria-labelledby="settings-mcp-tab-prompts"
-            >
+ >
               <div className="settings-mcp-guide-intro">
                 <strong>AI 客户端连接引导提示词</strong>
                 <p>将以下提示词提供给外部 AI，引导其规范调用 MCP 工具并在执行关键操作前进行确认。</p>
@@ -353,9 +353,9 @@ function McpConnectionGuide({
                   <SettingsButton
                     size="sm"
                     variant="ghost"
-                    icon={copiedKey === 'initialization' ? <Check size={14} /> : <Copy size={14} />}
+                    icon={copiedKey === 'initialization' ? <Check size={16} /> : <Copy size={16} />}
                     onClick={() => { void handleCopy('initialization', initializationPrompt); }}
-                  >
+ >
                     {copiedKey === 'initialization' ? '已复制' : '复制提示词'}
                   </SettingsButton>
                 </div>
@@ -376,9 +376,9 @@ function McpConnectionGuide({
                         size="sm"
                         variant="ghost"
                         aria-label={`复制参考提示词 ${index + 1}`}
-                        icon={copiedKey === key ? <Check size={14} /> : <Copy size={14} />}
+                        icon={copiedKey === key ? <Check size={16} /> : <Copy size={16} />}
                         onClick={() => { void handleCopy(key, prompt); }}
-                      >
+ >
                         {copiedKey === key ? '已复制' : '复制'}
                       </SettingsButton>
                     </div>
@@ -399,8 +399,8 @@ function McpConnectionGuide({
               aria-label={openedFromEnable ? '保存并启用' : '保存设置'}
               onClick={onSave}
               disabled={saving || !endpoint}
-              icon={saving ? <LoaderCircle className="settings-action-spinner" size={14} /> : <Save size={14} />}
-            >
+              icon={saving ? <LoaderCircle className="settings-action-spinner" size={16} /> : <Save size={16} />}
+ >
               {saving ? '保存中…' : openedFromEnable ? '保存并启用' : '保存设置'}
             </SettingsButton>
           </div>
@@ -511,7 +511,7 @@ export default function McpSettings({ onNotify }: McpSettingsProps = {}) {
         description="连接外部 MCP 服务，为 AI 功能提供工具能力。"
         badge={<SettingsBadge tone={status.tone}>{status.label}</SettingsBadge>}
         dataSection="mcp"
-      >
+ >
         <SettingsSwitch
           label="启用 MCP"
           description="开启后立即打开连接向导，填入服务商提供的地址和 Token。"
@@ -519,7 +519,7 @@ export default function McpSettings({ onNotify }: McpSettingsProps = {}) {
           checked={connectorEnabled}
           disabled={saving || !secretsLoaded}
           onChange={handleMcpEnabledChange}
-        />
+ />
         {connectorEnabled && !config.enabled && (
           <p className="settings-ai-gated-note">
             使用 MCP 处理邮件前，还需要在“AI 接入”中启用 AI 功能。
@@ -531,10 +531,10 @@ export default function McpSettings({ onNotify }: McpSettingsProps = {}) {
         title="连接信息"
         description="管理 MCP 服务端点、访问 Token 与连接状态。"
         dataSection="mcp-connection"
-      >
+ >
         {connectorEnabled ? (
           <div className="settings-mcp-summary">
-            <span className="settings-mcp-summary-mark" aria-hidden="true"><PlugZap size={16} /></span>
+            <span className="settings-mcp-summary-mark" aria-hidden="true"><PlugZap size={18} /></span>
             <span className="settings-mcp-summary-copy">
               <strong>{endpoint || '尚未配置 MCP 服务端点'}</strong>
               <small>{endpoint ? '外部 MCP 服务端点' : '开启连接向导后填写服务商提供的地址'}</small>
@@ -545,7 +545,7 @@ export default function McpSettings({ onNotify }: McpSettingsProps = {}) {
           </div>
         ) : (
           <div className="settings-mcp-setup-row">
-            <span className="settings-mcp-summary-mark" aria-hidden="true"><PlugZap size={16} /></span>
+            <span className="settings-mcp-summary-mark" aria-hidden="true"><PlugZap size={18} /></span>
             <span className="settings-mcp-summary-copy">
               <strong>配置 MCP 服务端点</strong>
               <small>开启 MCP 后会直接弹出连接信息、Token 输入和初始化提示词。</small>
@@ -571,7 +571,7 @@ export default function McpSettings({ onNotify }: McpSettingsProps = {}) {
           onSave={saveAndCloseGuide}
           onClose={closeGuide}
           onNotify={onNotify}
-        />
+ />
       )}
     </div>
   );

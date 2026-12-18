@@ -113,9 +113,9 @@ export default function ReaderSecurityBanner({
     <aside
       className={`reader-warning-panel${isCaution ? ' is-caution' : ''}${isGeneralRisk ? ' is-general-risk' : ''}`}
       aria-label="安全提示"
-    >
+ >
       <span className="reader-warning-icon" aria-hidden="true">
-        <SecurityIcon size={16} strokeWidth={1.8} />
+        <SecurityIcon size={16} />
       </span>
       <div className="reader-warning-content">
         {isHighRisk ? (
@@ -133,9 +133,9 @@ export default function ReaderSecurityBanner({
             aria-expanded={detailsExpanded}
             aria-controls={notesId}
             onClick={() => setDetailsExpanded((current) => !current)}
-          >
+ >
             {title}
-            <ChevronDown size={14} aria-hidden="true" />
+            <ChevronDown size={16} aria-hidden="true" />
           </button>
         )}
         {isHighRisk && noteContent}
@@ -149,9 +149,9 @@ export default function ReaderSecurityBanner({
               aria-expanded={detailsExpanded}
               aria-controls={notesId}
               onClick={() => setDetailsExpanded((current) => !current)}
-            >
+ >
               <span>{detailsExpanded ? '收起详情' : '查看详情'}</span>
-              <ChevronDown size={14} aria-hidden="true" />
+              <ChevronDown size={16} aria-hidden="true" />
             </button>
           )}
           {showImageAction && (
@@ -159,7 +159,7 @@ export default function ReaderSecurityBanner({
               type="button"
               className="reader-security-primary-action"
               onClick={onAllowRemoteImagesOnce}
-            >
+ >
               显示图片
             </button>
           )}
@@ -168,9 +168,9 @@ export default function ReaderSecurityBanner({
               className="reader-warning-more compact-menu"
               ref={moreMenuRef}
               data-floating-menu="true"
-            >
+ >
               <summary aria-label="更多安全选项" title="更多安全选项">
-                <MoreHorizontal size={16} aria-hidden="true" />
+                <MoreHorizontal size={18} aria-hidden="true" />
                 <span>更多</span>
               </summary>
               <div data-floating-menu-panel="true">
@@ -181,7 +181,7 @@ export default function ReaderSecurityBanner({
                       onLinkAction();
                       moreMenu.closeMenu();
                     }}
-                  >
+ >
                     {linkActionLabel}
                   </button>
                 )}
@@ -193,7 +193,7 @@ export default function ReaderSecurityBanner({
                         onTrustSender();
                         moreMenu.closeMenu();
                       }}
-                    >
+ >
                       信任发件人
                     </button>
                     {selectedSenderDomain.trim() && (
@@ -203,7 +203,7 @@ export default function ReaderSecurityBanner({
                           onTrustDomain();
                           moreMenu.closeMenu();
                         }}
-                      >
+ >
                         信任 {selectedSenderDomain}
                       </button>
                     )}

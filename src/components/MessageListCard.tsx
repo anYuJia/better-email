@@ -90,13 +90,13 @@ export default React.memo(function MessageListCard({
   }
 
   function openMessageMenuAt(x: number, y: number) {
-    // Opening a menu is not a selection or reading action.
+ // Opening a menu is not a selection or reading action.
     onOpenMessageMenu(message, x, y, isSelected && hasBulkSelection);
   }
 
-  // J/K and Arrow navigation update the current message outside this row.
-  // If keyboard focus was already in the list, follow that state change so
-  // the visible focus ring and the reader selection never diverge.
+ // J/K and Arrow navigation update the current message outside this row.
+ // If keyboard focus was already in the list, follow that state change so
+ // the visible focus ring and the reader selection never diverge.
   useEffect(() => {
     if (!isCurrentMessage || !mainButtonRef.current) return;
     const activeElement = document.activeElement;
@@ -105,9 +105,9 @@ export default React.memo(function MessageListCard({
     mainButtonRef.current.focus({ preventScroll: true });
   }, [isCurrentMessage]);
 
-  // A newly virtualized row claims focus only after its real button has been
-  // committed. This avoids timing guesses in the parent list while keeping
-  // the handoff synchronous with the row becoming interactive.
+ // A newly virtualized row claims focus only after its real button has been
+ // committed. This avoids timing guesses in the parent list while keeping
+ // the handoff synchronous with the row becoming interactive.
   useLayoutEffect(() => {
     const trigger = mainButtonRef.current;
     if (!claimFocus || !trigger) return;
@@ -160,7 +160,7 @@ export default React.memo(function MessageListCard({
         event.preventDefault();
         openMessageMenuAt(event.clientX, event.clientY);
       }}
-    >
+ >
       <button
         ref={mainButtonRef}
         type="button"
@@ -189,7 +189,7 @@ export default React.memo(function MessageListCard({
           event.stopPropagation();
           activateMessage();
         }}
-      />
+ />
       {mobile && !isSelectionMode && (
         <button
           type="button"
@@ -202,8 +202,8 @@ export default React.memo(function MessageListCard({
             const bounds = event.currentTarget.getBoundingClientRect();
             openMessageMenuAt(bounds.left, bounds.bottom + 4);
           }}
-        >
-          <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+          <MoreHorizontal size={20}  aria-hidden="true" />
         </button>
       )}
       {!message.is_read && <span className="message-unread-dot" aria-hidden="true" />}
@@ -212,7 +212,7 @@ export default React.memo(function MessageListCard({
           email={message.sender_email}
           name={message.sender_name}
           className="message-avatar"
-        />
+ />
       </span>
       <label className="message-select" onClick={(event) => event.stopPropagation()}>
         <input
@@ -221,7 +221,7 @@ export default React.memo(function MessageListCard({
           type="checkbox"
           tabIndex={isSelectionMode ? 0 : -1}
           onChange={(event) => onToggleMessageSelection(message.id, event.target.checked)}
-        />
+ />
       </label>
       <div className="message-topline">
         <span className={message.is_read ? 'sender' : 'sender unread'}>{message.sender_name}</span>
@@ -229,11 +229,11 @@ export default React.memo(function MessageListCard({
       </div>
       <div className="message-subject-line">
         <span className={message.is_read ? 'subject' : 'subject unread'}>
-          {message.is_starred && <span className="message-star-glyph" role="img" aria-label="星标"><Star size={14} strokeWidth={1.75} fill="currentColor" aria-hidden="true" /></span>}{message.subject || '(无主题)'}
+          {message.is_starred && <span className="message-star-glyph" role="img" aria-label="星标"><Star size={16}  fill="currentColor" aria-hidden="true" /></span>}{message.subject || '(无主题)'}
         </span>
         {message.attachment_count > 0 && (
           <span className="message-attachment" title={`${message.attachment_count} 个附件`}>
-            <Paperclip size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Paperclip size={16}  aria-hidden="true" />
             {message.attachment_count}
           </span>
         )}

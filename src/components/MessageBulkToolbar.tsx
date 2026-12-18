@@ -96,7 +96,7 @@ export default function MessageBulkToolbar({
           title={actionTitle(item)}
           disabled={busy}
           onClick={() => runAction(item)}
-        >
+ >
           {inline && item.action === 'restore' ? '恢复' : item.label}
         </button>
       ))}
@@ -104,32 +104,32 @@ export default function MessageBulkToolbar({
         className="compact-menu bulk-more-menu"
         ref={moreMenuRef}
         data-floating-menu="true"
-      >
+ >
         <summary
           role="button"
           aria-disabled={busy || undefined}
           onClick={(event) => { if (busy) event.preventDefault(); }}
           aria-label={`更多批量操作，已选 ${selectedMessageIds.length} 封`}
-        >
-          <MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
+ >
+          <MoreHorizontal size={18}  aria-hidden="true" />
           {!inline && <span aria-live="polite">已选 {selectedMessageIds.length} 封</span>}
         </summary>
         <div
           className="context-menu-surface context-menu--anchored"
           data-floating-menu-panel="true"
-        >
+ >
           <ContextMenuContent
             title={`已选 ${selectedMessageIds.length} 封邮件`}
             detail="更多批量操作"
             ariaLabel="更多批量操作"
             items={moreMenuItems}
             onClose={moreMenu.closeMenu}
-          />
+ />
         </div>
       </details>
       {onClearSelection && <button type="button" className="bulk-exit-selection"
         aria-label="退出选择" title="退出选择" onClick={onClearSelection}>
-        <X size={16} strokeWidth={1.75} aria-hidden="true" />
+        <X size={18}  aria-hidden="true" />
       </button>}
     </div>
   );

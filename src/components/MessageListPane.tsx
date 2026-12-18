@@ -182,13 +182,13 @@ function MessageListPane({
 }: MessageListPaneProps) {
   const paneRef = React.useRef<HTMLElement | null>(null);
   const handleExpandSearch = React.useCallback(() => {
-    // The empty-state action disappears when the range changes. Keep keyboard
-    // focus in the persistent pane while its list is hidden for loading.
+ // The empty-state action disappears when the range changes. Keep keyboard
+ // focus in the persistent pane while its list is hidden for loading.
     paneRef.current?.focus({ preventScroll: true });
     onExpandSearch?.();
   }, [onExpandSearch]);
   const handleRetryMailbox = () => {
-    // The retry action disappears as soon as the next request starts.
+ // The retry action disappears as soon as the next request starts.
     paneRef.current?.focus({ preventScroll: true });
     onRetryMailbox?.();
   };
@@ -224,8 +224,8 @@ function MessageListPane({
   }, [handleCloseThreadMenu, listStateKey, listMode, mailboxUnavailable]);
 
   React.useEffect(() => {
-    // While the thread read is pending there is no menu DOM to own dismissal.
-    // A later click or Escape still cancels that intent without stealing focus.
+ // While the thread read is pending there is no menu DOM to own dismissal.
+ // A later click or Escape still cancels that intent without stealing focus.
     const cancelPending = () => {
       if (pendingThreadMenuRef.current !== null) handleCloseThreadMenu();
     };
@@ -318,7 +318,7 @@ function MessageListPane({
         : [];
     if (mobile && contextMessage && !isBulkContext && onEnterSelection) items.unshift({
       id: 'select-message', label: '选择邮件',
-      icon: <ListChecks size={18} strokeWidth={1.75} aria-hidden="true" />,
+      icon: <ListChecks size={18}  aria-hidden="true" />,
       onSelect: () => { onEnterSelection(); onToggleMessageSelection(contextMessage.id, true); },
     });
     return isBulkContext && bulkActionProgress
@@ -370,7 +370,7 @@ function MessageListPane({
     items.splice(2, 0, {
       id: 'thread-mute',
       label: threadMenu.thread.is_muted ? '取消静音会话' : '静音会话',
-      icon: threadMenu.thread.is_muted ? <Volume2 size={15} /> : <VolumeX size={15} />,
+      icon: threadMenu.thread.is_muted ? <Volume2 size={16} /> : <VolumeX size={16} />,
       separatorBefore: true,
       onSelect: () => onToggleThreadMute(threadMenu.thread, threadContextMessages),
     });
@@ -447,9 +447,9 @@ function MessageListPane({
               onToggleAllVisible={onToggleAllVisible}
               onToggleMessageSelection={onToggleMessageSelection}
               onSelectMessageDateRange={onSelectMessageDateRange}
-            />
+ />
           )}
-        />
+ />
       )}
       {notice}
       {mobile && selectionMode && !mailboxUnavailable && <div className="mobile-selection-toolbar">
@@ -497,7 +497,7 @@ function MessageListPane({
           activeThread={activeThread}
           onOpenThread={handleOpenThread}
           onOpenThreadMenu={handleOpenThreadMenu}
-        />
+ />
       ) : (
         <MessageListView
           mobile={mobile}
@@ -533,7 +533,7 @@ function MessageListPane({
           onRefresh={onRefresh}
           onLoadMore={onLoadMore}
           loadMoreStatus={loadMoreStatus}
-        />
+ />
       )}
       </div>
       <ContextMenu menu={threadMenu && !mailboxUnavailable ? {

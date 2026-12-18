@@ -35,27 +35,27 @@ function ReaderAiMenu({ items }: { items: ContextMenuItem[] }) {
       ref={menuRef}
       className="reader-ai-menu compact-menu"
       data-floating-menu="true"
-    >
+ >
       <summary
         className="reader-ai-trigger"
         aria-label="AI 邮件工具"
         aria-haspopup="menu"
         title="AI 邮件工具"
-      >
+ >
         <Sparkles size={18} aria-hidden="true" />
         <span>AI</span>
       </summary>
       <div
         className="context-menu-surface context-menu--anchored reader-ai-menu-panel"
         data-floating-menu-panel="true"
-      >
+ >
         <ContextMenuContent
           items={items}
           onClose={menu.closeMenu}
           ariaLabel="AI 邮件工具"
           title="AI 工具"
           note="外部 AI 遵循隐私确认设置"
-        />
+ />
       </div>
     </details>
   );
@@ -144,8 +144,8 @@ export default function ReaderAiContextActions({
       id: 'ai-summary',
       label: '总结邮件',
       icon: busyAction === 'summary'
-        ? <Loader2 size={16} className="reader-translation-spinner" />
-        : <MessageSquareText size={16} />,
+        ? <Loader2 size={18} className="reader-translation-spinner" />
+        : <MessageSquareText size={18} />,
       disabled: Boolean(busyAction),
       onSelect: () => void summarize(),
     },
@@ -153,8 +153,8 @@ export default function ReaderAiContextActions({
       id: 'ai-reply',
       label: '生成回复',
       icon: busyAction === 'reply'
-        ? <Loader2 size={16} className="reader-translation-spinner" />
-        : <WandSparkles size={16} />,
+        ? <Loader2 size={18} className="reader-translation-spinner" />
+        : <WandSparkles size={18} />,
       disabled: Boolean(busyAction),
       onSelect: () => void generateReply(),
     },
@@ -170,9 +170,9 @@ export default function ReaderAiContextActions({
           className={`reader-ai-result${error ? ' is-error' : ''}`}
           role="status"
           aria-live="polite"
-        >
+ >
           <div>
-            <Sparkles size={16} aria-hidden="true" />
+            <Sparkles size={18} aria-hidden="true" />
             <strong>{error ? 'AI 暂不可用' : 'AI 摘要'}</strong>
           </div>
           <p>{error || summary}</p>
@@ -183,8 +183,8 @@ export default function ReaderAiContextActions({
             onClick={() => {
               updateResult({ summary: '', error: '' });
             }}
-          >
-            <X size={16} />
+ >
+            <X size={18} />
           </button>
         </aside>
       )}

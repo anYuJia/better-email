@@ -73,7 +73,7 @@ export default function OAuthSettingsPanel({
     <>
       <section className="settings-auth-guide" data-settings-section="auth">
         <span>
-          {authType === 'oauth2' ? <ShieldCheck size={17} /> : <KeyRound size={17} />}
+          {authType === 'oauth2' ? <ShieldCheck size={18} /> : <KeyRound size={18} />}
         </span>
         <div>
           <strong>{authType === 'oauth2' ? '邮箱登录' : '授权码登录'}</strong>
@@ -98,9 +98,9 @@ export default function OAuthSettingsPanel({
             </span>
             <SettingsButton
               variant="primary"
-              icon={<ExternalLink size={14} />}
+              icon={<ExternalLink size={16} />}
               onClick={onStart}
-            >
+ >
               {latestSession ? '重新授权' : '开始授权'}
             </SettingsButton>
             {!clientId.trim() && <em>开始前需要在高级设置中填写 OAuth2 Client ID</em>}
@@ -116,14 +116,14 @@ export default function OAuthSettingsPanel({
                 <b>{clientId.trim() ? '已配置 Client ID' : '等待配置'}</b>
               </>
             )}
-          >
+ >
             <div className="settings-provider-advanced-content">
               <SettingsSection
                 title="OAuth2 连接流程"
                 description="PKCE、回调、Token 交换与刷新"
                 badge={<span className="st-badge st-badge-neutral">{sessions.length} 个会话</span>}
                 dataSection="auth"
-              >
+ >
                 <div className="settings-oauth-grid">
                   <label>
                     OAuth2 Client ID
@@ -131,14 +131,14 @@ export default function OAuthSettingsPanel({
                       value={clientId}
                       onChange={(event) => onClientIdChange(event.target.value)}
                       placeholder="Gmail / Outlook 应用 Client ID"
-                    />
+ />
                   </label>
                   <label>
                     Redirect URI
                     <input
                       value={redirectUri}
                       onChange={(event) => onRedirectUriChange(event.target.value)}
-                    />
+ />
                   </label>
                   <label>
                     Client Secret（可选）
@@ -147,11 +147,11 @@ export default function OAuthSettingsPanel({
                       onChange={(event) => onClientSecretChange(event.target.value)}
                       placeholder="桌面 PKCE 通常可留空"
                       type="password"
-                    />
+ />
                   </label>
                 </div>
                 <div className="st-actions">
-                  <SettingsButton icon={<RefreshCw size={14} />} onClick={onRefresh}>
+                  <SettingsButton icon={<RefreshCw size={16} />} onClick={onRefresh}>
                     刷新已保存 Token
                   </SettingsButton>
                 </div>
@@ -168,13 +168,13 @@ export default function OAuthSettingsPanel({
                     value={callbackState}
                     onChange={(event) => onCallbackStateChange(event.target.value)}
                     placeholder="回调 state"
-                  />
+ />
                   <input
                     value={callbackCode}
                     onChange={(event) => onCallbackCodeChange(event.target.value)}
                     placeholder="授权码 code"
                     type="password"
-                  />
+ />
                   <SettingsButton onClick={onCompleteCallback}>记录回调授权码</SettingsButton>
                   <SettingsButton onClick={onWaitForCallback}>监听本地回调</SettingsButton>
                 </div>

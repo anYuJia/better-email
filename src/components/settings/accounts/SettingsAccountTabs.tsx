@@ -44,9 +44,9 @@ function AccountTab({
       onClick={() => {
         if (!active) onSelect(account.id);
       }}
-    >
+ >
       <span className="settings-account-tab-icon" aria-hidden="true">
-        <AtSign size={14} />
+        <AtSign size={16} />
       </span>
       <span className="settings-account-tab-copy">
         <strong>{account.label}</strong>
@@ -73,7 +73,7 @@ export default memo(function SettingsAccountTabs({
             active={account.id === activeAccountId}
             switchDisabled={switchDisabled}
             onSelect={onSelect}
-          />
+ />
         ))}
       </div>
     </nav>

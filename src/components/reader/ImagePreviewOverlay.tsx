@@ -90,13 +90,13 @@ export default function ImagePreviewOverlay({
     onBackgroundRestoredRef.current = onBackgroundRestored;
   }, [onBackgroundRestored]);
 
-  // 打开后焦点进入弹窗；Escape 由 useImagePreview 的全局监听关闭。
+ // 打开后焦点进入弹窗；Escape 由 useImagePreview 的全局监听关闭。
   useEffect(() => {
     closeButtonRef.current?.focus();
   }, []);
 
-  // 模态期间底层不可交互、快捷键不穿透。
-  // 焦点恢复由 useImagePreview.closeImagePreview 负责（恢复到原点击图片）。
+ // 模态期间底层不可交互、快捷键不穿透。
+ // 焦点恢复由 useImagePreview.closeImagePreview 负责（恢复到原点击图片）。
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -105,9 +105,9 @@ export default function ImagePreviewOverlay({
     };
   }, []);
 
-  // 模态期间底层应用 inert + aria-hidden，杜绝 Tab 逃逸与阅读器交互。
-  // WindowChrome 是 App shell 的直接子节点，不能把 React 管理的节点移到
-  // body。只隔离它的兄弟节点，窗口的关闭控件保持原位置、事件委托也不丢失。
+ // 模态期间底层应用 inert + aria-hidden，杜绝 Tab 逃逸与阅读器交互。
+ // WindowChrome 是 App shell 的直接子节点，不能把 React 管理的节点移到
+ // body。只隔离它的兄弟节点，窗口的关闭控件保持原位置、事件委托也不丢失。
   useEffect(() => {
     const root = document.getElementById('root');
     if (!root) {
@@ -153,7 +153,7 @@ export default function ImagePreviewOverlay({
     };
   }, []);
 
-  // Tab / Shift+Tab 焦点循环：焦点只能在弹窗内的可交互元素之间移动。
+ // Tab / Shift+Tab 焦点循环：焦点只能在弹窗内的可交互元素之间移动。
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
@@ -183,8 +183,8 @@ export default function ImagePreviewOverlay({
         first.focus();
       }
     };
-    // 用 capture 监听 document，确保用户刚操作过窗口关闭按钮时按 Tab 也会
-    // 回到预览弹窗，而不是逃到未被 inert 的 WindowChrome。
+ // 用 capture 监听 document，确保用户刚操作过窗口关闭按钮时按 Tab 也会
+ // 回到预览弹窗，而不是逃到未被 inert 的 WindowChrome。
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, []);
@@ -196,12 +196,12 @@ export default function ImagePreviewOverlay({
       aria-modal="true"
       aria-label="图片预览"
       onClick={onClose}
-    >
+ >
       <figure
         ref={dialogRef}
         className={`reader-image-preview ${imagePreviewFit ? 'is-fit' : 'is-zoomed'}${imagePreviewError ? ' has-error' : ''}`}
         onClick={(event) => event.stopPropagation()}
-      >
+ >
         <div className="reader-image-preview-toolbar" role="group" aria-label="图片预览工具">
           <strong className="reader-image-preview-title" title={imagePreview.alt}>
             {imagePreview.alt || '图片预览'}
@@ -213,8 +213,8 @@ export default function ImagePreviewOverlay({
               title="缩小"
               onClick={zoomOut}
               disabled={controlsDisabled}
-            >
-              <ZoomOut size={16} />
+ >
+              <ZoomOut size={18} />
             </button>
             <span className="reader-image-preview-zoom">
               {controlsDisabled ? '–' : `${Math.round(imagePreviewZoom * 100)}%`}
@@ -225,21 +225,21 @@ export default function ImagePreviewOverlay({
               title="放大"
               onClick={zoomIn}
               disabled={controlsDisabled}
-            >
-              <ZoomIn size={16} />
+ >
+              <ZoomIn size={18} />
             </button>
             <button
               type="button"
               onClick={resetImagePreview}
               disabled={controlsDisabled}
-            >
+ >
               适配
             </button>
             <button
               type="button"
               onClick={showOriginalSize}
               disabled={controlsDisabled}
-            >
+ >
               原始
             </button>
             <button
@@ -248,7 +248,7 @@ export default function ImagePreviewOverlay({
               disabled={controlsDisabled}
               aria-disabled={saving || undefined}
               aria-busy={saving || undefined}
-            >
+ >
               另存为
             </button>
             <button
@@ -257,8 +257,8 @@ export default function ImagePreviewOverlay({
               title="下载图片"
               onClick={() => downloadImage(imagePreview)}
               disabled={controlsDisabled}
-            >
-              <Download size={16} />
+ >
+              <Download size={18} />
             </button>
           </div>
           <button
@@ -268,21 +268,21 @@ export default function ImagePreviewOverlay({
             aria-label="关闭图片预览"
             title="关闭"
             onClick={onClose}
-          >
-            <X size={16} />
+ >
+            <X size={18} />
           </button>
         </div>
         {saveError && <p className="reader-image-preview-save-error" role="alert">另存为失败：{saveError}</p>}
         {imagePreviewError ? (
           <div className="reader-image-preview-error" role="alert">
-            <ImageOff size={26} aria-hidden="true" />
+            <ImageOff size={20} aria-hidden="true" />
             <strong>无法显示这张图片</strong>
             <p>{imagePreviewError}</p>
             <button
               type="button"
               className="reader-image-preview-error-close"
               onClick={onClose}
-            >
+ >
               关闭
             </button>
           </div>
@@ -296,7 +296,7 @@ export default function ImagePreviewOverlay({
             onPointerUp={stopImagePreviewPanning}
             onPointerCancel={stopImagePreviewPanning}
             onPointerLeave={stopImagePreviewPanning}
-          >
+ >
             {imagePreviewLoading && (
               <span className="reader-image-preview-loading" aria-live="polite">
                 <LoaderCircle className="spinning" size={18} />
@@ -315,7 +315,7 @@ export default function ImagePreviewOverlay({
                   : `translate(${imagePreviewPan.x}px, ${imagePreviewPan.y}px) scale(${imagePreviewScale})`,
               }}
               draggable={false}
-            />
+ />
           </div>
         )}
       </figure>

@@ -27,7 +27,7 @@ export default function InlineImageNotice({
   return (
     <div className="inline-image-notice" role="status">
       <span className="inline-image-notice-icon" aria-hidden="true">
-        <ImageIcon size={16} />
+        <ImageIcon size={18} />
       </span>
       <span className="inline-image-notice-copy">
         <strong>
@@ -53,7 +53,7 @@ export default function InlineImageNotice({
           disabled={isDownloadingInlineImages}
           aria-busy={isDownloadingInlineImages}
           onClick={onLoadInlineImages}
-        >
+ >
           {isDownloadingInlineImages ? '加载中…' : inlineImageError ? '重试' : '显示图片'}
         </button>
       )}

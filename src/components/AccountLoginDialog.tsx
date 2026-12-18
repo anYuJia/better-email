@@ -200,7 +200,7 @@ export default function AccountLoginDialog({
           <label className="account-login-field">
             <span>邮箱地址</span>
             <span className="account-login-input-wrap">
-              <Mail size={15} aria-hidden="true" />
+              <Mail size={16} aria-hidden="true" />
               <input
                 ref={emailInputRef}
                 autoComplete="email"
@@ -209,14 +209,14 @@ export default function AccountLoginDialog({
                 onChange={(event) => updateEmail(event.target.value)}
                 placeholder="name@example.com"
                 aria-invalid={Boolean(error)}
-              />
+ />
             </span>
           </label>
 
           <label className="account-login-field">
             <span>{secretLabel}</span>
             <span className="account-login-input-wrap">
-              <ShieldCheck size={15} aria-hidden="true" />
+              <ShieldCheck size={16} aria-hidden="true" />
               <input
                 autoComplete="current-password"
                 type={secretVisible ? 'text' : 'password'}
@@ -227,7 +227,7 @@ export default function AccountLoginDialog({
                 }}
                 placeholder={secretPlaceholder}
                 aria-invalid={Boolean(error)}
-              />
+ />
               <button
                 type="button"
                 className="account-login-icon-button"
@@ -235,8 +235,8 @@ export default function AccountLoginDialog({
                 title={secretVisible ? '隐藏授权码' : '显示授权码'}
                 disabled={!secret}
                 onClick={() => setSecretVisible((current) => !current)}
-              >
-                {secretVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+ >
+                {secretVisible ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </span>
           </label>
@@ -251,9 +251,9 @@ export default function AccountLoginDialog({
               className="account-login-disclosure"
               aria-expanded={manualSettingsOpen}
               onClick={() => setManualSettingsOpen((current) => !current)}
-            >
+ >
               服务器设置
-              <ChevronDown size={14} aria-hidden="true" />
+              <ChevronDown size={16} aria-hidden="true" />
             </button>
           </div>
 
@@ -271,7 +271,7 @@ export default function AccountLoginDialog({
                     form,
                     value as IncomingProtocol,
                   ))}
-                />
+ />
               </div>
               <div className="account-login-field">
                 <span>登录方式</span>
@@ -285,7 +285,7 @@ export default function AccountLoginDialog({
                     ...form,
                     auth_type: value as AccountCreateInput['auth_type'],
                   })}
-                />
+ />
               </div>
               <label className="account-login-field">
                 <span>收信服务器</span>
@@ -293,7 +293,7 @@ export default function AccountLoginDialog({
                   value={form.imap_host}
                   onChange={(event) => onFormChange({ ...form, imap_host: event.target.value })}
                   placeholder="imap.example.com:993"
-                />
+ />
               </label>
               <label className="account-login-field">
                 <span>发信服务器</span>
@@ -301,7 +301,7 @@ export default function AccountLoginDialog({
                   value={form.smtp_host}
                   onChange={(event) => onFormChange({ ...form, smtp_host: event.target.value })}
                   placeholder="smtp.example.com:465"
-                />
+ />
               </label>
             </div>
           )}
@@ -309,13 +309,13 @@ export default function AccountLoginDialog({
           {error && <p className="account-login-error" role="alert">{error}</p>}
 
           <button className="account-login-submit" type="submit" disabled={!canSubmit || submitting}>
-            {submitting ? <LoaderCircle className="account-login-spinner" size={16} /> : <Mail size={16} />}
+            {submitting ? <LoaderCircle className="account-login-spinner" size={18} /> : <Mail size={18} />}
             <span>{submitting ? submittingStage || '正在登录' : '登录并同步'}</span>
           </button>
         </form>
 
         <footer>
-          <ShieldCheck size={14} aria-hidden="true" />
+          <ShieldCheck size={16} aria-hidden="true" />
           <span>凭据仅保存在此设备</span>
         </footer>
       </section>

@@ -102,18 +102,18 @@ export default function ContactImportDialog({
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [draft, setDraft] = useState<DraftEdit | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
-  /**
+ /**
    * CustomSelect menus render into document.body. This stable owner lets the
    * modal's focus trap treat those menus as part of this dialog's focus scope.
    */
   const portalOwnerId = useId();
-  /** 打开时记录触发元素，关闭后恢复焦点（导入联系人按钮等）。 */
+ /** 打开时记录触发元素，关闭后恢复焦点（导入联系人按钮等）。 */
   const focusRestoreRef = useRef<HTMLElement | null>(null);
-  /** importing 在 keydown 监听里通过 ref 读取，避免反复重建监听。 */
+ /** importing 在 keydown 监听里通过 ref 读取，避免反复重建监听。 */
   const importingRef = useRef(importing);
   importingRef.current = importing;
 
-  // 初始焦点进入弹窗（预览态优先关闭按钮）；关闭时恢复焦点到触发元素。
+ // 初始焦点进入弹窗（预览态优先关闭按钮）；关闭时恢复焦点到触发元素。
   useEffect(() => {
     if (!open) return undefined;
     const activeElement = document.activeElement;
@@ -137,9 +137,9 @@ export default function ContactImportDialog({
     };
   }, [open]);
 
-  // Native file picking and import completion replace controls in-place. If
-  // the focused button disappeared or became disabled, move focus back to a
-  // valid element in the currently visible dialog state.
+ // Native file picking and import completion replace controls in-place. If
+ // the focused button disappeared or became disabled, move focus back to a
+ // valid element in the currently visible dialog state.
   useEffect(() => {
     if (!open) return;
     const dialog = dialogRef.current;
@@ -158,9 +158,9 @@ export default function ContactImportDialog({
     focusTarget?.focus();
   }, [open, preview, commitResult, previewing, importing]);
 
-  // Tab / Shift+Tab 焦点循环；Escape 关闭（导入提交期间不得误关闭）。
-  // CustomSelect menus are body portals, so include only the portals owned by
-  // this dialog in the focusable set and in the contains check below.
+ // Tab / Shift+Tab 焦点循环；Escape 关闭（导入提交期间不得误关闭）。
+ // CustomSelect menus are body portals, so include only the portals owned by
+ // this dialog in the focusable set and in the contains check below.
   useEffect(() => {
     if (!open) return undefined;
     const dialog = dialogRef.current;
@@ -267,7 +267,7 @@ export default function ContactImportDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget && !importing) onCancel();
       }}
-    >
+ >
       <section
         ref={dialogRef}
         className="contact-import-dialog"
@@ -275,7 +275,7 @@ export default function ContactImportDialog({
         aria-modal="true"
         aria-labelledby="contact-import-title"
         aria-busy={previewing || importing || undefined}
-      >
+ >
         {preview ? (
           <div className="contact-import-step">
             <header className="contact-import-dialog-header">
@@ -301,8 +301,8 @@ export default function ContactImportDialog({
                 aria-label="关闭导入预览"
                 disabled={importing}
                 onClick={onCancel}
-              >
-                <X size={16} />
+ >
+                <X size={18} />
               </button>
             </header>
 
@@ -331,7 +331,7 @@ export default function ContactImportDialog({
                             disabled={importing}
                             onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)}
                             placeholder="联系人名称"
-                          />
+ />
                         </label>
                         <label className="st-field">
                           <span className="st-field-label">邮箱地址</span>
@@ -340,7 +340,7 @@ export default function ContactImportDialog({
                             disabled={importing}
                             onChange={(event) => setDraft((current) => current ? { ...current, email: event.target.value } : current)}
                             placeholder="邮箱地址"
-                          />
+ />
                           {draft && !isValidEmailAddress(draft.email) && (
                             <span className="st-field-error">请输入有效的邮箱地址</span>
                           )}
@@ -352,7 +352,7 @@ export default function ContactImportDialog({
                             disabled={importing}
                             onChange={(event) => setDraft((current) => current ? { ...current, aliasesText: event.target.value } : current)}
                             placeholder="别名邮箱，逗号、分号或换行分隔"
-                          />
+ />
                           {aliasIssueText && <span className="st-field-hint">{aliasIssueText}</span>}
                         </label>
                         <SettingsSwitch
@@ -361,7 +361,7 @@ export default function ContactImportDialog({
                           checked={draft?.vip ?? false}
                           disabled={importing}
                           onChange={(checked) => setDraft((current) => current ? { ...current, vip: checked } : current)}
-                        />
+ />
                         <div className="st-actions">
                           <SettingsButton size="sm" disabled={importing} onClick={() => { setEditingKey(null); setDraft(null); }}>
                             取消
@@ -371,7 +371,7 @@ export default function ContactImportDialog({
                             variant="primary"
                             disabled={importing || !draft || !isValidEmailAddress(draft.email)}
                             onClick={() => saveDraft(key, entry)}
-                          >
+ >
                             保存修改
                           </SettingsButton>
                         </div>
@@ -418,7 +418,7 @@ export default function ContactImportDialog({
                             key,
                             nextAction as 'create' | 'merge' | 'skip',
                           )}
-                        />
+ />
                         <button
                           type="button"
                           className="contact-import-edit-entry"
@@ -426,8 +426,8 @@ export default function ContactImportDialog({
                           aria-label={`编辑 ${entry.name || entry.email}`}
                           disabled={importing}
                           onClick={() => openEditor(entry, key)}
-                        >
-                          <Pencil size={13} />
+ >
+                          <Pencil size={16} />
                         </button>
                       </>
                     )}
@@ -437,15 +437,15 @@ export default function ContactImportDialog({
             </div>
 
             <footer className="contact-import-dialog-actions">
-              <SettingsButton icon={<X size={14} />} onClick={onCancel} disabled={importing}>
+              <SettingsButton icon={<X size={16} />} onClick={onCancel} disabled={importing}>
                 取消
               </SettingsButton>
               <SettingsButton
                 variant="primary"
-                icon={importing ? <LoaderCircle className="spinning" size={14} /> : <Check size={14} />}
+                icon={importing ? <LoaderCircle className="spinning" size={16} /> : <Check size={16} />}
                 onClick={onConfirm}
                 disabled={importing}
-              >
+ >
                 {importing ? '正在导入…' : `确认导入（${selectedCount} 条）`}
               </SettingsButton>
             </footer>
@@ -492,15 +492,15 @@ export default function ContactImportDialog({
               </div>
             )}
             <div className="contact-import-dialog-actions">
-              <SettingsButton icon={<X size={14} />} onClick={onCancel}>
+              <SettingsButton icon={<X size={16} />} onClick={onCancel}>
                 取消
               </SettingsButton>
               <SettingsButton
                 variant="primary"
-                icon={previewing ? <LoaderCircle className="spinning" size={14} /> : <FileUp size={14} />}
+                icon={previewing ? <LoaderCircle className="spinning" size={16} /> : <FileUp size={16} />}
                 onClick={onPickFile}
                 disabled={previewing}
-              >
+ >
                 {previewing ? '正在读取文件…' : importError ? '重新选择文件' : '选择文件'}
               </SettingsButton>
             </div>

@@ -33,7 +33,7 @@ function ComposerLoadingSurface({ onClose, handoff, mobile }: { onClose: () => v
       onPointerMove={geometry.move} onPointerUp={geometry.end} onPointerCancel={geometry.end}>
       <header onPointerDown={geometry.beginDrag}>
         <strong>新邮件</strong>
-        <button type="button" aria-label="关闭写信窗口" onClick={close}><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+        <button type="button" aria-label="关闭写信窗口" onClick={close}><X size={18}  aria-hidden="true" /></button>
       </header>
       <div className="composer-loading-fields" aria-hidden="true">
         {['发件人', '收件人', '主题'].map(label => <div key={label}><span>{label}</span><i /></div>)}

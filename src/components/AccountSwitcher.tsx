@@ -123,7 +123,7 @@ export default function AccountSwitcher({
       id: 'set-default-account',
       label: selectedAccount.is_default ? '默认发件账号' : '设为默认发件账号',
       detail: undefined,
-      icon: <Star size={14} />,
+      icon: <Star size={16} />,
       disabled: selectedAccount.is_default,
       separatorBefore: true,
       onSelect: () => onSetDefault(selectedAccount.id),
@@ -132,14 +132,14 @@ export default function AccountSwitcher({
   items.push({
     id: 'add-account',
     label: '添加邮箱',
-    icon: <Plus size={15} />,
+    icon: <Plus size={16} />,
     separatorBefore: true,
     onSelect: onAddAccount,
   });
   items.push({
     id: 'manage-accounts',
     label: '账号管理',
-    icon: <Settings size={15} />,
+    icon: <Settings size={16} />,
     onSelect: onManageAccounts ?? onAddAccount,
   });
 
@@ -148,7 +148,7 @@ export default function AccountSwitcher({
       className={`account-switcher${variant === 'identity' ? ' account-switcher--identity' : ''} ${className}`.trim()}
       data-account-scope={String(accountScope)}
       aria-label="邮箱范围"
-    >
+ >
       <button
         ref={triggerRef}
         type="button"
@@ -159,7 +159,7 @@ export default function AccountSwitcher({
         aria-expanded={Boolean(menu)}
         disabled={disabled}
         onPointerDown={(event) => {
-          // 开关交给 onClick 统一处理，但保留按钮的标准聚焦行为。
+ // 开关交给 onClick 统一处理，但保留按钮的标准聚焦行为。
           event.stopPropagation();
         }}
         onClick={(event) => {
@@ -177,10 +177,10 @@ export default function AccountSwitcher({
           triggerRef.current?.focus({ preventScroll: true });
           openMenu(event.clientX, event.clientY);
         }}
-      >
+ >
         {variant === 'identity' && <span className="account-switcher-mark" aria-hidden="true">
           {selectedAccount ? Array.from(primaryLabel)[0]?.toLocaleUpperCase()
-            : <Layers3 size={18} strokeWidth={1.75} />}
+            : <Layers3 size={18} />}
         </span>}
         <span className="account-switcher-copy">
           <strong title={primaryLabel}>{primaryLabel}</strong>
@@ -189,8 +189,8 @@ export default function AccountSwitcher({
           </span>
         </span>
         {variant === 'identity'
-          ? <ChevronsUpDown className="account-switcher-chevron" size={16} aria-hidden="true" />
-          : <ChevronDown className="account-switcher-chevron" size={16} aria-hidden="true" />}
+          ? <ChevronsUpDown className="account-switcher-chevron" size={18} aria-hidden="true" />
+          : <ChevronDown className="account-switcher-chevron" size={18} aria-hidden="true" />}
       </button>
 
       <ContextMenu menu={menu && !disabled ? {

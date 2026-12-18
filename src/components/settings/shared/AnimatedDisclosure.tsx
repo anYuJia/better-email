@@ -40,27 +40,27 @@ export default function AnimatedDisclosure({
     <div
       className={`settings-animated-disclosure${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
       data-settings-section={dataSection}
-    >
+ >
       <button
         type="button"
         className="settings-animated-disclosure-trigger"
         aria-expanded={open}
         aria-controls={regionId}
         onClick={() => setOpen((current) => !current)}
-      >
+ >
         {summary}
         <ChevronRight
           className="settings-animated-disclosure-chevron"
-          size={15}
+          size={16}
           aria-hidden="true"
-        />
+ />
       </button>
       <div
         ref={regionRef}
         id={regionId}
         className="settings-animated-disclosure-region"
         aria-hidden={!open}
-      >
+ >
         <div className="settings-animated-disclosure-content">
           {children}
         </div>

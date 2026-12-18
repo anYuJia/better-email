@@ -79,7 +79,7 @@ export default function MobileSettingsRoot({
           className="mobile-settings-account-summary"
           aria-label="打开账号设置"
           onClick={() => onOpenSection('accounts')}
-        >
+ >
           <span className="mobile-settings-account-avatar" aria-hidden="true">
             {(accountLabel || 'B').slice(0, 1).toUpperCase()}
           </span>
@@ -89,14 +89,14 @@ export default function MobileSettingsRoot({
               ? `${accounts.length} 个邮箱账号`
               : activeAccount?.email || (accounts.length ? `${accounts.length} 个账号` : '添加或管理邮箱账号')}</span>
           </div>
-          <ChevronRight size={16} aria-hidden="true" />
+          <ChevronRight size={18} aria-hidden="true" />
         </button>
 
         <form
           className="mobile-settings-search"
           role="search"
           onSubmit={(event) => event.preventDefault()}
-        >
+ >
           <input
             ref={searchRef}
             type="search"
@@ -107,9 +107,9 @@ export default function MobileSettingsRoot({
             onChange={(event) => setQuery(event.currentTarget.value)}
             onCompositionStart={ime.onCompositionStart}
             onCompositionEnd={ime.onCompositionEnd}
-          />
+ />
           {query && <button type="button" aria-label="清空设置搜索" onClick={clearSearch}>
-            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            <X size={18}  aria-hidden="true" />
           </button>}
         </form>
 
@@ -132,12 +132,12 @@ export default function MobileSettingsRoot({
                   disabled={disabled}
                   title={disabled ? '请先添加或选择邮箱账号' : entry.path}
                   onClick={() => onOpenSection(entry.section, entry)}
-                >
+ >
                   <span className="mobile-settings-row-copy">
                     <strong>{entry.label}</strong>
                     <small>{entry.path}</small>
                   </span>
-                  <ChevronRight size={16} aria-hidden="true" />
+                  <ChevronRight size={18} aria-hidden="true" />
                 </button>
               );
             }) : (
@@ -165,13 +165,13 @@ export default function MobileSettingsRoot({
                     disabled={disabled}
                     title={disabled ? '请先添加或选择邮箱账号' : item.description}
                     onClick={() => onOpenSection(item.id)}
-                  >
+ >
                     <span className="mobile-settings-row-icon"><Icon size={20} aria-hidden="true" /></span>
                     <span className="mobile-settings-row-copy">
                       <strong>{item.label}</strong>
                       <small>{item.description}</small>
                     </span>
-                    <ChevronRight size={16} aria-hidden="true" />
+                    <ChevronRight size={18} aria-hidden="true" />
                   </button>
                 );
               })}

@@ -114,7 +114,7 @@ export default function AboutSettings({ onNotify = () => undefined }: AboutSetti
     <div className="settings-about-stack">
       <SettingsSection
         className="settings-about-hero"
-      >
+ >
         <div className="settings-about-brand">
           <img
             src="/brand/v5/mark-dark.png"
@@ -122,7 +122,7 @@ export default function AboutSettings({ onNotify = () => undefined }: AboutSetti
             className="settings-about-brand-mark brand-glyph"
             width={64}
             height={64}
-          />
+ />
           <div>
             <strong>Better Email</strong>
             <p>简洁、私密的桌面邮箱客户端</p>
@@ -138,23 +138,23 @@ export default function AboutSettings({ onNotify = () => undefined }: AboutSetti
           title="当前版本"
           description="当前安装的 Better Email 版本"
           control={<span className="settings-about-value">v{packageJson.version}</span>}
-        />
+ />
         <SettingsRow
           title="GitHub"
           description="源代码、问题反馈与发布记录"
           control={(
             <a className="settings-about-link" href={repositoryUrl} target="_blank" rel="noreferrer">
-              <Github size={15} />
+              <Github size={16} />
               <span>anYuJia/better-email</span>
-              <ExternalLink size={13} />
+              <ExternalLink size={16} />
             </a>
           )}
-        />
+ />
         <SettingsRow
           title="开源许可"
           description="MIT License，可免费使用和修改"
-          control={<span className="settings-about-license"><CheckCircle2 size={15} /> MIT</span>}
-        />
+          control={<span className="settings-about-license"><CheckCircle2 size={16} /> MIT</span>}
+ />
       </SettingsSection>
 
       <SettingsSection
@@ -163,14 +163,14 @@ export default function AboutSettings({ onNotify = () => undefined }: AboutSetti
         actions={(
           <SettingsButton
             variant="primary"
-            icon={checking ? <RefreshCw className="settings-action-spinner" size={15} /> : <RefreshCw size={15} />}
+            icon={checking ? <RefreshCw className="settings-action-spinner" size={16} /> : <RefreshCw size={16} />}
             disabled={checking || installing}
             onClick={handleCheckUpdates}
-          >
+ >
             {checking ? '检查中…' : '检查更新'}
           </SettingsButton>
         )}
-      >
+ >
         {availableUpdate && (
           <div className="settings-about-update-result">
             <div>
@@ -181,15 +181,15 @@ export default function AboutSettings({ onNotify = () => undefined }: AboutSetti
               <SettingsButton
                 variant="primary"
                 size="sm"
-                icon={installing ? <RefreshCw className="settings-action-spinner" size={13} /> : undefined}
+                icon={installing ? <RefreshCw className="settings-action-spinner" size={16} /> : undefined}
                 disabled={installing}
                 onClick={handleInstallUpdate}
-              >
+ >
                 {installing ? '更新中…' : '立即更新'}
               </SettingsButton>
               <a className="st-btn st-btn-secondary st-btn-sm" href={releasesUrl} target="_blank" rel="noreferrer">
                 查看发布
-                <ExternalLink size={13} />
+                <ExternalLink size={16} />
               </a>
             </div>
             {availableUpdate.body && (
@@ -205,7 +205,7 @@ export default function AboutSettings({ onNotify = () => undefined }: AboutSetti
                   max="100"
                   value={progressPercent ?? undefined}
                   aria-label={progressLabel(installProgress)}
-                />
+ />
               </div>
             )}
             {installError && (

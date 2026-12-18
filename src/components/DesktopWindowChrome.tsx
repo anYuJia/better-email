@@ -78,7 +78,7 @@ export function DesktopWindowDragRegion({
         if (platform === 'windows') onToggleMaximize();
       }}
       role="presentation"
-    />
+ />
   );
 }
 
@@ -160,14 +160,14 @@ export function DesktopWindowControls({
       <button type="button" className="window-control" aria-label="最小化" title="最小化" onClick={() => {
         void getCurrentTauriWindow().then((window) => window.minimize())
           .catch((error) => logError('Failed to minimize native window', error));
-      }}><Minus size={15} strokeWidth={1.7} aria-hidden="true" /></button>
+      }}><Minus size={16}  aria-hidden="true" /></button>
       <button type="button" className="window-control" aria-label={isMaximized ? '还原' : '最大化'} title={isMaximized ? '还原' : '最大化'} onClick={onToggleMaximize}>
-        {isMaximized ? <Copy size={13} strokeWidth={1.7} aria-hidden="true" /> : <Square size={13} strokeWidth={1.7} aria-hidden="true" />}
+        {isMaximized ? <Copy size={16}  aria-hidden="true" /> : <Square size={16}  aria-hidden="true" />}
       </button>
       <button type="button" className="window-control window-control-close" aria-label="关闭" title="关闭" onClick={() => {
         void getCurrentTauriWindow().then((window) => window.close())
           .catch((error) => logError('Failed to close native window', error));
-      }}><X size={15} strokeWidth={1.7} aria-hidden="true" /></button>
+      }}><X size={16}  aria-hidden="true" /></button>
     </div>
   );
 }

@@ -139,7 +139,7 @@ export default function MobileInboxHeader({
   const filterMenuItems: ContextMenuItem[] = [
     ...(onEnterSelection && listMode === 'messages' ? [{
       id: 'mobile-select', label: '选择邮件',
-      icon: <ListChecks size={18} strokeWidth={1.75} aria-hidden="true" />,
+      icon: <ListChecks size={18}  aria-hidden="true" />,
       disabled: !canSelect || mailboxUnavailable,
       onSelect: onEnterSelection,
     }] : []),
@@ -169,7 +169,7 @@ export default function MobileInboxHeader({
     {
       id: 'mobile-refresh',
       label: isRefreshing ? '正在刷新邮件…' : '刷新邮件',
-      icon: <RefreshCw size={18} strokeWidth={1.75} aria-hidden="true" />,
+      icon: <RefreshCw size={18}  aria-hidden="true" />,
       disabled: isRefreshing,
       separatorBefore: true,
       onSelect: onRefresh,
@@ -180,7 +180,7 @@ export default function MobileInboxHeader({
     return <header className="mobile-inbox-header" aria-label="选择邮件">
       <div className="mobile-inbox-title-row">
         <button ref={selectionExitRef} type="button" className="mobile-header-icon" aria-label="退出选择" onClick={exitSelection}>
-          <X size={20} strokeWidth={1.75} aria-hidden="true" />
+          <X size={20}  aria-hidden="true" />
         </button>
         <div className="mobile-inbox-title"><span className="mobile-inbox-title-copy">
           <strong aria-live="polite">已选 {selectedCount} 封</strong>
@@ -198,11 +198,11 @@ export default function MobileInboxHeader({
           className="mobile-header-icon"
           aria-label="关闭搜索"
           onClick={onCloseSearch}
-        >
-          <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+          <ArrowLeft size={20}  aria-hidden="true" />
         </button>
         <form className="mobile-search-form" role="search" onSubmit={submitSearch}>
-          <Search size={20} strokeWidth={1.75} aria-hidden="true" />
+          <Search size={20}  aria-hidden="true" />
           <input
             ref={searchInputRef}
             type="search"
@@ -217,18 +217,18 @@ export default function MobileInboxHeader({
               event.preventDefault();
               onCloseSearch();
             }}
-          />
+ />
           <details
             className="compact-menu search-scope-menu mobile-search-scope"
             ref={searchScopeMenuRef}
             data-floating-menu="true"
-          >
+ >
             <summary
               aria-label={`搜索范围：${activeSearchScope.label}`}
               title={`搜索范围：${activeSearchScope.label}`}
-            >
+ >
               <span className="search-scope-value">{activeSearchScope.label}</span>
-              <ChevronDown size={13} aria-hidden="true" />
+              <ChevronDown size={16} aria-hidden="true" />
             </summary>
             <div data-floating-menu-panel="true" role="menu" aria-label="搜索范围">
               <span className="menu-section-title">搜索范围</span>
@@ -243,7 +243,7 @@ export default function MobileInboxHeader({
                     onSearchScopeChange(option.id);
                     searchScopeMenu.closeMenu();
                   }}
-                >
+ >
                   {option.label}
                 </button>
               ))}
@@ -259,8 +259,8 @@ export default function MobileInboxHeader({
                 onClearSearch();
                 searchInputRef.current?.focus({ preventScroll: true });
               }}
-            >
-              <X size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+              <X size={20}  aria-hidden="true" />
             </button>
           )}
         </form>
@@ -276,8 +276,8 @@ export default function MobileInboxHeader({
           className="mobile-header-icon"
           aria-label="打开邮箱导航"
           onClick={onOpenMailbox}
-        >
-          <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+          <Menu size={20}  aria-hidden="true" />
         </button>
         <div className="mobile-inbox-title">
           <span className="mobile-inbox-title-copy">
@@ -301,8 +301,8 @@ export default function MobileInboxHeader({
               const bounds = event.currentTarget.getBoundingClientRect();
               setFilterMenu({ x: Math.max(8, bounds.right - 208), y: bounds.bottom + 4 });
             }}
-          >
-            <SlidersHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+            <SlidersHorizontal size={20}  aria-hidden="true" />
           </button>
           <button
             ref={searchTriggerRef}
@@ -310,35 +310,35 @@ export default function MobileInboxHeader({
             className={`mobile-header-icon${appliedQuery ? ' active' : ''}`}
             aria-label="搜索邮件"
             onClick={onOpenSearch}
-          >
-            <Search size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+            <Search size={20}  aria-hidden="true" />
           </button>
         </div>
       </div>
       {(appliedQuery || hasFilter) && <div className="mobile-inbox-refinements" role="group" aria-label="当前搜索和筛选">
         {appliedQuery && <div className="mobile-active-search">
           <button type="button" className="mobile-active-search-query" onClick={onOpenSearch} title={appliedQuery}>
-            <Search size={16} strokeWidth={1.75} aria-hidden="true" /><span>搜索：{appliedQuery}</span>
+            <Search size={18}  aria-hidden="true" /><span>搜索：{appliedQuery}</span>
           </button>
           <button type="button" className="mobile-header-icon" aria-label="清除当前搜索" onClick={() => {
             searchTriggerRef.current?.focus({ preventScroll: true });
             onClearSearch();
           }}>
-            <X size={20} strokeWidth={1.75} aria-hidden="true" />
+            <X size={20}  aria-hidden="true" />
           </button>
         </div>}
         {hasFilter && <button type="button" className="mobile-clear-filter" aria-label={`清除筛选：${activeFilter.label}`} onClick={() => {
           filterMenuTriggerRef.current?.focus({ preventScroll: true });
           onFilterChange('all');
         }}>
-          {activeFilter.label}<X size={16} strokeWidth={1.75} aria-hidden="true" />
+          {activeFilter.label}<X size={18}  aria-hidden="true" />
         </button>}
       </div>}
       {(isRefreshing || refreshNotice) && (
         <div className={`mobile-inbox-sync-bar${refreshNotice && !isRefreshing ? ' is-notice' : ''}`} role="status" aria-live="polite">
           {isRefreshing ? (
             <>
-              <RefreshCw size={16} strokeWidth={1.75} className="animate-spin" aria-hidden="true" />
+              <RefreshCw size={18}  className="animate-spin" aria-hidden="true" />
               <span>{refreshNotice || '正在同步邮件…'}</span>
             </>
           ) : (

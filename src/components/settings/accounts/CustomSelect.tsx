@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { useWheelContainment } from '../../../hooks/useWheelContainment';
 import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter, pauseMenuExit } from '../../../app/transientMenuMotion';
+import { visualViewportBounds } from '../../../app/visualViewportBounds';
 
 type Option = {
   value: string;
@@ -23,6 +24,7 @@ type CustomSelectProps = {
   onChange: (val: string) => void;
   className?: string;
   ariaLabel?: string;
+  searchControl?: string;
   disabled?: boolean;
   /** Inactive owning surfaces retain their trigger but remove body portals. */
   active?: boolean;
@@ -74,6 +76,7 @@ export function CustomSelect({
   onChange,
   className = '',
   ariaLabel,
+  searchControl,
   disabled = false,
   active = true,
   disabledValues = [],
@@ -297,6 +300,7 @@ export function CustomSelect({
 
   useLayoutEffect(() => {
     if (!open || !active) return undefined;
+    const viewport = window.visualViewport;
     const measure = (event?: Event) => {
       // Scrolling options does not move the anchor. Re-measuring here would
       // change placement and pull the active option back into view each frame.
@@ -305,7 +309,7 @@ export function CustomSelect({
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
       const viewportWidth = Math.max(window.innerWidth, VIEWPORT_GUTTER * 2);
-      const viewportHeight = Math.max(window.innerHeight, VIEWPORT_GUTTER * 2);
+      const bounds = visualViewportBounds();
       const availableWidth = Math.max(viewportWidth - VIEWPORT_GUTTER * 2, 1);
       const menu = menuRef.current;
       const previousWidth = menu?.style.width ?? '';
@@ -325,30 +329,29 @@ export function CustomSelect({
         MENU_MAX_HEIGHT,
         Math.max(120, options.length * rowHeight + 8),
       );
-      const spaceBelow = Math.max(0, viewportHeight - rect.bottom - VIEWPORT_GUTTER);
-      const spaceAbove = Math.max(0, rect.top - VIEWPORT_GUTTER);
+      const spaceBelow = Math.max(0, bounds.bottom - rect.bottom - VIEWPORT_GUTTER);
+      const spaceAbove = Math.max(0, rect.top - bounds.top - VIEWPORT_GUTTER);
       const opensAbove = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
       const availableHeight = opensAbove ? spaceAbove : spaceBelow;
-      const maxHeight = Math.max(
-        120,
-        Math.min(MENU_MAX_HEIGHT, availableHeight - MENU_GAP),
-      );
+      const maxHeight = Math.min(MENU_MAX_HEIGHT, Math.max(1, bounds.bottom - bounds.top - 2 * VIEWPORT_GUTTER),
+        Math.max(120, availableHeight - MENU_GAP));
       const bottomTop = rect.bottom + MENU_GAP;
-      const top = opensAbove
-        ? Math.max(VIEWPORT_GUTTER, rect.top - maxHeight - MENU_GAP)
-        : Math.min(
-          bottomTop,
-          Math.max(VIEWPORT_GUTTER, viewportHeight - VIEWPORT_GUTTER - maxHeight),
-        );
+      const firstTop = bounds.top + VIEWPORT_GUTTER;
+      const lastTop = Math.max(firstTop, bounds.bottom - VIEWPORT_GUTTER - maxHeight);
+      const top = Math.min(lastTop, Math.max(firstTop, opensAbove ? rect.top - maxHeight - MENU_GAP : bottomTop));
       setPlacement((previous) => previous?.top === top && previous.left === left
         && previous.width === width && previous.maxHeight === maxHeight && previous.opensAbove === opensAbove
         ? previous : { top, left, width, maxHeight, opensAbove });
     };
     measure();
     window.addEventListener('resize', measure);
+    viewport?.addEventListener('resize', measure);
+    viewport?.addEventListener('scroll', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
       window.removeEventListener('resize', measure);
+      viewport?.removeEventListener('resize', measure);
+      viewport?.removeEventListener('scroll', measure);
       window.removeEventListener('scroll', measure, true);
     };
   }, [active, dense, open, optionContentSignature]);
@@ -497,6 +500,7 @@ export function CustomSelect({
         aria-controls={listboxId}
         aria-activedescendant={active && open && activeIndex >= 0 ? getOptionId(activeIndex) : undefined}
         aria-label={ariaLabel}
+        data-settings-search-control={searchControl}
         disabled={disabled || !active}
         onBlur={() => {
           // Tab commits explicitly in handleKeyDown. Any other focus loss is

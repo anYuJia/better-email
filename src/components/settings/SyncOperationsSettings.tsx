@@ -163,6 +163,7 @@ export default function SyncOperationsSettings({
             <CustomSelect
               dense
               ariaLabel="检查新邮件频率"
+              searchControl="sync-frequency"
               value={typeof syncModeValue === 'string' ? syncModeValue : MIXED_ACCOUNT_SETTING_VALUE}
               options={[
                 ...(syncModeValue === MIXED_ACCOUNT_SETTING_VALUE ? [mixedSyncOption] : []),
@@ -174,6 +175,7 @@ export default function SyncOperationsSettings({
         />
         <SettingsSwitch
           label="自动下载新邮件附件"
+          searchControl="auto-download"
           description={autoDownloadValue === MIXED_ACCOUNT_SETTING_VALUE
             ? '不同邮箱账号当前设置不同。修改后会统一应用到所有支持的账号。'
             : '新附件会保存到默认下载位置，邮件正文仍按需加载。'}

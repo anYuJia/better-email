@@ -26,6 +26,7 @@ export default function NotificationSettingsPage({
     >
       <SettingsSwitch
         label="只提醒 VIP"
+        searchControl="vip-only"
         description="开启后，非 VIP 联系人的新邮件不发提醒。"
         checked={notificationPolicy.vipOnly}
         onChange={(checked) => onNotificationPolicyChange({
@@ -41,6 +42,7 @@ export default function NotificationSettingsPage({
 
       <SettingsSwitch
         label="免打扰"
+        searchControl="quiet-hours"
         description="该时段内仅 VIP 联系人的邮件会发出提醒。"
         checked={quietHoursOn}
         onChange={(checked) => onNotificationPolicyChange({

@@ -15,6 +15,7 @@ import {
 import { useWheelContainment } from '../../hooks/useWheelContainment';
 import { preloadSettingsSection } from './settingsPageLoaders';
 import useCompositionGuard from '../../hooks/useCompositionGuard';
+import { handleSettingsSearchKeys } from './settingsSearchKeyboard';
 import {
   accountScopedSections,
   getSettingsDetailItems,
@@ -132,7 +133,10 @@ export const SettingsSearch = memo(function SettingsSearch({
       className={`settings-header-search${mobile && expanded ? ' is-mobile-expanded' : ''}`}
       role="search"
       onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape') {
+          if (!ime.isComposing(event)) handleSettingsSearchKeys(event, searchInputRef.current);
+          return;
+        }
         if (ime.isComposing(event)) { event.stopPropagation(); return; }
         if (!expanded && !query) return;
         event.preventDefault();
@@ -164,12 +168,7 @@ export const SettingsSearch = memo(function SettingsSearch({
           onInput={(event) => setQuery(event.currentTarget.value)}
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown' && !ime.isComposing(event)) {
-              const firstResult = searchPopoverRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');
-              if (firstResult) { event.preventDefault(); firstResult.focus(); }
-            }
-          }}
+          aria-controls={normalizedQuery ? resultId : undefined}
         />
         {query ? (
           <button
@@ -214,6 +213,7 @@ export const SettingsSearch = memo(function SettingsSearch({
               <button
                 type="button"
                 className="settings-search-result"
+                data-settings-search-result=""
                 key={`${entry.section}-${entry.label}`}
                 disabled={disabled}
                 title={disabled ? '请先添加或选择邮箱账号' : undefined}

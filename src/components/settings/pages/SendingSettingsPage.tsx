@@ -21,12 +21,13 @@ export default function SendingSettingsPage({
     <SettingsSection dataSection="sending">
       <SettingsRow
         title="撤销发送"
-        description="发送后保留一小段时间，期间可撤回到草稿。"
+        description="点击发送后先等待，期间可取消发送并回到草稿；时间到后才发出。"
         control={
           <div className="settings-inline-select" aria-label="撤销发送延迟">
             <CustomSelect
               dense
               ariaLabel="撤销发送延迟"
+              searchControl="undo-send-delay"
               value={String(sendUndoDelaySeconds)}
               options={sendUndoDelayOptions.map((option) => ({
                 value: String(option.value),

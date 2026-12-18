@@ -85,7 +85,6 @@ export type ComposerWindowProps = {
   templateName: string;
   richComposer: boolean;
   dropActive: boolean;
-  status: string;
   autosave: ComposerAutosave | null;
   onRetryAutosave?: () => void;
   onMinimize: () => void;
@@ -145,7 +144,6 @@ export default function ComposerWindow({
   templateName,
   richComposer,
   dropActive,
-  status,
   autosave,
   onRetryAutosave,
   onMinimize,
@@ -283,16 +281,14 @@ export default function ComposerWindow({
     ?? draftIdentities.find((identity) => identity.is_default)
     ?? draftIdentities[0]
     ?? null;
-  const explicitSaveStatus = /^正在保存|保存失败|网络异常/.test(status);
-  const saveFailed = explicitSaveStatus ? /保存失败|网络异常/.test(status) : autosave?.save_state === 'error';
-  const autosaveLabel = explicitSaveStatus
-    ? saveFailed ? '草稿保存失败' : status
-    : saveFailed
-      ? '草稿保存失败'
-      : autosave?.save_state === 'saving' || (!autosave && !isDraftEmpty(draft))
-        ? '正在保存…'
+  // The composer is non-modal: a settings or mailbox status can change
+  // while a draft is open. Only this draft's operations own its save feedback.
+  const saveFailed = !saveDraftPending && autosave?.save_state === 'error';
+  const autosaveLabel = saveDraftPending ? '正在保存草稿…'
+    : saveFailed ? '草稿保存失败'
+      : autosave?.save_state === 'saving' || (!autosave && !isDraftEmpty(draft)) ? '正在保存…'
         : autosave && !isDraftEmpty(draft) ? '草稿已保存' : '';
-  const autosaveDetail = explicitSaveStatus ? status : saveFailed
+  const autosaveDetail = saveFailed
     ? `草稿自动保存失败，内容仍在编辑器中。${autosave?.save_error || ''}`
     : autosaveLabel === '草稿已保存' && autosave
       ? `草稿已自动保存 · ${formatClock(autosave.saved_at)}。保存到草稿箱请使用“保存草稿”。`
@@ -654,13 +650,13 @@ export default function ComposerWindow({
                   className="composer-autosave-status"
                   aria-live="polite"
                   role={saveFailed ? 'alert' : 'status'}
-                  data-save-state={saveFailed ? 'error' : autosave?.save_state ?? 'saved'}
+                  data-save-state={saveDraftPending ? 'saving' : saveFailed ? 'error' : autosave?.save_state ?? 'saved'}
                   title={autosaveDetail}
                 >
                   <CheckCircle2 size={16} aria-hidden="true" style={{ visibility: autosaveLabel === '草稿已保存' ? 'visible' : 'hidden' }} />
                   {autosaveLabel}
-                  {saveFailed && (explicitSaveStatus || onRetryAutosave) && (
-                    <button type="button" disabled={saveDraftPending} onClick={explicitSaveStatus ? handleSaveDraft : onRetryAutosave}>重试</button>
+                  {saveFailed && onRetryAutosave && (
+                    <button type="button" onClick={onRetryAutosave}>重试</button>
                   )}
                 </span>
               </span>
@@ -699,81 +695,83 @@ export default function ComposerWindow({
               </div>
             </header>
 
-            <ComposerSenderContext
-              active={surfaceActive}
-              accounts={accounts}
-              identities={draftIdentities}
-              accountId={accountId}
-              identityId={draftIdentity?.id || 0}
-              onPatchDraft={patchDraft}
-            />
+            <div className="composer-editor-content">
+              <ComposerSenderContext
+                active={surfaceActive}
+                accounts={accounts}
+                identities={draftIdentities}
+                accountId={accountId}
+                identityId={draftIdentity?.id || 0}
+                onPatchDraft={patchDraft}
+              />
 
-            {crossAccountRisks.length > 0 && (
-              <div className="composer-risk-banner" role="alert">
-                <AlertTriangle size={16} />
-                <div>
-                  {crossAccountRisks.map((risk) => (
-                    <p key={risk.id}>
-                      <strong>{risk.message}</strong>：{risk.detail}
-                    </p>
-                  ))}
+              {crossAccountRisks.length > 0 && (
+                <div className="composer-risk-banner" role="alert">
+                  <AlertTriangle size={16} />
+                  <div>
+                    {crossAccountRisks.map((risk) => (
+                      <p key={risk.id}>
+                        <strong>{risk.message}</strong>：{risk.detail}
+                      </p>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <ComposerPrimaryFields
-              mobile={mobile || compactRecipients}
-              active={surfaceActive}
-              flushPendingRef={flushPendingRef}
-              draft={draft}
-              contacts={draftContacts}
-              richComposer={richComposer}
-              dropActive={dropActive}
-              ccOpen={ccOpen}
-              bccOpen={bccOpen}
-              onToggleCc={() => setCcOpen((current) => !current)}
-              onToggleBcc={() => setBccOpen((current) => !current)}
-              onRecipientFieldFocus={setActiveRecipientField}
-              formattingToolbar={formattingOpen ? (editorRef) => <ComposerRichToolbar editorRef={editorRef} active={surfaceActive} /> : undefined}
-              onPatchDraft={patchDraft}
-              onPickAttachments={onPickAttachments}
-              onRemoveAttachment={onRemoveAttachment}
-              onAttachmentDrop={onAttachmentDrop}
-              onAttachmentDragEnter={onAttachmentDragEnter}
-              onAttachmentDragLeave={onAttachmentDragLeave}
-              onAttachmentDragOver={onAttachmentDragOver}
-              onAttachmentPaste={onAttachmentPaste}
-              buildInlineImageAttachments={buildInlineImageAttachments}
-              onInlineImagesAdded={onInlineImagesAdded}
-            />
+              <ComposerPrimaryFields
+                mobile={mobile || compactRecipients}
+                active={surfaceActive}
+                flushPendingRef={flushPendingRef}
+                draft={draft}
+                contacts={draftContacts}
+                richComposer={richComposer}
+                dropActive={dropActive}
+                ccOpen={ccOpen}
+                bccOpen={bccOpen}
+                onToggleCc={() => setCcOpen((current) => !current)}
+                onToggleBcc={() => setBccOpen((current) => !current)}
+                onRecipientFieldFocus={setActiveRecipientField}
+                formattingToolbar={formattingOpen ? (editorRef) => <ComposerRichToolbar editorRef={editorRef} active={surfaceActive} /> : undefined}
+                onPatchDraft={patchDraft}
+                onPickAttachments={onPickAttachments}
+                onRemoveAttachment={onRemoveAttachment}
+                onAttachmentDrop={onAttachmentDrop}
+                onAttachmentDragEnter={onAttachmentDragEnter}
+                onAttachmentDragLeave={onAttachmentDragLeave}
+                onAttachmentDragOver={onAttachmentDragOver}
+                onAttachmentPaste={onAttachmentPaste}
+                buildInlineImageAttachments={buildInlineImageAttachments}
+                onInlineImagesAdded={onInlineImagesAdded}
+              />
 
-            <ComposerAdvancedTools
-              mode={surfaceActive ? popoverMode : null}
-              anchorRef={popoverAnchorRef}
-              templates={templates}
-              templateName={templateName}
-              onClose={closePopover}
-              onApplyTemplate={onApplyTemplate}
-              onDeleteTemplate={onDeleteTemplate}
-              onTemplateNameChange={onTemplateNameChange}
-              onSaveTemplate={onSaveTemplate}
-              onSaveDraft={handleSaveDraft}
-              signature={draftIdentity?.signature.trim() || draftAccount?.signature.trim() || ''}
-              onInsertSignature={onInsertSignature}
-              onOpenTemplates={() => { popoverAnchorRef.current = moreButtonRef.current; setPopoverMode('templates'); }}
-              saveDraftPending={saveDraftPending}
-              saveDraftBlockedReason={saveDraftBlockedReason}
-              saveDraftFeedback={saveDraftFeedback}
-            />
+              <ComposerAdvancedTools
+                mode={surfaceActive ? popoverMode : null}
+                anchorRef={popoverAnchorRef}
+                templates={templates}
+                templateName={templateName}
+                onClose={closePopover}
+                onApplyTemplate={onApplyTemplate}
+                onDeleteTemplate={onDeleteTemplate}
+                onTemplateNameChange={onTemplateNameChange}
+                onSaveTemplate={onSaveTemplate}
+                onSaveDraft={handleSaveDraft}
+                signature={draftIdentity?.signature.trim() || draftAccount?.signature.trim() || ''}
+                onInsertSignature={onInsertSignature}
+                onOpenTemplates={() => { popoverAnchorRef.current = moreButtonRef.current; setPopoverMode('templates'); }}
+                saveDraftPending={saveDraftPending}
+                saveDraftBlockedReason={saveDraftBlockedReason}
+                saveDraftFeedback={saveDraftFeedback}
+              />
 
-            <ComposerTransferStatus
-              imports={attachmentImports}
-              sendIssue={sendIssue}
-              disabled={submissionPending}
-              onRetry={onRetryAttachmentImport}
-              onDismiss={onDismissAttachmentImport}
-              onRetrySend={handlePrimarySend}
-            />
+              <ComposerTransferStatus
+                imports={attachmentImports}
+                sendIssue={sendIssue}
+                disabled={submissionPending}
+                onRetry={onRetryAttachmentImport}
+                onDismiss={onDismissAttachmentImport}
+                onRetrySend={handlePrimarySend}
+              />
+            </div>
 
             <footer>
               <div className="composer-footer-progress" aria-live="polite">

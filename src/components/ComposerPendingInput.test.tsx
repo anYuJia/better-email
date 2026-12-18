@@ -67,7 +67,7 @@ function Harness({ controllerRef, direct = false }: { controllerRef: MutableRefO
     minimized={controller.isComposerMinimized}
     draft={controller.draft} accounts={accounts} identities={[]} fallbackAccountId={1}
     contacts={[]} onAddContacts={() => ({ addedIds: [], skippedIds: [] })}
-    templates={[]} templateName="" richComposer dropActive={false} status="" autosave={null}
+    templates={[]} templateName="" richComposer dropActive={false} autosave={null}
     onMinimize={() => controller.setComposerMinimized(true)}
     onRestore={() => controller.setComposerMinimized(false)}
     onClose={controller.closeComposer} onDraftChange={controller.setDraft}

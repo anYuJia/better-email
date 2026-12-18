@@ -560,7 +560,6 @@ export default function StandaloneComposerApp() {
           templateName={templateName}
           richComposer={isRichComposer}
           dropActive={isComposerDropActive}
-          status={status}
           autosave={composerAutosave}
             onRetryAutosave={retryComposerAutosave}
           onMinimize={() => undefined}

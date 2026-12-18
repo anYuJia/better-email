@@ -167,6 +167,7 @@ describe('ConfirmDialog Component robust behaviors', () => {
 
     expect(cancelBtn.hasAttribute('disabled')).toBe(true);
     expect(confirmBtn.hasAttribute('disabled')).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('dialog'));
 
     // Try background dismiss
     const backdrop = document.querySelector('.dialog-backdrop') as HTMLElement;
@@ -207,6 +208,7 @@ describe('ConfirmDialog Component robust behaviors', () => {
 
     expect(screen.getByRole('alert').textContent).toBe('错误: 网络连接超时，请重试');
     expect(confirmBtn.hasAttribute('disabled')).toBe(false); // Enabled for retry
+    expect(document.activeElement).toBe(confirmBtn);
 
     // Retry confirm
     await act(async () => {

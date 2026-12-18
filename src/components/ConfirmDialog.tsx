@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useId } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
 import useModalAccessibility from '../hooks/useModalAccessibility';
@@ -43,6 +43,7 @@ export default function ConfirmDialog({
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
 
   // A reused dialog must not expose the previous attempt's transient state.
   useEffect(() => {
@@ -62,12 +63,21 @@ export default function ConfirmDialog({
     escapeDisabled: pending || busy,
   });
 
+  useLayoutEffect(() => {
+    if (!open || !error || pending || busy) return;
+    const active = document.activeElement;
+    if (active === dialogRef.current || active === document.body) {
+      confirmRef.current?.focus({ preventScroll: true });
+    }
+  }, [open, error, pending, busy]);
+
   if (!open) return null;
 
   async function handleConfirm() {
     if (pendingRef.current || busy) return;
     pendingRef.current = true;
     const attempt = generation.current;
+    dialogRef.current?.focus({ preventScroll: true });
     setPending(true);
     setError(null);
     try {
@@ -153,6 +163,7 @@ export default function ConfirmDialog({
             {cancelText}
           </button>
           <button
+            ref={confirmRef}
             className={`dialog-button ${danger ? 'dialog-button-danger' : 'dialog-button-primary'}`}
             type="button"
             disabled={pending || busy}

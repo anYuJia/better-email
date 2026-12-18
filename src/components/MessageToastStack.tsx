@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Info, X } from 'lucide-react';
 import type { PendingSendUndo } from './UndoSnackbarStack';
 import { formatDate } from '../mailUtils';
@@ -94,9 +94,9 @@ export default function MessageToastStack({
   onDismissSend,
 }: MessageToastStackProps) {
   const [slotCount, setSlotCount] = useState(visibleSlots);
-  const listRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const ownsFocusRef = useRef(false);
+  const focusOwnerRef = useRef<'undo' | 'list' | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(() =>
     pendingSendUndo ? remainingSeconds(pendingSendUndo.expiresAt) : 0,
   );
@@ -121,12 +121,16 @@ export default function MessageToastStack({
     };
   }, []);
 
-  useLayoutEffect(() => () => {
-    if (ownsFocusRef.current && previousFocusRef.current?.isConnected
-      && (document.activeElement === document.body || listRef.current?.contains(document.activeElement))) {
-      previousFocusRef.current.focus({ preventScroll: true });
-    }
-  }, [hasRenderedToasts]);
+  const restoreFocus = useCallback((owner: 'undo' | 'list') => {
+    const previous = previousFocusRef.current;
+    if (focusOwnerRef.current !== owner || !previous?.isConnected
+      || previous.closest('[inert], [hidden], [aria-hidden="true"]') || previous.matches(':disabled')) return;
+    const active = document.activeElement;
+    if (active === document.body || stackRef.current?.contains(active)) previous.focus({ preventScroll: true });
+  }, []);
+
+  useLayoutEffect(() => () => restoreFocus('list'), [hasRenderedToasts, restoreFocus]);
+  useLayoutEffect(() => () => restoreFocus('undo'), [restoreFocus]);
 
   useEffect(() => {
     if (!pendingSendUndo) return undefined;
@@ -137,8 +141,9 @@ export default function MessageToastStack({
   }, [pendingSendUndo]);
 
   useLayoutEffect(() => {
+    if (!pendingSendUndo) restoreFocus('undo');
     setRenderedUndo((current) => reconcileUndo(current, pendingSendUndo));
-  }, [pendingSendUndo]);
+  }, [pendingSendUndo, restoreFocus]);
 
   useLayoutEffect(() => {
     setRenderedToasts((current) => reconcileToasts(current, visibleToasts, toastCapacity));
@@ -181,7 +186,20 @@ export default function MessageToastStack({
         </span>
       ))}
       {hasVisualToast && (
-        <div className="message-toast-stack" aria-live="off">
+        <div
+          ref={stackRef}
+          className="message-toast-stack"
+          aria-live="off"
+          onFocusCapture={(event) => {
+            focusOwnerRef.current = event.target.closest('.message-toast-undo') ? 'undo' : 'list';
+            if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) {
+              previousFocusRef.current = event.relatedTarget;
+            }
+          }}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) focusOwnerRef.current = null;
+          }}
+        >
           {renderedUndo && (
             <section
               className={`message-toast message-toast-undo${renderedUndo.leaving ? ' leaving' : ''}`}
@@ -211,20 +229,10 @@ export default function MessageToastStack({
             </section>
           )}
           {renderedToasts.length > 0 && <div
-            ref={listRef}
             className="message-toast-list"
             role="region"
             aria-label="最近通知"
             tabIndex={0}
-            onFocusCapture={(event) => {
-              ownsFocusRef.current = true;
-              if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) {
-                previousFocusRef.current = event.relatedTarget;
-              }
-            }}
-            onBlurCapture={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) ownsFocusRef.current = false;
-            }}
           >
           {renderedToasts.slice(0, toastCapacity).map((toast) => (
             <div

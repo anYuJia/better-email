@@ -21,17 +21,38 @@ describe('ContactSyncLoadingDialog', () => {
 
   it('triggers onDismiss when the background button is clicked', () => {
     const onDismiss = vi.fn();
-    render(<ContactSyncLoadingDialog open onDismiss={onDismiss} />);
+    const view = render(<ContactSyncLoadingDialog open onDismiss={onDismiss} />);
 
     fireEvent.click(screen.getByRole('button', { name: '在后台继续' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    view.rerender(<ContactSyncLoadingDialog open onDismiss={onDismiss} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    view.rerender(<ContactSyncLoadingDialog open={false} onDismiss={onDismiss} />);
+    view.rerender(<ContactSyncLoadingDialog open onDismiss={onDismiss} />);
+    expect(screen.getByRole('dialog')).toBeDefined();
   });
 
   it('triggers onDismiss when Escape key is pressed', () => {
     const onDismiss = vi.fn();
     render(<ContactSyncLoadingDialog open onDismiss={onDismiss} />);
 
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('button', { name: '在后台继续' }), { key: 'Escape' });
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves focus into the loading dialog and restores the background on completion', () => {
+    const view = render(<><button>写信</button><ContactSyncLoadingDialog open={false} /></>);
+    const background = screen.getByRole('button', { name: '写信' });
+    background.focus();
+    view.rerender(<><button>写信</button><ContactSyncLoadingDialog open /></>);
+    const dialog = screen.getByRole('dialog');
+    expect(document.activeElement).toBe(dialog);
+    expect(background.hasAttribute('inert')).toBe(true);
+    expect(fireEvent.keyDown(dialog, { key: 'Tab' })).toBe(false);
+    expect(document.activeElement).toBe(dialog);
+    view.rerender(<><button>写信</button><ContactSyncLoadingDialog open={false} /></>);
+    expect(document.activeElement).toBe(background);
+    expect(background.hasAttribute('inert')).toBe(false);
   });
 });

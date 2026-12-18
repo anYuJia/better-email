@@ -6,6 +6,7 @@ const FOCUSABLE_SELECTOR = [
   'input:not([disabled]):not([type="hidden"])',
   'select:not([disabled])',
   'textarea:not([disabled])',
+  'summary',
   '[contenteditable="true"]',
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
@@ -29,13 +30,16 @@ type UseModalAccessibilityOptions = {
 function isAvailableFocusTarget(element: HTMLElement): boolean {
   if (element.matches(':disabled') || element.hasAttribute('disabled')
     || element.closest('[inert], [hidden], [aria-hidden="true"]')) return false;
+  if (element.localName === 'summary' && !element.hasAttribute('tabindex')
+    && !element.matches('details > summary:first-of-type')) return false;
   for (let ancestor: HTMLElement | null = element; ancestor; ancestor = ancestor.parentElement) {
+    if (ancestor instanceof HTMLDetailsElement && !ancestor.open
+      && !ancestor.querySelector(':scope > summary')?.contains(element)) return false;
     const style = window.getComputedStyle(ancestor);
     if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
   }
   return true;
 }
-
 
 function getFocusableElements(dialog: HTMLElement): HTMLElement[] {
   return Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))

@@ -223,6 +223,12 @@
   margin: 0;
 }
 
+.confirm-dialog-error {
+  color: var(--ui-danger);
+  font-size: var(--ui-font-size-secondary);
+  overflow-wrap: anywhere;
+}
+
 .dialog-card > footer {
   display: flex;
   align-items: center;

@@ -199,4 +199,26 @@ describe('MessageToastStack announcements and exit state', () => {
     expect(document.activeElement).toBe(outside);
     outside.remove();
   });
+
+  it('restores the previous control when the send undo becomes inactive while recent notices remain', () => {
+    const notices = [{ id: 1, text: '已同步邮件' }];
+    const props = { toasts: notices, onUndoSend: vi.fn(), onDismissSend: vi.fn() };
+    const view = render(<><button>刷新邮件</button><MessageToastStack {...props} pendingSendUndo={pendingUndo()} /></>);
+    const previous = screen.getByRole('button', { name: '刷新邮件' });
+    previous.focus();
+    screen.getByRole('button', { name: '关闭发送提示' }).focus();
+    view.rerender(<><button>刷新邮件</button><MessageToastStack {...props} pendingSendUndo={null} /></>);
+    expect(document.activeElement).toBe(previous);
+    expect(screen.getByRole('region', { name: '最近通知' })).toBeDefined();
+  });
+
+  it('restores focus when the component disappears with only send undo present', () => {
+    const view = render(<div><button>打开邮箱</button><MessageToastStack toasts={[]} pendingSendUndo={pendingUndo()}
+      onUndoSend={vi.fn()} onDismissSend={vi.fn()} /></div>);
+    const previous = screen.getByRole('button', { name: '打开邮箱' });
+    previous.focus();
+    screen.getByRole('button', { name: '撤回发送' }).focus();
+    view.rerender(<div><button>打开邮箱</button></div>);
+    expect(document.activeElement).toBe(previous);
+  });
 });

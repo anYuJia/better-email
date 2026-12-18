@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { Maximize2, Reply, Send } from 'lucide-react';
 import type { Message } from '../../app/types';
+import type { ComposerSendIssue } from '../../hooks/useComposerSend';
 
 type ComposeMode = 'reply' | 'replyAll' | 'forward';
 
@@ -15,6 +16,7 @@ type QuickReplySectionProps = {
   submissionPending?: boolean;
   continuingInComposer?: boolean;
   saveError?: string | null;
+  sendIssue?: ComposerSendIssue | null;
   onRetrySave?: () => void;
 };
 
@@ -27,6 +29,7 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
   submissionPending = false,
   continuingInComposer = false,
   saveError = null,
+  sendIssue = null,
   onRetrySave,
 }, ref) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -47,9 +50,11 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
     return () => media.removeEventListener('change', update);
   }, []);
   const expanded = quickReplyBody.length > 0 || submissionPending
-    || Boolean(saveError) || expandedMessageKey === messageKey;
+    || Boolean(saveError || sendIssue) || expandedMessageKey === messageKey;
   const errorId = useId();
+  const sendIssueId = useId();
   const editorId = useId();
+  const awaitingConfirmation = sendIssue?.kind === 'uncertain';
 
   function focusEditor() {
     const editor = replyInputRef.current;
@@ -166,7 +171,7 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
         id={editorId}
         ref={replyInputRef}
         aria-label="输入回复"
-        aria-describedby={saveError ? errorId : undefined}
+        aria-describedby={[saveError ? errorId : '', sendIssue ? sendIssueId : ''].filter(Boolean).join(' ') || undefined}
         readOnly={submissionPending}
         value={quickReplyBody}
         onFocus={() => setExpandedMessageKey(messageKey)}
@@ -176,6 +181,9 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
         }}
         placeholder="输入回复…"
       />
+      {sendIssue && <div className="quick-reply-error" role="alert" id={sendIssueId} data-quick-reply-outcome={sendIssue.kind}>
+        {sendIssue.message}
+      </div>}
       <footer>
         <span role="status">{submissionPending ? '正在提交回复…' : ''}</span>
         <div>
@@ -189,6 +197,7 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
           </button>
           <button
             className="quick-reply-send"
+            data-waiting-confirmation={awaitingConfirmation || undefined}
             type="button"
             onClick={() => {
               // Sending clears the body on success and disables this button.
@@ -197,17 +206,20 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
               replyInputRef.current?.focus({ preventScroll: true });
               onSendQuickReply(selected);
             }}
-            disabled={submissionPending || !quickReplyBody.trim()}
+            disabled={submissionPending || awaitingConfirmation || !quickReplyBody.trim()}
           >
             <Send size={16} strokeWidth={1.75} aria-hidden="true" />
-            发送回复
+            {awaitingConfirmation ? '等待确认' : '发送回复'}
           </button>
         </div>
       </footer>
       </>}
       {saveError && <div className="quick-reply-error" role="alert" id={errorId}>
         <span>{saveError}</span>
-        {onRetrySave && <button type="button" onClick={onRetrySave}>重试保存</button>}
+        {onRetrySave && <button type="button" onClick={() => {
+          replyInputRef.current?.focus({ preventScroll: true });
+          onRetrySave();
+        }}>重试保存</button>}
       </div>}
     </section>
   );

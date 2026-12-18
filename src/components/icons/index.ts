@@ -8,6 +8,11 @@
  * - 尺寸只允许 16 / 18 / 20（见 UI_UX_SPEC 图标系统一节）。
  * - 导出名沿用历史语义（如 `Trash2`、`LoaderCircle`），是为了让调用点保持稳定；
  *   如需重命名，改这里一处即可。
+ *
+ * 已知字形差异（Tabler 与 lucide 画法不同，已在真实尺寸下核对）：
+ * - `ShieldCheck` / `ShieldAlert`：Tabler 把勾与感叹号画在盾牌右下外侧，
+ *   16px 下算可读但不如 lucide 的"符号内置"清晰。如要更强，
+ *   可换 `IconShieldCheckFilled`（实心，会偏离纯描边族）或 `IconCircleCheck`。
  */
 import type { TablerIcon } from '@tabler/icons-react';
 

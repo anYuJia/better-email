@@ -36,18 +36,6 @@
   opacity: .68;
 }
 
-.composer-contacts-scan .is-spinning {
-  animation: composer-contact-scan-spin .8s linear infinite;
-}
-
-@keyframes composer-contact-scan-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .composer-contacts-scan .is-spinning { animation: none; }
-}
-
 @media (max-width: 720px) {
   .composer-contacts-scan {
     min-height: 44px;

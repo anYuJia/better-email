@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { composerPopoverPosition } from './composerPopoverPosition';
 import { useWheelContainment } from '../../hooks/useWheelContainment';
 import usePopoverPresence from '../../hooks/usePopoverPresence';
 
@@ -234,29 +235,26 @@ export default function ComposerSchedulePicker({
 
   useLayoutEffect(() => {
     if (!visible) return undefined;
+    const viewport = window.visualViewport;
     function updatePosition() {
       const anchor = triggerRef.current ?? anchorRef?.current;
       const popover = popoverRef.current;
       if (!anchor || !popover) return;
-      const anchorRect = anchor.getBoundingClientRect();
-      const popoverRect = popover.getBoundingClientRect();
-      const margin = 12;
-      const gap = 8;
-      const left = Math.min(Math.max(margin, anchorRect.right - popoverRect.width), Math.max(margin, window.innerWidth - popoverRect.width - margin));
-      const below = anchorRect.bottom + gap;
-      const above = anchorRect.top - popoverRect.height - gap;
-      const top = below + popoverRect.height <= window.innerHeight - margin
-        ? below
-        : above >= margin
-          ? above
-          : Math.min(Math.max(margin, below), Math.max(margin, window.innerHeight - popoverRect.height - margin));
-      setPosition({ top, left });
+      const next = composerPopoverPosition(anchor, popover, 'end');
+      setPosition((current) => current?.top === next.top && current.left === next.left ? current : next);
     }
     updatePosition();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updatePosition);
+    if (popoverRef.current) observer?.observe(popoverRef.current);
     window.addEventListener('resize', updatePosition);
+    viewport?.addEventListener('resize', updatePosition);
+    viewport?.addEventListener('scroll', updatePosition);
     document.addEventListener('scroll', updatePosition, true);
     return () => {
+      observer?.disconnect();
       window.removeEventListener('resize', updatePosition);
+      viewport?.removeEventListener('resize', updatePosition);
+      viewport?.removeEventListener('scroll', updatePosition);
       document.removeEventListener('scroll', updatePosition, true);
     };
   }, [anchorRef, visible]);

@@ -1,4 +1,4 @@
-import { useMemo, useState, type RefObject } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -112,6 +112,8 @@ export default function ComposerContactsPanel({
   onOpenContactsSettings,
   onScanRecentContacts,
 }: ComposerContactsPanelProps) {
+  const localPanelRef = useRef<HTMLElement>(null);
+  const contactsPanelRef = panelRef ?? localPanelRef;
   const [view, setView] = useState<ContactView>('recent');
   const [query, setQuery] = useState('');
   const [scanBusy, setScanBusy] = useState(false);
@@ -144,7 +146,7 @@ export default function ComposerContactsPanel({
   const emptyDescription = query ? '试试搜索其他姓名或邮箱' : '可以先到联系人设置中添加';
 
   return (
-    <aside ref={panelRef} id="composer-contacts-panel" className="composer-contacts-panel" aria-label="联系人" role={modal ? 'dialog' : undefined} aria-modal={modal || undefined}>
+    <aside ref={contactsPanelRef} tabIndex={-1} id="composer-contacts-panel" className="composer-contacts-panel" aria-label="联系人" role={modal ? 'dialog' : undefined} aria-modal={modal || undefined}>
       <div className="composer-contacts-header">
         <div className="composer-contacts-heading">
           <strong>联系人</strong>
@@ -157,6 +159,9 @@ export default function ComposerContactsPanel({
             aria-label="扫描同步最近联系人"
             disabled={scanBusy}
             onClick={async () => {
+              // The scan button becomes disabled. Keep the panel as a focus
+              // return target while the user chooses whether to wait.
+              contactsPanelRef.current?.focus({ preventScroll: true });
               setScanBusy(true);
               try {
                 await onScanRecentContacts();
@@ -165,7 +170,7 @@ export default function ComposerContactsPanel({
               }
             }}
           >
-            <RefreshCw size={16} aria-hidden="true" className={scanBusy ? 'is-spinning' : ''} />
+            <RefreshCw size={16} aria-hidden="true" className={scanBusy ? 'ui-spinner' : ''} />
             <span>{scanBusy ? '正在扫描…' : '同步'}</span>
           </button>
         ) : null}

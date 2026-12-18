@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { composerPopoverPosition } from './composerPopoverPosition';
 import { Check, FileSignature, FileText, LoaderCircle, Save, Trash2, X } from 'lucide-react';
 import type {
   Account,
@@ -151,26 +152,6 @@ export function ComposerSenderContext({
   );
 }
 
-function clampPosition(anchor: HTMLElement | null, popover: HTMLElement | null) {
-  if (!anchor || !popover) return null;
-  const anchorRect = anchor.getBoundingClientRect();
-  const popoverRect = popover.getBoundingClientRect();
-  const margin = 12;
-  const gap = 8;
-  const left = Math.min(
-    Math.max(margin, anchorRect.left),
-    Math.max(margin, window.innerWidth - popoverRect.width - margin),
-  );
-  const below = anchorRect.bottom + gap;
-  const above = anchorRect.top - popoverRect.height - gap;
-  const top = below + popoverRect.height <= window.innerHeight - margin
-    ? below
-    : above >= margin
-      ? above
-      : Math.min(Math.max(margin, below), Math.max(margin, window.innerHeight - popoverRect.height - margin));
-  return { top, left };
-}
-
 export default function ComposerAdvancedTools({
   mode,
   anchorRef,
@@ -207,8 +188,11 @@ export default function ComposerAdvancedTools({
 
   useLayoutEffect(() => {
     if (!mode) return undefined;
+    const viewport = window.visualViewport;
     const update = () => {
-      const next = clampPosition(anchorRef?.current ?? null, popoverRef.current);
+      const anchor = anchorRef?.current;
+      const popover = popoverRef.current;
+      const next = anchor && popover ? composerPopoverPosition(anchor, popover, 'start') : null;
       setPosition((current) => current?.top === next?.top && current?.left === next?.left ? current : next);
     };
     update();
@@ -218,10 +202,14 @@ export default function ComposerAdvancedTools({
     if (popoverRef.current) observer?.observe(popoverRef.current);
     if (anchorRef?.current) observer?.observe(anchorRef.current);
     window.addEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
     document.addEventListener('scroll', update, true);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', update);
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
       document.removeEventListener('scroll', update, true);
     };
   }, [anchorRef, mode, saveDialogOpen, templates.length, saveDraftBlockedReason, saveDraftFeedback?.message, templateSaveError]);

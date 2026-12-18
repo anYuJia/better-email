@@ -228,7 +228,53 @@ describe('useMailboxSearchController', () => {
     expect(loadMessagesWithVisibleFallback).toHaveBeenCalledWith(
       101, '', 'all', 'all', 2, folders, messagePageSize, 'account', false,
     );
-    expect(setStatus).toHaveBeenCalledWith('搜索范围已切换为：当前账号');
+    expect(setStatus).toHaveBeenCalledWith('搜索范围已切换为：demo@better-email.local');
+  });
+
+  it('does not announce an older search scope after a newer result is ready', async () => {
+    const { result, loadMessagesWithVisibleFallback, setStatus } = renderController();
+    let finishOld!: (messages: MessageSummary[]) => void;
+    loadMessagesWithVisibleFallback.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }));
+    let old!: Promise<void>;
+    act(() => { old = result.current.changeSearchScope('account'); });
+    await act(async () => { await result.current.changeSearchScope('all'); });
+    await act(async () => { finishOld([]); await old; });
+    expect(result.current.searchScope).toBe('all');
+    expect(setStatus.mock.calls).toEqual([['搜索范围已切换为：全部已同步邮箱']]);
+  });
+
+  it('ignores an old scope failure after a newer search succeeds', async () => {
+    const { result, loadMessagesWithVisibleFallback, setStatus } = renderController();
+    let failOld!: (error: Error) => void;
+    loadMessagesWithVisibleFallback.mockImplementationOnce(() => new Promise((_, reject) => { failOld = reject; }));
+    act(() => { result.current.handleSearchScopeChange('account'); });
+    await act(async () => { await result.current.changeSearchScope('all'); });
+    await act(async () => { failOld(new Error('旧请求失败')); });
+    expect(setStatus.mock.calls).toEqual([['搜索范围已切换为：全部已同步邮箱']]);
+  });
+
+  it('does not restore focus or show a status from a stale search shortcut', async () => {
+    const { result, loadMessagesWithVisibleFallback, setStatus, mailboxRefreshRef } = renderController();
+    const focus = vi.fn();
+    const setSelectionRange = vi.fn();
+    result.current.searchInputRef.current = { focus, setSelectionRange } as unknown as HTMLInputElement;
+    let resolve!: (messages: MessageSummary[]) => void;
+    loadMessagesWithVisibleFallback.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.applySearchShortcut('from:'); });
+    // Navigating to another folder advances the same generation used by the list.
+    mailboxRefreshRef.current += 1;
+    await act(async () => { resolve([]); await pending; });
+    expect(focus).not.toHaveBeenCalled();
+    expect(setSelectionRange).not.toHaveBeenCalled();
+    expect(setStatus).not.toHaveBeenCalled();
+  });
+
+  it('still exposes an error from the active search', async () => {
+    const { result, loadMessagesWithVisibleFallback, setStatus } = renderController();
+    loadMessagesWithVisibleFallback.mockRejectedValueOnce(new Error('收件箱读取失败'));
+    await act(async () => { result.current.handleSearchScopeChange('account'); });
+    expect(setStatus).toHaveBeenCalledWith('Error: 收件箱读取失败');
   });
 
   it('applySearchShortcut appends a colon shortcut and focuses the input', async () => {

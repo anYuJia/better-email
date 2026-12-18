@@ -13,6 +13,7 @@ import {
   loadListSort,
   messagePageSize,
 } from '../app/appConfig';
+import { describeSearchScope } from '../app/searchScopePresentation';
 import useMailboxLoadMore from './useMailboxLoadMore';
 import useSavedSearches from './useSavedSearches';
 import type { MailboxRefreshRequest } from './useAppMetaLoader';
@@ -136,10 +137,21 @@ export default function useMailboxSearchController({
 
   // 搜索/范围/筛选/排序/清空都生成独立请求 token：自增 mailbox 世代后返回新值，
   // 使上一轮搜索的在途慢响应因 refreshId 不再匹配而失效，避免旧结果覆盖新结果。
-  const nextSearchRefreshId = useCallback(() => {
-    mailboxRefreshRef.current += 1;
-    return mailboxRefreshRef.current;
-  }, [mailboxRefreshRef]);
+  const loadWithSearchFeedback = useCallback(async (
+    load: (refreshId: number) => Promise<unknown>,
+    onSuccess: () => void,
+  ) => {
+    const refreshId = ++mailboxRefreshRef.current;
+    try {
+      await load(refreshId);
+    } catch (error) {
+      if (mailboxRefreshRef.current === refreshId) setStatus(String(error));
+      return;
+    }
+    // Data loaders already reject stale row commits; announcements and focus
+    // must also belong to the request that still owns the current mailbox view.
+    if (mailboxRefreshRef.current === refreshId) onSuccess();
+  }, [mailboxRefreshRef, setStatus]);
 
   useEffect(() => {
     window.localStorage.setItem(listSortStorageKey, listSort);
@@ -183,25 +195,26 @@ export default function useMailboxSearchController({
     if (!loaders) return;
     setSelectedMessageIds?.([]);
     applyQuery(queryDraft);
-    await loaders.loadMessagesWithVisibleFallback(
+    await loadWithSearchFeedback((refreshId) => loaders.loadMessagesWithVisibleFallback(
       folderId,
       queryDraft,
       filter,
       accountScope,
-      nextSearchRefreshId(),
+      refreshId,
       folders,
       messagePageSize,
       searchScope,
       listMode === 'threads',
-    );
-    setStatus(queryDraft.trim() ? `已搜索：${queryDraft.trim()}` : '已刷新搜索范围');
+    ), () => {
+      setStatus(queryDraft.trim() ? `已搜索：${queryDraft.trim()}` : '已刷新搜索范围');
+    });
   }, [
     loadersRef,
     folderId,
     queryDraft,
     filter,
     accountScope,
-    nextSearchRefreshId,
+    loadWithSearchFeedback,
     folders,
     searchScope,
     listMode,
@@ -218,26 +231,28 @@ export default function useMailboxSearchController({
     setListMode('messages');
     setActiveThread(null);
     setThreadMessages([]);
-    await loaders.loadMessagesWithVisibleFallback(
+    await loadWithSearchFeedback((refreshId) => loaders.loadMessagesWithVisibleFallback(
       folderId,
       appliedQuery,
       filter,
       accountScope,
-      nextSearchRefreshId(),
+      refreshId,
       folders,
       messagePageSize,
       nextScope,
       false,
-    );
-    const label = nextScope === 'folder' ? '当前文件夹' : nextScope === 'account' ? '当前账号' : '全部账号';
-    setStatus(`搜索范围已切换为：${label}`);
+    ), () => {
+      const { label } = describeSearchScope(nextScope, account?.email ?? null);
+      setStatus(`搜索范围已切换为：${label}`);
+    });
   }, [
     loadersRef,
     folderId,
     appliedQuery,
     filter,
     accountScope,
-    nextSearchRefreshId,
+    account?.email,
+    loadWithSearchFeedback,
     folders,
     setActiveThread,
     setThreadMessages,
@@ -256,31 +271,32 @@ export default function useMailboxSearchController({
     setListMode('messages');
     setActiveThread(null);
     setThreadMessages([]);
-    await loaders.loadMessagesWithVisibleFallback(
+    await loadWithSearchFeedback((refreshId) => loaders.loadMessagesWithVisibleFallback(
       folderId,
       nextQuery,
       filter,
       accountScope,
-      nextSearchRefreshId(),
+      refreshId,
       folders,
       messagePageSize,
       searchScope,
       false,
-    );
-    searchInputRef.current?.focus();
-    if (shortcutQuery.endsWith(':')) {
-      searchInputRef.current?.setSelectionRange(nextQuery.length, nextQuery.length);
-      setStatus(`已插入搜索条件：${shortcutQuery}`);
-    } else {
-      setStatus(`已搜索：${nextQuery}`);
-    }
+    ), () => {
+      searchInputRef.current?.focus();
+      if (shortcutQuery.endsWith(':')) {
+        searchInputRef.current?.setSelectionRange(nextQuery.length, nextQuery.length);
+        setStatus(`已插入搜索条件：${shortcutQuery}`);
+      } else {
+        setStatus(`已搜索：${nextQuery}`);
+      }
+    });
   }, [
     queryDraft,
     loadersRef,
     folderId,
     filter,
     accountScope,
-    nextSearchRefreshId,
+    loadWithSearchFeedback,
     folders,
     searchScope,
     applyQuery,
@@ -305,23 +321,24 @@ export default function useMailboxSearchController({
     // The clear button unmounts as soon as the query/filter state resets.
     // Move focus first so keyboard users do not fall back to document.body.
     searchInputRef.current?.focus({ preventScroll: true });
-    await loaders.loadMessagesWithVisibleFallback(
+    await loadWithSearchFeedback((refreshId) => loaders.loadMessagesWithVisibleFallback(
       folderId,
       '',
       nextFilter,
       accountScope,
-      nextSearchRefreshId(),
+      refreshId,
       folders,
       messagePageSize,
       'folder',
       listMode === 'threads',
-    );
-    setStatus(successMessage);
+    ), () => {
+      setStatus(successMessage);
+    });
   }, [
     loadersRef,
     folderId,
     accountScope,
-    nextSearchRefreshId,
+    loadWithSearchFeedback,
     folders,
     listMode,
     applyQuery,
@@ -342,22 +359,23 @@ export default function useMailboxSearchController({
     setListMode('messages');
     setActiveThread(null);
     setThreadMessages([]);
-    await loaders.loadMessages(
+    await loadWithSearchFeedback((refreshId) => loaders.loadMessages(
       folderId,
       savedSearch.query,
       savedSearch.filter,
       accountScope,
-      nextSearchRefreshId(),
+      refreshId,
       messagePageSize,
       savedSearch.scope,
       false,
-    );
-    setStatus(`已运行保存搜索：${savedSearch.name}`);
+    ), () => {
+      setStatus(`已运行保存搜索：${savedSearch.name}`);
+    });
   }, [
     loadersRef,
     folderId,
     accountScope,
-    nextSearchRefreshId,
+    loadWithSearchFeedback,
     messagePageSize,
     applyQuery,
     setActiveThread,
@@ -383,25 +401,25 @@ export default function useMailboxSearchController({
   }, []);
 
   const handleSearchScopeChange = useCallback((nextScope: SearchScope) => {
-    changeSearchScope(nextScope).catch((error) => setStatus(String(error)));
-  }, [changeSearchScope, setStatus]);
+    void changeSearchScope(nextScope);
+  }, [changeSearchScope]);
 
   const expandSearch = useCallback(() => {
     handleSearchScopeChange('all');
   }, [handleSearchScopeChange]);
 
   const handleClearSearchAndFilter = useCallback(() => {
-    clearSearchAndFilter('all', '已清空搜索和筛选').catch((error) => setStatus(String(error)));
-  }, [clearSearchAndFilter, setStatus]);
+    void clearSearchAndFilter('all', '已清空搜索和筛选');
+  }, [clearSearchAndFilter]);
 
   const handleClearSearch = useCallback(() => {
     const message = filter === 'all' ? '已清空搜索' : '已清空搜索，保留当前筛选';
-    clearSearchAndFilter(filter, message).catch((error) => setStatus(String(error)));
-  }, [clearSearchAndFilter, filter, setStatus]);
+    void clearSearchAndFilter(filter, message);
+  }, [clearSearchAndFilter, filter]);
 
   const handleApplySearchShortcut = useCallback((nextQuery: string) => {
-    applySearchShortcut(nextQuery).catch((error) => setStatus(String(error)));
-  }, [applySearchShortcut, setStatus]);
+    void applySearchShortcut(nextQuery);
+  }, [applySearchShortcut]);
 
   const handleShowMessages = useCallback(() => {
     // Invalidate only thread commits. Advancing mailboxRefreshRef here would

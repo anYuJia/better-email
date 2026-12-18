@@ -21,9 +21,8 @@ export default function useMailboxIdentityLabels({ accounts, accountScope }: Mai
 
   // Navigation owns the label immediately, even while metadata for the
   // previously selected account is still displayed elsewhere during loading.
-  const targetAccount = accounts.find((entry) => entry.id === accountScope);
   const mobileAccountScopeLabel = accountScope === 'all' ? '统一邮箱'
-    : targetAccount?.display_name || targetAccount?.email || '邮箱';
+    : accountSourceLabels.get(accountScope) || '邮箱';
 
   return { accountSourceLabels, mobileAccountScopeLabel };
 }

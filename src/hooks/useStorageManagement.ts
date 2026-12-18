@@ -73,20 +73,19 @@ export default function useStorageManagement({
     try {
       const result = await invoke<CacheClearResult>(IPC.ClearAttachmentCache);
       setStorageUsage(result.storage);
+      const completion = result.released_bytes > 0
+        ? `已释放 ${formatBytes(result.released_bytes)}，${result.reset_attachment_count} 个远端附件可按需重新下载`
+        : '当前没有可清理的远端附件缓存';
       if (selected) {
-        const refreshedAttachments = await invoke<Attachment[]>(IPC.ListAttachments, {
-          messageId: selected.id,
-        });
-        setAttachments(refreshedAttachments);
+        try {
+          const refreshedAttachments = await invoke<Attachment[]>(IPC.ListAttachments, { messageId: selected.id });
+          setAttachments(refreshedAttachments);
+        } catch {
+          setStatus(`${completion}。当前邮件的附件列表刷新失败，请重新打开邮件。`);
+          return;
+        }
       }
-      setStatus(
-        result.released_bytes > 0
-          ? `已释放 ${formatBytes(result.released_bytes)}，${result.reset_attachment_count} 个远端附件可按需重新下载`
-          : '当前没有可清理的远端附件缓存',
-      );
-    } catch (error) {
-      setStatus(`清理附件缓存失败：${String(error).replace(/^Error:\s*/i, '')}`);
-      throw error;
+      setStatus(completion);
     } finally {
       setStorageBusy(false);
     }

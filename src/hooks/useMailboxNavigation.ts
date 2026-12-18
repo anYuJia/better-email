@@ -117,7 +117,7 @@ export default function useMailboxNavigation({
     window.requestAnimationFrame(() => {
       document.querySelector(`[data-settings-page="${section}"]`)?.scrollTo({
         top: 0,
-        behavior: 'smooth',
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       });
     });
   }, [setActiveSettingsSection]);

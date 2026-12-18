@@ -641,7 +641,7 @@ Advanced:
 * advanced headers
 * AI writing tools
 
-Use progressive disclosure.
+Use progressive disclosure. Empty Cc/Bcc rows may be collapsed, but recipients already added must stay visible and editable. This applies to desktop and mobile.
 
 ---
 
@@ -875,7 +875,7 @@ Top:
 Fields:
 
 * recipient
-* Cc/Bcc when expanded
+* Cc/Bcc when expanded or when a recipient has already been added
 * subject
 
 Then body.

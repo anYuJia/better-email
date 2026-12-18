@@ -169,15 +169,75 @@ describe('ReaderPane content lifecycle', () => {
     expect(screen.getByRole('alert').textContent).toContain('服务器离线');
     expect(screen.queryByRole('textbox', { name: '输入回复' })).toBeNull();
     expect(input.onReadComplete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '重试拉取正文' }));
-    expect(input.onFetchBody).toHaveBeenCalledWith(false);
+    const panel = view.container.querySelector<HTMLElement>('.reader-panel')!;
+    const retry = screen.getByRole('button', { name: '重试拉取正文' });
+    retry.focus();
+    panel.scrollTop = 96;
+    fireEvent.click(retry);
+    expect(input.onFetchBody).toHaveBeenCalledWith(true);
+    expect(document.activeElement).toBe(panel);
+    expect(panel.scrollTop).toBe(96);
     view.rerender(<ReaderPane {...input} bodyFetchState={{ messageId: 1, status: 'loading', error: null }} />);
+    expect(document.activeElement).toBe(panel);
     expect(screen.getByLabelText('正在加载邮件正文')).toBeDefined();
     expect(input.onReadComplete).not.toHaveBeenCalled();
     view.rerender(<ReaderPane {...input} selected={{ ...input.selected!, body: '已恢复的正文' }} />);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('已恢复的正文')).toBeDefined();
     expect(screen.getByRole('button', { name: '回复 Ada…' })).toBeDefined();
+    expect(document.activeElement).toBe(panel);
+  });
+
+  it.each([1280, 390])('handles More-menu body failure and retry without losing focus at %spx', async (width) => {
+    vi.stubGlobal('innerWidth', width);
+    const fetch = vi.fn().mockRejectedValueOnce(new Error('模拟断网')).mockResolvedValueOnce(undefined);
+    const input = props({ onFetchBody: fetch });
+    const selected = { ...input.selected!, body: '', sanitized_html: '', remote_uid: 77 };
+    const view = render(<ReaderPane {...input} selected={selected} />);
+    const trigger = screen.getByTitle('更多操作');
+    fireEvent.click(trigger);
+    const item = screen.getByRole('menuitem', { name: '重新获取正文' });
+    item.focus();
+    await act(async () => { fireEvent.click(item); });
+    expect(fetch).toHaveBeenNthCalledWith(1, true);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByRole('menuitem', { name: '重新获取正文' })).toBeNull();
+
+    view.rerender(<ReaderPane {...input} selected={selected} bodyFetchState={{ messageId: 1, status: 'error', error: '模拟断网' }} />);
+    expect(screen.getByRole('alert').textContent).toContain('模拟断网');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '重试拉取正文' })); });
+    expect(fetch).toHaveBeenNthCalledWith(2, true);
+    expect(document.activeElement).toBe(screen.getByLabelText('邮件阅读区域'));
+    view.rerender(<ReaderPane {...input} selected={{ ...selected, body: '连接恢复后的正文' }} />);
+    expect(screen.getByText('连接恢复后的正文')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the current cached body visible while manual refresh fails and recovers', () => {
+    const input = props({ onRepairCredentials: vi.fn() });
+    const selected = { ...input.selected!, body: '可继续阅读的本地正文', sanitized_html: '', remote_uid: 77 };
+    const view = render(<ReaderPane {...input} selected={selected} />);
+    expect(screen.getByText('可继续阅读的本地正文')).toBeDefined();
+    view.rerender(<ReaderPane {...input} selected={selected} bodyFetchState={{ messageId: 1, status: 'loading', error: null }} />);
+    expect(screen.getByText('可继续阅读的本地正文')).toBeDefined();
+    expect(screen.getByText('正在重新获取正文，仍可阅读本地版本。')).toBeDefined();
+    view.rerender(<ReaderPane {...input} selected={selected} bodyFetchState={{ messageId: 1, status: 'error', error: '模拟离线' }} />);
+    expect(screen.getByText('可继续阅读的本地正文')).toBeDefined();
+    expect(screen.getByRole('alert').textContent).toContain('仍在显示本地版本');
+    const retry = screen.getByRole('button', { name: '重试拉取正文' });
+    retry.focus();
+    fireEvent.click(retry);
+    // The visible reader alert owns this failure; do not also request a global toast.
+    expect(input.onFetchBody).toHaveBeenCalledWith(true);
+    expect(document.activeElement).toBe(view.container.querySelector('.reader-panel'));
+    view.rerender(<ReaderPane {...input} selected={selected} bodyFetchState={{ messageId: 1, status: 'error', errorKind: 'credentials', error: '模拟登录过期' }} />);
+    expect(screen.getByText('可继续阅读的本地正文')).toBeDefined();
+    expect(screen.getByRole('alert').textContent).not.toContain('尚未下载');
+    fireEvent.click(screen.getByRole('button', { name: '修复此账号登录' }));
+    expect(input.onRepairCredentials).toHaveBeenCalledWith(1);
+    view.rerender(<ReaderPane {...input} selected={{ ...selected, body: '重新获取后的正文' }} />);
+    expect(screen.getByText('重新获取后的正文')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('does not mark headers, reload skeletons, or failures as read from scrolling or elapsed time', () => {
@@ -189,7 +249,7 @@ describe('ReaderPane content lifecycle', () => {
     fireEvent.scroll(panel);
     act(() => vi.advanceTimersByTime(2500));
     expect(input.onReadComplete).not.toHaveBeenCalled();
-    // Cached content under a refresh/error is not currently being displayed.
+    // A cached fallback does not complete reading while remote refresh is unresolved.
     const cached = { ...input.selected!, body: '之前缓存的正文' };
     view.rerender(<ReaderPane {...input} selected={cached} bodyFetchState={{ messageId: 1, status: 'error', error: '离线' }} />);
     fireEvent.scroll(panel);
@@ -410,20 +470,43 @@ describe('ReaderPane content lifecycle', () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 
-  it('preserves the reading position while the same body reloads or fails', () => {
+  it('remembers where the user scrolls in the cached body before reconnecting', () => {
+    const positions = new Map<string, number>();
+    const input = props({ scrollPositions: positions });
+    const selected = { ...input.selected!, body: '本地长邮件', sanitized_html: '', remote_uid: 77 };
+    const view = render(<ReaderPane {...input} selected={selected} />);
+    const panel = view.container.querySelector<HTMLElement>('.reader-panel')!;
+    panel.scrollTop = 840;
+    fireEvent.scroll(panel);
+    view.rerender(<ReaderPane {...input} selected={selected} bodyFetchState={{ status: 'loading', messageId: 1, error: null }} />);
+    panel.scrollTop = 1030;
+    fireEvent.scroll(panel);
+    view.rerender(<ReaderPane {...input} selected={selected} bodyFetchState={{ status: 'error', messageId: 1, error: 'offline' }} />);
+    panel.scrollTop = 1280;
+    fireEvent.scroll(panel);
+    expect(screen.getByText('本地长邮件')).toBeDefined();
+    expect(positions.get('1:1')).toBe(1280);
+    view.rerender(<ReaderPane {...input} selected={{ ...selected, body: '重连后的长邮件' }} />);
+    expect(screen.getByText('重连后的长邮件')).toBeDefined();
+    expect(panel.scrollTop).toBe(1280);
+  });
+
+  it('preserves the reading position while a blocking placeholder has no scrollable body', () => {
     const positions = new Map<string, number>();
     const input = props({ scrollPositions: positions });
     const view = render(<ReaderPane {...input} />);
     const panel = view.container.querySelector<HTMLElement>('.reader-panel')!;
     panel.scrollTop = 840;
     fireEvent.scroll(panel);
-    view.rerender(<ReaderPane {...input} bodyFetchState={{ status: 'loading', messageId: 1, error: null }} />);
+    const header = { ...input.selected!, remote_uid: 77, body: '', sanitized_html: '' };
+    view.rerender(<ReaderPane {...input} selected={header} bodyFetchState={{ status: 'loading', messageId: 1, error: null }} />);
+    expect(screen.getByLabelText('正在加载邮件正文')).toBeDefined();
     // A skeleton or error surface is shorter than the cached body, so the
     // browser clamps scrollTop even though the user has not scrolled.
     panel.scrollTop = 0;
     fireEvent.scroll(panel);
     expect(positions.get('1:1')).toBe(840);
-    view.rerender(<ReaderPane {...input} bodyFetchState={{ status: 'error', messageId: 1, error: 'offline' }} />);
+    view.rerender(<ReaderPane {...input} selected={header} bodyFetchState={{ status: 'error', messageId: 1, error: 'offline' }} />);
     fireEvent.scroll(panel);
     expect(positions.get('1:1')).toBe(840);
     view.rerender(<ReaderPane {...input} bodyFetchState={null} />);

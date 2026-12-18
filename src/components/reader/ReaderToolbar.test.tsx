@@ -80,6 +80,28 @@ function renderToolbar(
 }
 
 describe('ReaderToolbar common actions', () => {
+  it('keeps AI off the desktop toolbar and reachable inside More', () => {
+    renderToolbar();
+    expect(screen.queryByRole('button', { name: 'AI 邮件工具' })).toBeNull();
+
+    fireEvent.click(screen.getByTitle('更多操作'));
+    const ai = screen.getByRole('menuitem', { name: 'AI 邮件工具' });
+    expect(ai.getAttribute('aria-haspopup')).toBe('menu');
+    fireEvent.click(ai);
+    expect(screen.getByRole('menuitem', { name: '总结邮件' })).toBeDefined();
+    expect(screen.getByRole('menuitem', { name: '生成回复' })).toBeDefined();
+  });
+
+  it('retains the direct AI entry on touch layouts', () => {
+    vi.stubGlobal('innerWidth', 390);
+    try {
+      renderToolbar();
+      expect(screen.getByRole('button', { name: 'AI 邮件工具' })).toBeDefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps reply, archive, snooze, and more visible with secondary actions in the menu', () => {
     renderToolbar();
 

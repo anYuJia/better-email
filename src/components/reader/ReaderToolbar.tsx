@@ -11,6 +11,7 @@ import {
   RotateCcw,
   ShieldCheck,
   ShieldOff,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { canSnoozeRole } from '../../app/snooze';
@@ -59,13 +60,35 @@ type ReaderToolbarProps = {
   onUnsnooze: () => void;
   onSnooze: () => void;
   onExportMessage: () => void;
-  onFetchBody: (isSilent?: boolean) => void | Promise<void>;
+  onFetchBody: () => void;
   onMarkNotSpam: () => void;
   onMarkAsSpam: () => void;
   onPermanentlyDelete: () => void;
   onEmptyTrash: () => void;
   onMoveToFolder: (folder: Folder) => void;
 };
+
+function ReaderMoreMenu({ items }: { items: ContextMenuItem[] }) {
+  const moreMenuRef = useRef<HTMLDetailsElement>(null);
+  const moreMenu = useDetailsMenu(moreMenuRef, { floating: true });
+  return (
+    <details
+      className="reader-more-menu compact-menu"
+      ref={moreMenuRef}
+      data-floating-menu="true"
+    >
+      <summary className="icon-only-summary" title="更多操作" aria-label="更多操作">
+        <MoreHorizontal size={18} aria-hidden="true" />
+      </summary>
+      <div
+        className="context-menu-surface context-menu--anchored reader-more-menu-panel"
+        data-floating-menu-panel="true"
+      >
+        <ContextMenuContent items={items} onClose={moreMenu.closeMenu} ariaLabel="邮件操作" />
+      </div>
+    </details>
+  );
+}
 
 function ReaderToolbar({
   selected,
@@ -107,8 +130,6 @@ function ReaderToolbar({
   const canArchive = canArchiveMessageRole(selected.folder_role);
   const canSnooze = canSnoozeRole(selected.folder_role);
   const isSnoozed = selected.folder_role === 'snoozed';
-  const moreMenuRef = useRef<HTMLDetailsElement>(null);
-  const moreMenu = useDetailsMenu(moreMenuRef, { floating: true });
   const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth <= 720);
   useEffect(() => {
     const media = window.matchMedia?.('(max-width: 720px)');
@@ -223,7 +244,7 @@ function ReaderToolbar({
           id: 'fetch-body',
           label: '重新获取正文',
           icon: <RefreshCw size={16} />,
-          onSelect: () => void onFetchBody(false),
+          onSelect: onFetchBody,
         }]
       : []),
     ...(!isDraft && selected.sender_email.trim()
@@ -270,6 +291,20 @@ function ReaderToolbar({
       onSelect: onEmptyTrash,
     });
   }
+
+  const renderDesktopAiMenu = (aiActions: ContextMenuItem[]) => {
+    const items = [...readerMenuItems];
+    const danger = items.findIndex((item) => item.danger);
+    items.splice(danger < 0 ? items.length : danger, 0, {
+      id: 'reader-ai-tools',
+      label: 'AI 邮件工具',
+      detail: '外部 AI 遵循隐私确认设置',
+      icon: <Sparkles size={16} />,
+      separatorBefore: true,
+      children: aiActions,
+    });
+    return <ReaderMoreMenu items={items} />;
+  };
 
   return (
     <header className="reader-header">
@@ -330,25 +365,12 @@ function ReaderToolbar({
             <ReaderAiContextActions
               key={`reader-ai:${selected.account_id}:${selected.id}`}
               message={selected}
+              renderMenu={isMobileViewport ? undefined : renderDesktopAiMenu}
               onComposeFromMessage={onComposeFromMessage}
             />
           </div>
         )}
-        <details
-          className="reader-more-menu compact-menu"
-          ref={moreMenuRef}
-          data-floating-menu="true"
-        >
-          <summary className="icon-only-summary" title="更多操作" aria-label="更多操作">
-            <MoreHorizontal size={18} aria-hidden="true" />
-          </summary>
-          <div
-            className="context-menu-surface context-menu--anchored reader-more-menu-panel"
-            data-floating-menu-panel="true"
-          >
-            <ContextMenuContent items={readerMenuItems} onClose={moreMenu.closeMenu} ariaLabel="邮件操作" />
-          </div>
-        </details>
+        {(isDraft || isMobileViewport) && <ReaderMoreMenu items={readerMenuItems} />}
       </div>
       {(metadata || showTranslationAction) && <div className="reader-context-row">
         {metadata}

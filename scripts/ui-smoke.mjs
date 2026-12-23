@@ -2360,7 +2360,13 @@ async function main() {
     await evalInPage(cdp, "(() => { const match = (document.querySelector('.status-line')?.innerText || '').match(/已选择当前列表 (\\d+) 封邮件/); if (!match) throw new Error('Keyboard select-all count not found'); window.__bulkShortcutCount = Number(match[1]); })()");
     await waitForExpression(cdp, "(() => { const action = [...document.querySelectorAll('.bulk-more-menu button')].find((button) => button.textContent.includes('星标')); return Boolean(action?.title && action.title.includes(`${window.__bulkShortcutCount}`)); })()");
     await evalInPage(cdp, "(() => { const action = [...document.querySelectorAll('.bulk-more-menu button')].find((button) => button.textContent.includes('星标')); const match = action?.title.match(/(\\d+)(?:\\/\\d+)?\\s*封/); if (!match) throw new Error('Bulk star target count not found'); window.__bulkShortcutActionCount = Number(match[1]); window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true })); })()");
-    await waitForExpression(cdp, "(() => { const status = document.querySelector('.status-line')?.innerText || ''; return !document.querySelector('.bulk-toolbar') && status.includes(`${window.__bulkShortcutActionCount} 封邮件`) && (status.includes('已批量添加星标') || status.includes('已批量取消星标')); })()", 30_000);
+    try {
+      await waitForExpression(cdp, "(() => { const status = document.querySelector('.status-line')?.innerText || ''; return !document.querySelector('.bulk-toolbar') && status.includes(`${window.__bulkShortcutActionCount} 封邮件`) && (status.includes('已批量添加星标') || status.includes('已批量取消星标')); })()", 30_000);
+    } catch (error) {
+      const debugState = await evalInPage(cdp, "(() => { const action = [...document.querySelectorAll('.bulk-more-menu button')].find((button) => button.textContent.includes('星标')); return JSON.stringify({ count: window.__bulkShortcutActionCount, status: document.querySelector('.status-line')?.innerText, toolbar: !!document.querySelector('.bulk-toolbar'), summary: document.querySelector('.list-summary [aria-live=polite]')?.innerText, title: action?.title, selectedCheckboxes: document.querySelectorAll('.message-select input:checked').length, totalCheckboxes: document.querySelectorAll('.message-select input').length, selectedCount: window.__bulkShortcutCount }); })()");
+      console.error('BULK_STAR_DEBUG', debugState);
+      throw error;
+    }
     await evalInPage(cdp, "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true, cancelable: true }))");
     await waitForExpression(cdp, "(() => { const selected = document.querySelector('.list-summary [aria-live=polite]')?.innerText || ''; const match = selected.match(/已选\\s*(\\d+)/); return Boolean(match) && Number(match[1]) === window.__bulkShortcutCount; })()");
     await evalInPage(cdp, "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");

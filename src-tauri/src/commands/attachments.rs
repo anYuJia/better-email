@@ -1138,7 +1138,10 @@ pub async fn reveal_attachment_in_finder(
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let target_name = "文件管理器";
 
-        Ok(format!("已在 {target_name} 中显示：{}", attachment.filename))
+        Ok(format!(
+            "已在 {target_name} 中显示：{}",
+            attachment.filename
+        ))
     })
     .await
 }

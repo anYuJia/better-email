@@ -374,7 +374,9 @@ fn non_object_tool_arguments_return_error_without_panic() {
         let result = super::validate_tool_arguments(&tool, &arg);
         assert!(result.is_err(), "non-object arg {arg:?} must return Err");
         let err = result.unwrap_err();
-        assert!(err.contains("JSON 对象"), "expected friendly error, got: {err}");
+        assert!(
+            err.contains("JSON 对象"),
+            "expected friendly error, got: {err}"
+        );
     }
 }
-

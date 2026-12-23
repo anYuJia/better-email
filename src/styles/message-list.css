@@ -2781,10 +2781,10 @@
  * viewport that happens to surround them. */
 @container message-list (max-width: 400px) {
   .app-shell .list-control-actions {
-    /* Normal text fits one row; enlarged text may wrap the mode and menu
-       groups as a unit so each control keeps its readable label. */
-    flex-wrap: wrap;
-    gap: 3px;
+    /* Keep one row at every text scale so replacing the mode tabs with the
+       selection toolbar never moves the first message. */
+    flex-wrap: nowrap;
+    gap: 2px;
   }
 
   .app-shell .list-control-menus {
@@ -2800,6 +2800,18 @@
     padding-inline: 2px;
     gap: 2px;
     font-size: var(--ui-font-size-aux);
+  }
+
+  /* In a narrow pane the menus keep their icon and accessible name; the
+     readable label stays in the menu itself. */
+  .list-control-menus .compact-dropdown > summary > .compact-dropdown-label {
+    display: none;
+  }
+
+  .list-control-menus .compact-dropdown:has(.compact-dropdown-trigger-icon) > summary {
+    min-width: 36px;
+    padding-inline: 3px;
+    gap: 0;
   }
 }
 

@@ -126,7 +126,7 @@ export {
 /* 状态与安全 */
 export {
   IconSignature as Signature,
-  IconSitemap as Workflow,
+  IconAutomation as Workflow,
   IconInfoCircle as Info,
   IconAlertCircle as AlertCircle,
   IconAlertTriangle as AlertTriangle,
@@ -139,14 +139,14 @@ export {
   IconFlask as FlaskConical,
   IconSparkles as Sparkles,
   IconWand as Wand2,
-  IconSparkle2 as WandSparkles,
+  IconWand as WandSparkles,
 } from '@tabler/icons-react';
 
 /* 界面与窗口 */
 export {
   IconServer as Server,
-  IconUserCircle as ContactRound,
-  IconLayoutDashboard as LayoutTemplate,
+  IconAddressBook as ContactRound,
+  IconTemplate as LayoutTemplate,
   IconSettings as Settings,
   IconAdjustmentsHorizontal as Settings2,
   IconAdjustmentsHorizontal as SlidersHorizontal,

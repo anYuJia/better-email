@@ -601,15 +601,15 @@ async function clickContextSubmenuItem(cdp, branchText, itemText) {
 async function openSettingsSection(cdp, label, section, expectedSelector) {
   return withStep(`openSettingsSection ${label}`, async () => {
     const nestedParents = {
-      accounts: { id: 'accounts', label: '邮箱账户', details: ['账户信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
-      providers: { id: 'accounts', label: '邮箱账户', details: ['账户信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
-      auth: { id: 'accounts', label: '邮箱账户', details: ['账户信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
-      identities: { id: 'accounts', label: '邮箱账户', details: ['账户信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
-      sync: { id: 'accounts', label: '邮箱账户', details: ['账户信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
-      privacy: { id: 'accounts', label: '邮箱账户', details: ['账户信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
-      contacts: { id: 'tools', label: '效率工具', details: ['通讯录', '模板', '自动化'] },
-      templates: { id: 'tools', label: '效率工具', details: ['通讯录', '模板', '自动化'] },
-      rules: { id: 'tools', label: '效率工具', details: ['通讯录', '模板', '自动化'] },
+      accounts: { id: 'accounts', label: '邮箱账号', details: ['账号信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
+      providers: { id: 'accounts', label: '邮箱账号', details: ['账号信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
+      auth: { id: 'accounts', label: '邮箱账号', details: ['账号信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
+      identities: { id: 'accounts', label: '邮箱账号', details: ['账号信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
+      sync: { id: 'accounts', label: '邮箱账号', details: ['账号信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
+      privacy: { id: 'accounts', label: '邮箱账号', details: ['账号信息', '服务器与协议', '登录与安全', '发件身份', '同步', '隐私与安全'] },
+      contacts: { id: 'tools', label: '效率工具', details: ['联系人', '模板', '自动化'] },
+      templates: { id: 'tools', label: '效率工具', details: ['联系人', '模板', '自动化'] },
+      rules: { id: 'tools', label: '效率工具', details: ['联系人', '模板', '自动化'] },
     };
     const parent = nestedParents[section];
     if (parent) {
@@ -1336,7 +1336,7 @@ async function seedComposeReferenceContacts(cdp) {
   return withStep('seedComposeReferenceContacts', async () => {
     await clickButton(cdp, '设置', "document.querySelector('.sidebar-footer')");
     await waitForExpression(cdp, "document.querySelector('.settings-modal')");
-    await openSettingsSection(cdp, '通讯录', 'contacts', '.settings-page[data-settings-page="contacts"]');
+    await openSettingsSection(cdp, '联系人', 'contacts', '.settings-page[data-settings-page="contacts"]');
     await openSettingsAccountSwitcherMenu(cdp, '[data-context-item="account-scope-1"]');
     await evalInPage(cdp, "document.querySelector('[data-context-item=\"account-scope-1\"]').click()");
     await waitForExpression(cdp, "document.querySelector('.settings-header-account-switcher[data-account-scope=\"1\"]') && document.querySelector('.settings-page[data-settings-page=\"contacts\"] .contact-primary-actions')");
@@ -1697,8 +1697,8 @@ async function main() {
     await waitForExpression(cdp, "(() => { const scroll = document.querySelector('.mobile-settings-scroll'); return scroll && getComputedStyle(scroll).overflowY === 'auto'; })()");
     await evalInPage(cdp, "[...document.querySelectorAll('.mobile-settings-row')].find((item) => item.querySelector('strong')?.textContent.trim() === '效率工具')?.click()");
     await waitForExpression(cdp, "document.querySelector('.settings-modal[data-ui=\"settings-app\"]') && document.querySelector('.settings-page[data-settings-page=\"tools\"]') && window.history.state?.betterEmailSettingsSection === 'tools'");
-    await waitForExpression(cdp, "[...document.querySelectorAll('.settings-destination-list button')].some((item) => item.querySelector('strong')?.textContent.trim() === '通讯录')");
-    await evalInPage(cdp, "[...document.querySelectorAll('.settings-destination-list button')].find((item) => item.querySelector('strong')?.textContent.trim() === '通讯录')?.click()");
+    await waitForExpression(cdp, "[...document.querySelectorAll('.settings-destination-list button')].some((item) => item.querySelector('strong')?.textContent.trim() === '联系人')");
+    await evalInPage(cdp, "[...document.querySelectorAll('.settings-destination-list button')].find((item) => item.querySelector('strong')?.textContent.trim() === '联系人')?.click()");
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"contacts\"]') && window.history.state?.betterEmailSettingsSection === 'contacts' && document.querySelector('.settings-mobile-back[aria-label=\"返回效率工具\"]')");
     await evalInPage(cdp, "document.querySelector('.settings-mobile-back')?.click()");
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"tools\"]') && window.history.state?.betterEmailSettingsSection === 'tools'");
@@ -1933,13 +1933,13 @@ async function main() {
     await clickButton(cdp, '季度更新', "document.querySelector('.saved-search-list')");
     await waitForExpression(cdp, "document.querySelector('.search-box input').value === 'Quarterly' && document.body.innerText.includes('Quarterly update') && document.body.innerText.includes('已运行保存搜索：季度更新')");
     await waitForExpression(cdp, "!document.querySelector('.contact-center') && !document.body.innerText.includes('搜索联系人')");
-    // 联系人属于具体邮箱账号，进入通讯录前先离开统一邮箱范围。
+    // 联系人属于具体邮箱账号，进入联系人前先离开统一邮箱范围。
     await openAccountSwitcherMenu(cdp, '[data-context-item="account-scope-1"]');
     await evalInPage(cdp, "document.querySelector('[data-context-item=\"account-scope-1\"]')?.click()");
     await waitForExpression(cdp, "document.querySelector('.account-switcher[data-account-scope=\"1\"]')");
     await clickButton(cdp, '设置', "document.querySelector('.sidebar-footer')");
     await waitForExpression(cdp, "document.querySelector('.settings-modal') && document.querySelector('.settings-nav')");
-    await openSettingsSection(cdp, '通讯录', 'contacts', '.settings-page[data-settings-page="contacts"]');
+    await openSettingsSection(cdp, '联系人', 'contacts', '.settings-page[data-settings-page="contacts"]');
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"contacts\"]')?.innerText.includes('暂无联系人')");
     await openContactCreateDialog(cdp);
     await fillInput(cdp, '.contact-create-form input[placeholder="联系人名称"]', 'Ada');
@@ -2033,7 +2033,7 @@ async function main() {
     await waitForExpression(cdp, "document.querySelectorAll('.message-card').length >= 2");
     await clickButton(cdp, '设置', "document.querySelector('.sidebar-footer')");
     await waitForExpression(cdp, "document.querySelector('.settings-modal')");
-    await openSettingsSection(cdp, '通讯录', 'contacts', '.settings-page[data-settings-page="contacts"]');
+    await openSettingsSection(cdp, '联系人', 'contacts', '.settings-page[data-settings-page="contacts"]');
     const contactsNeedComposeSeed = await evalInPage(cdp, "![...document.querySelectorAll('.contact-tool-row')].some((row) => row.innerText.includes('ada@example.com'))");
     if (contactsNeedComposeSeed) {
       await openContactCreateDialog(cdp);
@@ -2490,7 +2490,7 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.account-switcher[data-account-scope=\"3\"]')?.innerText.includes('archive@better-email.local')");
     await clickButton(cdp, '设置');
     await waitForExpression(cdp, "document.querySelector('.settings-title strong')?.textContent.trim() === '设置' && document.querySelector('.settings-page[data-settings-page=\"general\"]') && !document.body.innerText.includes('OAuth2 向导')");
-    await waitForExpression(cdp, "(() => { const labels = [...document.querySelectorAll('.settings-nav-list .settings-nav-label')].map((item) => item.textContent.trim()); return document.querySelector('.settings-page')?.dataset.settingsPage === 'general' && document.querySelectorAll('.settings-page').length === 1 && labels.length === 7 && ['通用', '邮箱账户', 'AI 接入', 'MCP', '效率工具', '数据与存储', '关于'].every((label) => labels.includes(label)) && !labels.includes('安全预览') && document.querySelector('.settings-header-search input[aria-label=\"搜索设置\"]') && !document.querySelector('.settings-context-tabs'); })()");
+    await waitForExpression(cdp, "(() => { const labels = [...document.querySelectorAll('.settings-nav-list .settings-nav-label')].map((item) => item.textContent.trim()); return document.querySelector('.settings-page')?.dataset.settingsPage === 'general' && document.querySelectorAll('.settings-page').length === 1 && labels.length === 7 && ['通用', '邮箱账号', 'AI 接入', 'MCP', '效率工具', '数据与存储', '关于'].every((label) => labels.includes(label)) && !labels.includes('安全预览') && document.querySelector('.settings-header-search input[aria-label=\"搜索设置\"]') && !document.querySelector('.settings-context-tabs'); })()");
     await evalInPage(
       cdp,
       `(() => {
@@ -2508,20 +2508,20 @@ async function main() {
     );
     await waitForExpression(cdp, "document.querySelectorAll('.settings-search-popover > .settings-search-result').length === 1 && document.querySelector('.settings-search-popover > .settings-search-result')?.innerText.includes('隐私')");
     await evalInPage(cdp, "document.querySelector('.settings-header-search button[aria-label=\"清空设置搜索\"]').click()");
-    await waitForExpression(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]')?.getAttribute('aria-expanded') === 'false' && document.querySelector('.settings-nav-subsection[aria-label=\"邮箱账户详细设置\"]')?.getAttribute('aria-hidden') === 'true' && !document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账户详细设置\"]')");
-    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]').click()");
-    await waitForExpression(cdp, "document.querySelector('.settings-page')?.dataset.settingsPage === 'general' && document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]')?.getAttribute('aria-current') === null && document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelectorAll('.settings-nav-subsection.is-open[aria-label=\"邮箱账户详细设置\"] .settings-nav-subitem').length === 6 && document.querySelector('.settings-nav-subitem[aria-label=\"账户信息设置\"]')?.getAttribute('aria-current') === null");
-    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]').click()");
-    await waitForExpression(cdp, "document.querySelector('.settings-page')?.dataset.settingsPage === 'general' && document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]')?.getAttribute('aria-expanded') === 'false' && document.querySelector('.settings-nav-subsection[aria-label=\"邮箱账户详细设置\"]')?.getAttribute('aria-hidden') === 'true' && !document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账户详细设置\"]')");
-    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]').click()");
-    await waitForExpression(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelectorAll('.settings-nav-subsection.is-open[aria-label=\"邮箱账户详细设置\"] .settings-nav-subitem').length === 6");
+    await waitForExpression(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]')?.getAttribute('aria-expanded') === 'false' && document.querySelector('.settings-nav-subsection[aria-label=\"邮箱账号详细设置\"]')?.getAttribute('aria-hidden') === 'true' && !document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账号详细设置\"]')");
+    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]').click()");
+    await waitForExpression(cdp, "document.querySelector('.settings-page')?.dataset.settingsPage === 'general' && document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]')?.getAttribute('aria-current') === null && document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelectorAll('.settings-nav-subsection.is-open[aria-label=\"邮箱账号详细设置\"] .settings-nav-subitem').length === 6 && document.querySelector('.settings-nav-subitem[aria-label=\"账号信息设置\"]')?.getAttribute('aria-current') === null");
+    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]').click()");
+    await waitForExpression(cdp, "document.querySelector('.settings-page')?.dataset.settingsPage === 'general' && document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]')?.getAttribute('aria-expanded') === 'false' && document.querySelector('.settings-nav-subsection[aria-label=\"邮箱账号详细设置\"]')?.getAttribute('aria-hidden') === 'true' && !document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账号详细设置\"]')");
+    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]').click()");
+    await waitForExpression(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelectorAll('.settings-nav-subsection.is-open[aria-label=\"邮箱账号详细设置\"] .settings-nav-subitem').length === 6");
     await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"效率工具设置\"]').click()");
-    await waitForExpression(cdp, "document.querySelectorAll('.settings-nav-subsection.is-open').length === 2 && document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账户详细设置\"]') && document.querySelector('.settings-nav-subsection.is-open[aria-label=\"效率工具详细设置\"]')");
-    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]').click()");
-    await waitForExpression(cdp, "!document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账户详细设置\"]') && document.querySelector('.settings-nav-subsection.is-open[aria-label=\"效率工具详细设置\"]')");
-    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]').click()");
+    await waitForExpression(cdp, "document.querySelectorAll('.settings-nav-subsection.is-open').length === 2 && document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账号详细设置\"]') && document.querySelector('.settings-nav-subsection.is-open[aria-label=\"效率工具详细设置\"]')");
+    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]').click()");
+    await waitForExpression(cdp, "!document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账号详细设置\"]') && document.querySelector('.settings-nav-subsection.is-open[aria-label=\"效率工具详细设置\"]')");
+    await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]').click()");
     await evalInPage(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"效率工具设置\"]').click()");
-    await waitForExpression(cdp, "document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账户详细设置\"]') && !document.querySelector('.settings-nav-subsection.is-open[aria-label=\"效率工具详细设置\"]')");
+    await waitForExpression(cdp, "document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账号详细设置\"]') && !document.querySelector('.settings-nav-subsection.is-open[aria-label=\"效率工具详细设置\"]')");
     await openSettingsSection(cdp, '通用', 'general', '.settings-page[data-settings-page="general"]');
     await waitForExpression(cdp, "['appearance', 'sending', 'notifications'].every((section) => document.querySelector(`[data-settings-section=\"${section}\"]`))");
     await openSettingsSection(cdp, '登录与安全', 'auth', '.settings-page[data-settings-page="auth"]');
@@ -2591,9 +2591,9 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('[data-context-item=\"account-scope-2\"]')?.innerText.includes('默认发件') && document.querySelector('[data-context-item=\"set-default-account\"]').disabled");
     await evalInPage(cdp, "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
     await clickButton(cdp, '设置');
-    await openSettingsSection(cdp, '账户信息', 'accounts', '.settings-page[data-settings-page="accounts"]');
+    await openSettingsSection(cdp, '账号信息', 'accounts', '.settings-page[data-settings-page="accounts"]');
     await waitForExpression(cdp, "document.querySelector('.settings-title strong')?.textContent.trim() === '设置' && document.querySelector('.settings-page[data-settings-page=\"accounts\"]') && document.querySelector('.settings-page[data-settings-page=\"accounts\"] [data-settings-section=\"account-overview\"]') && document.querySelector('.settings-account-stack [data-current-account-id]') && !document.querySelector('.settings-account-workspace') && document.querySelector('.settings-page[data-settings-page=\"accounts\"]')?.innerText.includes('跨邮箱发送提醒') && document.querySelector('.settings-page[data-settings-page=\"accounts\"]')?.innerText.includes('自动下载新邮件附件')");
-    await waitForExpression(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账户设置\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账户详细设置\"]') && getComputedStyle(document.querySelector('.settings-mobile-detail-navigation')).display === 'none' && document.querySelectorAll('.settings-account-tab').length === 0 && !document.querySelector('.settings-account-picker')");
+    await waitForExpression(cdp, "document.querySelector('.settings-nav-parent[aria-label=\"邮箱账号设置\"]')?.getAttribute('aria-expanded') === 'true' && document.querySelector('.settings-nav-subsection.is-open[aria-label=\"邮箱账号详细设置\"]') && getComputedStyle(document.querySelector('.settings-mobile-detail-navigation')).display === 'none' && document.querySelectorAll('.settings-account-tab').length === 0 && !document.querySelector('.settings-account-picker')");
     // 账号页头部只保留设置外壳操作，保存与验证在账号配置/认证页内。
     await waitForExpression(cdp, "document.querySelector('.settings-header-actions button[aria-label=\"关闭设置\"]') && !document.querySelector('.settings-action-bar')");
     await waitForExpression(cdp, "!document.querySelector('.add-account-disclosure')?.open");
@@ -2648,7 +2648,7 @@ async function main() {
     await captureScreenshot(cdp, 'settings-general-narrow');
     await evalInPage(cdp, "document.querySelector('.settings-mobile-back').click()");
     await waitForExpression(cdp, "!document.querySelector('.settings-modal') && document.querySelector('.mobile-settings-root')");
-    await evalInPage(cdp, "[...document.querySelectorAll('.mobile-settings-row')].find((item) => item.textContent.includes('邮箱账户'))?.click()");
+    await evalInPage(cdp, "[...document.querySelectorAll('.mobile-settings-row')].find((item) => item.textContent.includes('邮箱账号'))?.click()");
     await waitForExpression(cdp, "document.querySelector('.settings-modal[data-ui=\"settings-app\"]') && document.querySelector('.settings-page[data-settings-page=\"accounts\"]') && !document.querySelector('.settings-page-picker, .settings-mobile-menu, .settings-context-tabs')");
     await waitForExpression(cdp, "getComputedStyle(document.querySelector('.settings-mobile-detail-navigation')).display !== 'none' && !document.querySelector('.settings-account-tabs, .settings-account-picker')");
     await captureScreenshot(cdp, 'settings-account-narrow');
@@ -2750,7 +2750,7 @@ async function main() {
     await waitForSettingsPageStable(cdp);
     await captureScreenshot(cdp, 'settings-storage-desktop');
     await clickButton(cdp, '清理缓存', "document.querySelector('.settings-storage-actions')");
-    await waitForExpression(cdp, "document.querySelector('.dialog-card[role=\"dialog\"]')?.innerText.includes('本地导入且没有远端副本的附件不会被清理') && document.querySelector('.dialog-card-summary')?.innerText.includes('MB')");
+    await waitForExpression(cdp, "document.querySelector('.dialog-card[role=\"dialog\"]')?.innerText.includes('仅保存在本机、没有服务器副本的附件不会被清理') && document.querySelector('.dialog-card-summary')?.innerText.includes('MB')");
     await evalInPage(cdp, `(() => {
       const backdrop = document.querySelector('.dialog-backdrop');
       const dialog = backdrop?.querySelector('.dialog-card[role="dialog"]');
@@ -2779,7 +2779,7 @@ async function main() {
     await clickButton(cdp, '导出本地备份');
     await waitForExpression(cdp, "document.body.innerText.includes('/tmp/better-email-backup.json') && document.body.innerText.includes('凭据未包含')");
 
-    await openSettingsSection(cdp, '通讯录', 'contacts', '.settings-page[data-settings-page="contacts"]');
+    await openSettingsSection(cdp, '联系人', 'contacts', '.settings-page[data-settings-page="contacts"]');
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"contacts\"] .contact-transfer-actions') && (document.querySelectorAll('.contact-tool-row').length > 0 || document.querySelector('.settings-page[data-settings-page=\"contacts\"]')?.innerText.includes('暂无联系人'))");
     await evalInPage(cdp, `(() => {
       const transparent = (value) => value === 'rgba(0, 0, 0, 0)' || value === 'transparent';
@@ -2918,13 +2918,13 @@ async function main() {
       { id: 'general', label: '通用' },
       { id: 'ai', label: 'AI 接入' },
       { id: 'mcp', label: 'MCP' },
-      { id: 'accounts', label: '账户信息' },
+      { id: 'accounts', label: '账号信息' },
       { id: 'providers', label: '服务器与协议' },
       { id: 'auth', label: '登录与安全' },
       { id: 'about', label: '关于' },
     ]);
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"about\"] .settings-about-brand') && !document.querySelector('.settings-about-hero .st-section-header')");
-    await openSettingsSection(cdp, '账户信息', 'accounts', '.settings-page[data-settings-page="accounts"]');
+    await openSettingsSection(cdp, '账号信息', 'accounts', '.settings-page[data-settings-page="accounts"]');
     // 账号页头部为独立设置外壳契约：无旧版保存动作栏，保存与验证在账号配置/认证页内。
     await waitForExpression(cdp, "document.querySelector('.settings-header-actions button[aria-label=\"关闭设置\"]') && !document.querySelector('.settings-action-bar')");
     await evalInPage(cdp, "(() => { const button = document.querySelector('.settings-modal header button[aria-label=\"关闭设置\"]') ?? [...document.querySelectorAll('.settings-modal header button')].find((item) => item.textContent.includes('关闭')); if (!button) throw new Error('Settings close button not found'); button.click(); })()");
@@ -2942,7 +2942,7 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.undo-snackbar')?.innerText.includes('远端邮件已移动到 Projects/Alpha')");
     await clickButton(cdp, '设置');
     await waitForExpression(cdp, "document.querySelector('.settings-modal')");
-    await openSettingsSection(cdp, '账户信息', 'accounts', '.settings-page[data-settings-page="accounts"]');
+    await openSettingsSection(cdp, '账号信息', 'accounts', '.settings-page[data-settings-page="accounts"]');
     await clickButton(cdp, '添加账号', "document.querySelector('.settings-page[data-settings-page=\"accounts\"]')");
     await waitForExpression(cdp, "document.querySelector('.settings-account-add-dialog')");
     await fillInput(cdp, '.settings-account-add-dialog input[placeholder="name@example.com"]', 'qa-new@better-email.local');
@@ -2964,7 +2964,7 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.account-switcher')?.innerText.includes('qa-new@better-email.local') && document.querySelector('.folder-list')?.innerText.includes('收件箱') && document.querySelector('.folder-list')?.innerText.includes('已发送') && document.querySelector('.folder-list')?.innerText.includes('草稿箱') && document.querySelector('.folder-list')?.innerText.includes('归档')");
     await openSettingsSection(cdp, '发件身份', 'identities', '.settings-page[data-settings-page="identities"]');
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"identities\"]')?.innerText.includes('QA New') && document.querySelector('.settings-page[data-settings-page=\"identities\"]')?.innerText.includes('1 个')");
-    await openSettingsSection(cdp, '账户信息', 'accounts', '.settings-page[data-settings-page="accounts"]');
+    await openSettingsSection(cdp, '账号信息', 'accounts', '.settings-page[data-settings-page="accounts"]');
     await clickButton(cdp, '会话', "document.querySelector('.list-control-actions')");
     await waitForExpression(cdp, "document.querySelector('.thread-list') && document.querySelectorAll('.thread-card').length === 0");
     await clickButton(cdp, '邮件', "document.querySelector('.list-control-actions')");
@@ -3034,7 +3034,7 @@ async function main() {
     await fillComposerBody(cdp, '延迟发送到期路径验证');
     await evalInPage(cdp, "document.querySelector('.composer .composer-send-primary').click()");
     await waitForExpression(cdp, "document.querySelector('.message-toast-undo')?.innerText.includes('Smoke Auto Send')");
-    await waitForExpression(cdp, "!document.querySelector('.message-toast-undo') && document.body.innerText.includes('SMTP 发件箱发送完成')", 12_000);
+    await waitForExpression(cdp, "!document.querySelector('.message-toast-undo') && document.body.innerText.includes('发件箱已处理完成')", 12_000);
     await closeComposer(cdp);
     await clickButton(cdp, '已发送', "document.querySelector('.folder-list')");
     await waitForExpression(cdp, "document.body.innerText.includes('Smoke Auto Send')");
@@ -3071,11 +3071,11 @@ async function main() {
       "(() => { const calls = window.__betterEmailMockInvocations || []; const call = [...calls].reverse().find((entry) => entry.command === 'queue_outbox_message' && entry.args?.input?.subject === 'Re: 安全检查清单'); return call?.args?.threading?.in_reply_to === '<mock-1-1@better-email.local>' && call.args.threading.references === '<mock-1-1@better-email.local>'; })()",
     );
     // 快速回复使用延迟发送；先等其完成，避免后台完成提示覆盖后续转发断言的状态栏。
-    await waitForExpression(cdp, "document.body.innerText.includes('SMTP 发件箱发送完成')", 10_000);
+    await waitForExpression(cdp, "document.body.innerText.includes('发件箱已处理完成')", 10_000);
     await evalInPage(cdp, "(() => { const button = document.querySelector('.reader-message-actions button[aria-label=\"稍后处理\"]'); if (!button) throw new Error('Reader snooze action not found'); button.click(); })()");
     await waitForExpression(cdp, "document.querySelector('.snooze-dialog') && document.querySelectorAll('[data-snooze-preset]').length === 4 && document.querySelector('input[aria-label=\"自定义稍后处理时间\"]')");
     await evalInPage(cdp, "document.querySelector('[data-snooze-preset=\"tomorrow\"]').click()");
-    await waitForExpression(cdp, "!document.querySelector('.snooze-dialog') && document.body.innerText.includes('已延后至')");
+    await waitForExpression(cdp, "!document.querySelector('.snooze-dialog') && document.body.innerText.includes('已设为稍后处理')");
     await clickButton(cdp, '稍后处理', "document.querySelector('.primary-folder-list')");
     await waitForExpression(cdp, "document.body.innerText.includes('安全检查清单') && document.body.innerText.includes('稍后到')");
     await evalInPage(cdp, "(() => { const button = document.querySelector('.reader-message-actions button[aria-label=\"取消稍后处理\"]'); if (!button) throw new Error('Reader unsnooze action not found'); button.click(); })()");

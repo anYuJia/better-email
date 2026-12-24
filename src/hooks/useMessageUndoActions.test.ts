@@ -69,7 +69,7 @@ describe('message action undo', () => {
     expect(invoke).toHaveBeenLastCalledWith('remove_label_from_message', { messageId: 2, labelId: 3 });
   });
 
-  it('restores data in the background after navigation without pulling the user back', async () => {
+  it('restores data in the background after switching accounts without pulling the user back', async () => {
     let accountScope: number | 'all' = 1;
     let folderId: number | null = 101;
     const mailboxRefreshRef = { current: 5 };

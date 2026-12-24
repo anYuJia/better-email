@@ -289,7 +289,7 @@ function MailboxApp({
   }, [isMobileApp, isSettingsOpen, mobileScreen]);
 
   const mailboxRefreshRef = useRef(0);
-  // 单封/批量操作与撤销共享世代：撤销会立即作废仍在途的旧刷新提交。
+  // 操作与撤销共享代次。
   const messageActionEpochRef = useRef(0);
   const searchLoadersRef = useRef<MailboxSearchLoaders | null>(null);
   const {

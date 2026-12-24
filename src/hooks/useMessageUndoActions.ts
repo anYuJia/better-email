@@ -117,15 +117,11 @@ export default function useMessageUndoActions({
       const restoresFolder = first?.steps.some((step) =>
         step.kind === 'folder' || step.kind === 'snooze' || step.kind === 'unsnooze');
       const origin = action.context;
-      const originStillCurrent = () => !origin || (
-        origin.accountScope === activeAccountScopeRef.current
-        && origin.folderId === activeFolderIdRef.current
-        && origin.refreshId === mailboxRefreshRef.current
-      );
+      const originAccountCurrent = () => !origin || origin.accountScope === activeAccountScopeRef.current;
       try {
         if (first && restoresFolder) {
-          if (!isCurrent() || !originStillCurrent()) {
-            // 用户已切换账号/目录：只在后台恢复数据并刷新当前视图，不抢走导航或选择。
+          if (!isCurrent() || !originAccountCurrent()) {
+            // 用户已切换到其他账号：只在后台恢复数据并刷新当前视图，不抢走导航或选择。
             if (isCurrent()) {
               try { await refreshAll(); } catch { /* 状态提示仍以撤销完成为主 */ }
               if (isCurrent()) setStatus(`已撤销：${action.title}`);
@@ -137,9 +133,9 @@ export default function useMessageUndoActions({
             ?? folderId;
           setSelectedMessageIds([]);
           await loadMeta(restoredFolderId);
-          if (!isCurrent() || !originStillCurrent()) return;
+          if (!isCurrent() || !originAccountCurrent()) return;
           await loadMessages(restoredFolderId, origin?.refreshId);
-          if (!isCurrent() || !originStillCurrent()) return;
+          if (!isCurrent() || !originAccountCurrent()) return;
           setSelectedId(first.id);
         } else {
           if (!isCurrent()) return;

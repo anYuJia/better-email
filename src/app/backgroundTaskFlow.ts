@@ -8,9 +8,9 @@ const scheduledOutboxStatuses = new Set(['queued', 'scheduled', 'retry', 'sent_r
 
 export function syncModeStatus(syncMode: string) {
   const intervalMs = syncIntervalMs(syncMode);
-  if (!intervalMs) return '后台获取新邮件已关闭';
+  if (!intervalMs) return '自动获取新邮件已关闭';
   const minutes = Math.round(intervalMs / 60_000);
-  return `后台获取新邮件已启用：每 ${minutes} 分钟`;
+  return `自动获取新邮件已启用：每 ${minutes} 分钟`;
 }
 
 export function outboxFlowLog(event: string, details: Record<string, unknown> = {}) {
@@ -81,15 +81,15 @@ export function outboxFlushMessage(items: OutboxItem[]): string {
     return `仍有 ${sending} 封邮件正在发送，请勿重复提交`;
   }
   if (blocked > 0) {
-    return `SMTP 发送暂停，${blocked} 封需要检查账号、收件人或附件`;
+    return `发件暂停，${blocked} 封邮件需要检查账号、收件人或附件`;
   }
   if (failed > 0) {
-    return `SMTP 发送完成，${failed} 封需重试${pendingRetry > 0 ? '，已安排下次尝试' : ''}`;
+    return `邮件发送结束，${failed} 封暂未成功${pendingRetry > 0 ? '，已安排下次重试' : ''}`;
   }
   if (archivePending > 0) {
-    return `SMTP 发送完成，${archivePending} 封仅等待远端已发送留档重试`;
+    return `邮件已发送，${archivePending} 封的已发送副本待重试保存`;
   }
-  return 'SMTP 发件箱发送完成';
+  return '发件箱已处理完成';
 }
 
 export function outboxStatusCounts(items: OutboxItem[]): Record<string, number> {

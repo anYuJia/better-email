@@ -1,3 +1,4 @@
+import type { snapshotMessageSummaries } from '../app/messageActionState';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { canSnoozeRole } from '../app/snooze';
 import type {
@@ -19,7 +20,7 @@ type SnoozeControllerOptions = {
   selected: MessageSummary | null;
   selectedId: number | null;
   threadMessages: MessageSummary[];
-  snapshotMessages: (messages: MessageSummary[]) => UndoMessageSnapshot[];
+  snapshotMessages: typeof snapshotMessageSummaries;
   setSelectedId: Dispatch<SetStateAction<number | null>>;
   setSelectedMessageIds: Dispatch<SetStateAction<number[]>>;
   setActiveThread: Dispatch<SetStateAction<ThreadSummary | null>>;
@@ -74,19 +75,17 @@ export default function useSnoozeController({
     const target = snoozeTarget;
     const timestamp = Date.parse(snoozedUntil);
     if (!target || Number.isNaN(timestamp) || timestamp <= Date.now()) {
-      setStatus('请选择一个晚于当前时间的稍后处理时间');
-      return;
+      return '请选择一个晚于当前时间的稍后处理时间';
     }
 
-    const undoSnapshots = snapshotMessages(target.messages);
+    const undoSnapshots = snapshotMessages(target.messages, 'snooze');
     const messageIds = target.messages.map((message) => message.id);
     // 批量命令在单个数据库事务内处理全部目标：要么全部稍后处理，要么全部不生效。
     // 失败时不做任何选择清除、不登记撤销，也不显示“全部已稍后处理”。
     try {
       await invoke<Message[]>(IPC.SnoozeMessages, { messageIds, snoozedUntil });
     } catch (error) {
-      setStatus(`稍后处理失败，未做任何更改：${String(error)}`);
-      return;
+      return `稍后处理失败，请重试：${error instanceof Error ? error.message : String(error)}`;
     }
 
     // 后端已成功：立即登记撤销并清空选择，绝不因本地刷新失败而丢失撤销入口。
@@ -113,11 +112,11 @@ export default function useSnoozeController({
       await refreshAll();
       setStatus(
         count === 1
-          ? `已延后至 ${formatDate(snoozedUntil)} 提醒`
-          : `已将 ${count} 封邮件延后至 ${formatDate(snoozedUntil)} 提醒`,
+          ? `已设为稍后处理，将在 ${formatDate(snoozedUntil)} 提醒`
+          : `已将 ${count} 封邮件设为稍后处理，将在 ${formatDate(snoozedUntil)} 提醒`,
       );
     } catch (error) {
-      setStatus(`已延后提醒，但本地列表刷新失败：${String(error)}`);
+      setStatus(`已设为稍后处理，但本地列表刷新失败：${String(error)}`);
     }
   }
 

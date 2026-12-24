@@ -76,7 +76,7 @@ export default function useAccountSyncOperations({
       .split(separator)
       .map((part) => part.trim())
       .filter(Boolean)
-      .pop() || mailbox.remote_name.trim() || '远端文件夹';
+      .pop() || mailbox.remote_name.trim() || '服务器文件夹';
     const folder = await invoke<Folder>(IPC.CreateCustomFolder, {
       accountId: mailbox.account_id,
       name: suggestedName,
@@ -87,7 +87,7 @@ export default function useAccountSyncOperations({
     });
     setImapMailboxes((current) => current.map((item) => (item.id === mapped.id ? mapped : item)));
     await loadMeta(folderId);
-    setStatus(`已创建 ${folder.name} 并映射远端目录 ${mapped.remote_name}`);
+    setStatus(`已创建文件夹 ${folder.name}，并关联服务器文件夹 ${mapped.remote_name}`);
   }, [folderId, loadMeta, setImapMailboxes, setStatus]);
 
   const runSyncDryRun = useCallback(async () => {

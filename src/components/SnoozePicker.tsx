@@ -19,7 +19,7 @@ import './snooze-picker.css';
 type SnoozePickerProps = {
   targetCount: number;
   targetLabel: string;
-  onConfirm: (snoozedUntil: string) => Promise<void> | void;
+  onConfirm: (snoozedUntil: string) => Promise<string | void> | void;
   onClose: () => void;
 };
 
@@ -42,6 +42,8 @@ export default function SnoozePicker({
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const firstOptionRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const confirmButtonRef = useRef<HTMLElement | null>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<Element | null>(null);
 
@@ -98,7 +100,10 @@ export default function SnoozePicker({
       if (event.key !== 'Tab') return;
       const focusable = Array.from(modal.querySelectorAll<HTMLElement>(focusableSelector))
         .filter((element) => !element.hasAttribute('disabled'));
-      if (focusable.length === 0) return;
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       const active = document.activeElement as HTMLElement | null;
@@ -123,11 +128,11 @@ export default function SnoozePicker({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !submitting) {
+      if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
         event.stopImmediatePropagation();
-        onClose();
+        if (!submitting) onClose();
       }
     }
     const releaseBack = modalRef.current
@@ -141,10 +146,23 @@ export default function SnoozePicker({
     };
   }, [onClose, submitting]);
 
+  useEffect(() => {
+    if (submitting) dialogRef.current?.focus({ preventScroll: true });
+    else if (confirmButtonRef.current) {
+      confirmButtonRef.current.focus({ preventScroll: true });
+      confirmButtonRef.current = null;
+    }
+  }, [submitting]);
+
   async function confirm(date: Date) {
+    confirmButtonRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setError('');
     setSubmitting(true);
     try {
-      await onConfirm(date.toISOString());
+      const message = await onConfirm(date.toISOString());
+      if (message) setError(message);
+    } catch (cause) {
+      setError(`稍后处理失败，请重试：${cause instanceof Error ? cause.message : String(cause)}`);
     } finally {
       setSubmitting(false);
     }
@@ -168,7 +186,7 @@ export default function SnoozePicker({
         if (event.target === event.currentTarget && !submitting) onClose();
       }}
     >
-      <section className="snooze-dialog" role="dialog" aria-modal="true" aria-labelledby="snooze-title">
+      <section ref={dialogRef} tabIndex={-1} className="snooze-dialog" role="dialog" aria-modal="true" aria-busy={submitting} aria-labelledby="snooze-title">
         <header>
           <span className="snooze-dialog-icon" aria-hidden="true">
             <Clock3 size={19} />
@@ -212,7 +230,8 @@ export default function SnoozePicker({
               type="datetime-local"
               aria-label="自定义稍后处理时间"
               value={customValue}
-              min={toDateTimeLocalValue(new Date(Date.now() + 5 * 60 * 1000))}
+              disabled={submitting}
+              min={toDateTimeLocalValue(new Date(Math.floor(Date.now() / 60000) * 60000 + 60000))}
               onChange={(event) => {
                 setCustomValue(event.target.value);
                 setError('');

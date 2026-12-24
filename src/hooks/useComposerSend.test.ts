@@ -239,4 +239,22 @@ describe('attachment-safe composer submission', () => {
     expect(mockInvoke.mock.calls.filter(([command]) => command === 'send_message')).toHaveLength(2);
     expect(options.clearSubmittedQuickReply).not.toHaveBeenCalled();
   });
+
+  it.each([0, 10] as const)('keeps a sent-message quick reply addressed to its visible recipient with %s second delay', async (delay) => {
+    const { result, options } = setup(undefined, delay);
+    const sent = {
+      id: 7, account_id: 2, account_email: 'me@example.com', folder_role: 'sent', sender_email: 'me@example.com',
+      recipients: 'Peer <peer@example.com>', cc: 'review@example.com', bcc: 'blind@example.com',
+      subject: '进展', body: '原文', snippet: '', received_at: '2026-11-26T00:00:00Z',
+    } as Message;
+    options.getQuickReplySnapshot.mockReturnValue({ key: '2:7', body: '跟进内容', revision: 1 });
+    await act(async () => { await result.current.sendQuickReply(sent); });
+    expect(mockInvoke).toHaveBeenCalledWith(delay ? 'queue_outbox_message' : 'send_message', expect.objectContaining({
+      input: expect.objectContaining({ account_id: 2, to: sent.recipients, cc: '', bcc: '', body: expect.stringMatching(/^跟进内容/) }),
+    }));
+    mockInvoke.mockClear();
+    await act(async () => { await result.current.sendQuickReply({ ...sent, recipients: '', cc: '' }); });
+    expect(mockInvoke).not.toHaveBeenCalled();
+    expect(options.setStatus).toHaveBeenLastCalledWith('请展开回复，在写信窗口确认收件人后发送。');
+  });
 });

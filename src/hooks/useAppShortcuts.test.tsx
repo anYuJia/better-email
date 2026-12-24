@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useRef } from 'react';
 import useAppShortcuts from './useAppShortcuts';
 import { useDetailsMenu } from './useDetailsMenu';
@@ -317,6 +317,25 @@ describe('useAppShortcuts text selection boundary', () => {
     expect(onOpenThread).toHaveBeenCalledWith(threadA);
   });
 
+  it('uses the focused conversation for navigation and whole-thread actions even when the reader shows another', async () => {
+    const threads = ['A', 'B', 'C'].map((key) => ({
+      thread_key: key, subject: key, participants: key, message_count: 2, unread_count: 0, latest_at: '',
+    }));
+    const members = [1, 2].map((id) => ({ id, folder_role: 'inbox', is_starred: false } as MessageSummary));
+    const options: ShortcutOptions = { ...makeOptions(), listMode: 'threads', threads, activeThread: threads[0],
+      selected: { id: 3 } as MessageSummary, onOpenThread: vi.fn(), loadThreadMessages: vi.fn().mockResolvedValue(members),
+      runThreadAction: vi.fn().mockResolvedValue(undefined) };
+    render(<><ShortcutHarness options={options} /><div className="thread-list"><button data-thread-key="B">B</button></div></>);
+    const row = screen.getByRole('button', { name: 'B' });
+    fireEvent.keyDown(row, { key: 'j' });
+    expect(options.onOpenThread).toHaveBeenCalledWith(threads[2]);
+    fireEvent.keyDown(row, { key: 's' });
+    await waitFor(() => expect(options.runThreadAction).toHaveBeenCalledWith(threads[1], members, 'star'));
+    expect(options.toggleStar).not.toHaveBeenCalled();
+    fireEvent.keyDown(row, { key: 'r' });
+    await waitFor(() => expect(options.composeFromMessage).toHaveBeenCalledWith(members[1], 'reply'));
+  });
+
   it('clears a selection when only closed anchored menu surfaces exist', () => {
     const options = makeOptions();
     options.selectedMessageIds = [1];
@@ -358,5 +377,24 @@ describe('useAppShortcuts text selection boundary', () => {
 
     expect(options.clearSelection).not.toHaveBeenCalled();
     floatingMenu.remove();
+  });
+
+  it('does not apply whole-thread shortcuts to a hidden mobile reader target', async () => {
+    const options = makeOptions();
+    const thread = { thread_key: 'thread-1', subject: 'Hidden thread' } as NonNullable<ShortcutOptions['activeThread']>;
+    const members = [{ id: 10, subject: 'Hidden thread' } as MessageSummary];
+    options.listMode = 'threads';
+    options.activeThread = thread;
+    options.threadMessages = members;
+    options.threadReaderAvailable = false;
+    options.loadThreadMessages = vi.fn(async () => members);
+    options.runThreadAction = vi.fn(async () => undefined);
+    render(<ShortcutHarness options={options} />);
+
+    fireEvent.keyDown(window, { key: 'e' });
+    await Promise.resolve();
+
+    expect(options.loadThreadMessages).not.toHaveBeenCalled();
+    expect(options.runThreadAction).not.toHaveBeenCalled();
   });
 });

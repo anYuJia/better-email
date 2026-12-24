@@ -107,10 +107,10 @@ export default function DataSafetySettings({
           <span>
             <strong>
               {storageUsage
-                ? `${storageUsage.cached_attachment_count} 个远端附件 · ${storageUsage.partial_download_count} 个断点文件`
+                ? `${storageUsage.cached_attachment_count} 个已缓存附件${storageUsage.partial_download_count > 0 ? ` · ${storageUsage.partial_download_count} 个未完成下载` : ''}`
                 : '正在读取附件缓存'}
             </strong>
-            <small>清理后，远端附件会在再次打开时重新下载。</small>
+            <small>清理后，再次打开邮件时会从服务器重新下载附件。</small>
           </span>
           <SettingsButton
             variant="danger-secondary"
@@ -168,8 +168,8 @@ export default function DataSafetySettings({
           />
           <p className="st-field-hint settings-download-hint">
             {appSettings?.using_default
-              ? '当前使用系统默认目录；手动下载与自动下载的新附件都会保存到这里。'
-              : '手动下载与自动下载的新附件都会保存到该文件夹。'}
+              ? '当前使用系统默认文件夹；手动或自动下载的新附件都会保存到这里。'
+              : '手动或自动下载的新附件都会保存到该文件夹。'}
           </p>
           {downloadDirError && (
             <p className="settings-download-error" role="alert">{downloadDirError}</p>
@@ -186,7 +186,7 @@ export default function DataSafetySettings({
           </SettingsBadge>
         }
       >
-        <p className="st-field-hint">备份不包含密码、OAuth Token 和附件文件。恢复后，远端附件需重新下载，本地草稿附件需重新添加；待发送邮件需核对后处理。</p>
+        <p className="st-field-hint">备份不包含密码、授权凭据和附件文件。恢复后，服务器上的附件会在下次打开时重新下载；仅保存在本机的草稿附件需重新添加，待发送邮件请核对后再处理。</p>
         <div className="st-actions">
           <SettingsButton icon={<Upload size={14} />} onClick={onImportBackup}>恢复备份</SettingsButton>
           <SettingsButton variant="primary" icon={<Download size={14} />} onClick={onExportBackup}>
@@ -211,8 +211,8 @@ export default function DataSafetySettings({
         open={cacheConfirmationOpen && storageUsage !== null}
         title="清理附件缓存"
         subtitle="释放可重新下载的本地文件"
-        summaryText={storageUsage ? `${formatBytes(storageUsage.reclaimable_cache_bytes)} · ${storageUsage.reclaimable_file_count} 个文件${storageUsage.partial_download_count > 0 ? `，其中 ${storageUsage.partial_download_count} 个断点文件` : ''}` : undefined}
-        description="邮件、账号、标签和附件元数据都会保留。远端附件再次打开时按需下载，本地导入且没有远端副本的附件不会被清理。"
+        summaryText={storageUsage ? `${formatBytes(storageUsage.reclaimable_cache_bytes)} · ${storageUsage.reclaimable_file_count} 个文件${storageUsage.partial_download_count > 0 ? `，其中 ${storageUsage.partial_download_count} 个未完成下载` : ''}` : undefined}
+        description="邮件、账号、标签和附件记录都会保留。服务器上的附件会在下次打开时按需下载；仅保存在本机、没有服务器副本的附件不会被清理。"
         confirmText="确认清理"
         pendingText="正在清理…"
         busy={storageBusy}

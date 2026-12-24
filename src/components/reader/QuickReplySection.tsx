@@ -1,6 +1,7 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Reply, Send } from 'lucide-react';
 import type { Message } from '../../app/types';
+import { replyRecipients } from '../../app/replyRecipients';
 
 type ComposeMode = 'reply' | 'replyAll' | 'forward';
 
@@ -34,6 +35,7 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
   const pendingFocusKey = useRef<string | null>(null);
   const pendingReveal = useRef<{ key: string; height: number } | null>(null);
   const messageKey = `${selected.account_id}:${selected.id}`;
+  const recipient = useMemo(() => replyRecipients(selected), [selected]);
   const [expandedMessageKey, setExpandedMessageKey] = useState<string | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() => (
     window.matchMedia?.('(max-width: 720px)').matches ?? window.innerWidth <= 720
@@ -153,13 +155,13 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
           onClick={revealEditor}
         >
           <Reply size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span>回复 {selected.sender_name || selected.sender_email}…</span>
+          <span>{recipient.needsAddress ? '回复并填写收件人…' : `回复 ${recipient.label}…`}</span>
         </button>
       ) : <>
       <header>
         <div>
           <Reply size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span>回复 <strong title={selected.sender_email}>{selected.sender_name || selected.sender_email}</strong></span>
+          <span>{recipient.needsAddress ? '请展开回复并确认收件人' : <>回复 <strong title={recipient.to}>{recipient.label}</strong></>}</span>
         </div>
       </header>
       <textarea
@@ -197,7 +199,7 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
               replyInputRef.current?.focus({ preventScroll: true });
               onSendQuickReply(selected);
             }}
-            disabled={submissionPending || !quickReplyBody.trim()}
+            disabled={submissionPending || !quickReplyBody.trim() || recipient.needsAddress}
           >
             <Send size={16} strokeWidth={1.75} aria-hidden="true" />
             发送回复

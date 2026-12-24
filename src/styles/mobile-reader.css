@@ -30,10 +30,6 @@
     font-size: var(--ui-font-size-meta, 12px);
   }
 
-  .mobile-reader-surface .reader-recipient-summary {
-    flex-shrink: 1;
-  }
-
   .mobile-reader-surface .reader-identity-details {
     display: inline-flex;
     flex: none;

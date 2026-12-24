@@ -76,7 +76,7 @@ export default function useMailboxLoadMore({
       loadedCursorRef.current = { key: cursorKey, count: messages.length };
     }
     const requestOffset = loadedCursorRef.current?.count ?? messages.length;
-    setLoadMoreStatus('正在读取本地缓存...');
+    setLoadMoreStatus('正在读取本地缓存…');
     try {
       const nextLimit = messagePageSize;
       const nextMessages = await loaders.loadMessagesWithVisibleFallback(
@@ -112,8 +112,8 @@ export default function useMailboxLoadMore({
       }
 
       if (nextMessages.length <= requestOffset && targetMailbox) {
-        setStatus('正在从服务器同步历史邮件...');
-        setLoadMoreStatus('正在从服务器拉取历史邮件...');
+        setStatus('正在从服务器同步历史邮件…');
+        setLoadMoreStatus('正在从服务器加载更早的邮件…');
         const run = await loaders.syncImapHistoryPage(targetMailbox.account_id);
         if (startedRefreshId !== mailboxRefreshRef.current) return nextMessages;
         const meta = await loaders.loadMeta(folderId, accountScope, { mode: 'mailbox' });
@@ -176,7 +176,7 @@ export default function useMailboxLoadMore({
     const requestToken = loadAllRequestTokenRef.current + 1;
     loadAllRequestTokenRef.current = requestToken;
     loadAllBusyRef.current = true;
-    setLoadMoreStatus('正在读取全部邮件...');
+    setLoadMoreStatus('正在读取全部邮件…');
     const request = (async () => {
       const loadedIds = new Set<number>();
       try {

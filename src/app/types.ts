@@ -19,7 +19,7 @@ export type { DroppedFile } from './types/message';
 export type { AttachmentDownload } from './types/message';
 export type { Message } from './types/message';
 export type { MessageSummary } from './types/message';
-export type { UndoMessageSnapshot } from './types/message';
+export type { UndoMessageSnapshot, UndoMessageStep } from './types/message';
 export type { UndoAction } from './types/message';
 export type { RemoteImageTrust } from './types/message';
 export type { RemoteActionReport } from './types/message';

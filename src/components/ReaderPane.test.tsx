@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
 import ReaderPane, { type ReaderPaneProps } from './ReaderPane';
 import type { Message, ThreadSummary } from '../app/types';
 import * as mailUtils from '../mailUtils';
@@ -43,6 +44,31 @@ function props(overrides: Partial<ReaderPaneProps> = {}): ReaderPaneProps {
 describe('ReaderPane content lifecycle', () => {
   const conversation = (key: string): ThreadSummary => ({ thread_key: key, subject: `会话 ${key}`, participants: 'Ada',
     message_count: 2, unread_count: 1, latest_at: '2026-10-01T09:00:00Z', latest_preview: '摘要', is_muted: false });
+
+  it('opens the chosen conversation member while its detail loads and returns focus to the same row', async () => {
+    const input = props({ activeThread: conversation('A') });
+    const first = { ...input.selected!, subject: '第一封' };
+    const latest = { ...first, id: 2, subject: '最新邮件' };
+    function Harness({ pending }: { pending: boolean }) {
+      const [id, setId] = useState(2);
+      const item = id === 1 ? first : latest;
+      const detail = id === 1 && pending ? null : item;
+      return <ReaderPane {...input} selectedId={detail?.id ?? null} activeSelectedId={id}
+        selected={detail} selectedSummary={item} activeThreadSelected={detail}
+        threadMessages={[first, latest]} onSelectMessage={setId} />;
+    }
+    const view = render(<Harness pending />);
+    const row = await screen.findByRole('button', { name: /查看会话中的邮件.*第一封/ });
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(screen.getByRole('heading', { name: '第一封' })).toBeDefined();
+    expect(screen.getByLabelText('正在加载邮件正文')).toBeDefined();
+    view.rerender(<Harness pending={false} />);
+    expect(screen.getByRole('region', { name: '邮件阅读区' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: '返回会话' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /查看会话中的邮件.*第一封/ }));
+    fireEvent.click(screen.getByTitle('回复最新邮件'));
+    expect(input.onComposeFromMessage).toHaveBeenCalledWith(latest, 'reply');
+  });
 
   it('keeps a cold-start preview unread until the message is explicitly opened', () => {
     vi.useFakeTimers();
@@ -134,7 +160,7 @@ describe('ReaderPane content lifecycle', () => {
     input.selected = { ...input.selected!, body: '--boundary\nContent-Type: text/plain\nCorrupt', sanitized_html: '', remote_uid: 0 };
     render(<ReaderPane {...input} />);
     expect(screen.getByRole('alert').textContent).toContain('无法解析邮件正文');
-    expect(screen.queryByRole('button', { name: '重试拉取正文' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '重新获取正文' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '导出邮件副本' }));
     expect(input.onExportMessage).toHaveBeenCalledOnce();
   });
@@ -150,7 +176,7 @@ describe('ReaderPane content lifecycle', () => {
   it('routes missing credentials to the account owning the current message', () => {
     const input = props({ onRepairCredentials: vi.fn() });
     render(<ReaderPane {...input} bodyFetchState={{ messageId: 1, status: 'error', errorKind: 'credentials', error: '本机未保存登录凭据' }} />);
-    fireEvent.click(screen.getByRole('button', { name: '修复此账号登录' }));
+    fireEvent.click(screen.getByRole('button', { name: '重新登录账号' }));
     expect(input.onRepairCredentials).toHaveBeenCalledWith(1);
   });
   it('shows a persistent retry after corrupt body loading fails, then renders the recovered reply', () => {
@@ -160,7 +186,7 @@ describe('ReaderPane content lifecycle', () => {
     expect(screen.getByRole('alert').textContent).toContain('服务器离线');
     expect(screen.queryByRole('textbox', { name: '输入回复' })).toBeNull();
     expect(input.onReadComplete).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '重试拉取正文' }));
+    fireEvent.click(screen.getByRole('button', { name: '重新获取正文' }));
     expect(input.onFetchBody).toHaveBeenCalledWith(false);
     view.rerender(<ReaderPane {...input} bodyFetchState={{ messageId: 1, status: 'loading', error: null }} />);
     expect(screen.getByLabelText('正在加载邮件正文')).toBeDefined();

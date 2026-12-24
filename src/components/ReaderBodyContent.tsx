@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { EmailBodySkeleton } from './EmailReaderSkeleton';
 import { readableBodyError, readerBodyErrorKind } from '../hooks/readerBodyState';
 import EmailShadowView from './reader/EmailShadowView';
@@ -36,7 +36,7 @@ type ReaderBodyContentProps = {
   largeBodyApproved?: boolean;
 };
 
-export default function ReaderBodyContent({
+function ReaderBodyContent({
   isBodyRenderReady,
   showPlaceholder,
   hasRenderableHtml,
@@ -83,11 +83,11 @@ export default function ReaderBodyContent({
     return (
       <EmptyMessageBody
         role="alert"
-        title={needsLogin ? '登录恢复后即可加载正文' : kind === 'invalid-content' ? '无法解析邮件正文' : '无法加载邮件正文'}
+        title={needsLogin ? '重新登录后即可加载正文' : kind === 'invalid-content' ? '无法解析邮件正文' : '无法加载邮件正文'}
         detail={kind === 'invalid-content' ? bodyFetchError ?? undefined : needsLogin
-          ? '这封邮件的正文尚未下载。请修复此账号的登录，已缓存的邮件和附件不受影响。'
+          ? '这封邮件的正文尚未下载。请重新登录该账号；已缓存的邮件和附件不受影响。'
           : `${readableBodyError(bodyFetchError || '与邮件服务器的连接失败')}。请检查连接后重试。`}
-        action={needsLogin && onRepairCredentials ? <button type="button" className="reader-warning-primary-action" onClick={onRepairCredentials}>修复此账号登录</button> : onRetryBodyFetch ? (
+        action={needsLogin && onRepairCredentials ? <button type="button" className="reader-warning-primary-action" onClick={onRepairCredentials}>重新登录账号</button> : onRetryBodyFetch ? (
           <button
             type="button"
             className="reader-warning-primary-action"
@@ -95,7 +95,7 @@ export default function ReaderBodyContent({
               Promise.resolve(onRetryBodyFetch()).catch(() => undefined);
             }}
           >
-            重试拉取正文
+            重新获取正文
           </button>
         ) : kind === 'invalid-content' && onExportMessage
           ? <button type="button" className="reader-warning-primary-action" onClick={onExportMessage}>导出邮件副本</button> : undefined}
@@ -108,8 +108,8 @@ export default function ReaderBodyContent({
   if (requiresExplicitRender) {
     return (
       <EmptyMessageBody
-        title="这封邮件较大，尚未渲染完整内容"
-        detail="邮件完整内容已保存在本地。加载超长邮件可能需要更长时间。"
+        title="邮件内容较长，暂未完整显示"
+        detail="完整内容已保存在本地，加载可能需要一点时间。"
         action={<button type="button" className="reader-warning-primary-action" onClick={() => setExpandedBody(activeBody)}>加载完整邮件</button>}
       />
     );
@@ -173,3 +173,5 @@ export default function ReaderBodyContent({
   }
   return <PlainMessageBody body={activePlainBody} linksHidden={linksHidden} />;
 }
+
+export default memo(ReaderBodyContent);

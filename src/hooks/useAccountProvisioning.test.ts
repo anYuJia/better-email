@@ -234,6 +234,15 @@ describe('useAccountProvisioning removeCurrentAccount', () => {
   });
 });
 
+it('keeps the edited settings when the user makes this account the default sender', async () => {
+  const account = makeAccount({ is_default: false });
+  const draft = { ...account, display_name: '尚未保存的显示名' };
+  vi.mocked(invoke).mockResolvedValueOnce({ ...account, is_default: true });
+  const { utils, setters } = renderRemovalHook(draft, [account]);
+  await act(() => utils.result.current.setDefaultAccount(account.id));
+  expect(setters.setAccountForm.mock.lastCall?.[0](draft)).toEqual({ ...draft, is_default: true });
+});
+
 describe('useAccountProvisioning createNewAccount', () => {
   const created = makeAccount({ id: 7, email: 'ada@qq.com' });
 

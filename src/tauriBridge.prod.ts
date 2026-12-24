@@ -142,7 +142,15 @@ export async function prodListen<T>(event: string, handler: (event: { payload: T
 
 let composerWindowCreation: Promise<void> | null = null;
 let composerWindowReady: Promise<void> | null = null;
+let composerLifecycle: Promise<void> = Promise.resolve();
 const COMPOSER_READY_TIMEOUT_MS = 15_000;
+
+/** 串行化窗口的预热、打开与空闲释放，避免释放和打开在 await 间竞态。 */
+function runComposerLifecycle<T>(operation: () => Promise<T>): Promise<T> {
+  const result = composerLifecycle.then(operation, operation);
+  composerLifecycle = result.then(() => undefined, () => undefined);
+  return result;
+}
 
 type ComposerNativeWindow = {
   emit: (event: string, payload?: unknown) => Promise<void>;
@@ -244,22 +252,47 @@ async function getComposerWindow(): Promise<ComposerNativeWindow> {
 }
 
 export async function prodPrewarmComposerWindow(): Promise<void> {
-  await ensureComposerWindow();
-  await waitForComposerWindowReady(await getComposerWindow());
+  await runComposerLifecycle(async () => {
+    await ensureComposerWindow();
+    await waitForComposerWindowReady(await getComposerWindow());
+  });
 }
 
 export async function prodOpenComposerWindow(request: ComposerWindowRequest): Promise<void> {
-  await prodInvoke<void>(IPC.SetPendingComposerRequest, { request });
-  await ensureComposerWindow();
-  const composerWindow = await getComposerWindow();
-  await composerWindow.emit(COMPOSER_OPEN_EVENT);
-  await waitForComposerWindowReady(composerWindow);
-  await composerWindow.emit(COMPOSER_OPEN_EVENT);
+  await runComposerLifecycle(async () => {
+    await prodInvoke<void>(IPC.SetPendingComposerRequest, { request });
+    await ensureComposerWindow();
+    const composerWindow = await getComposerWindow();
+    await composerWindow.emit(COMPOSER_OPEN_EVENT);
+    await waitForComposerWindowReady(composerWindow);
+    await composerWindow.emit(COMPOSER_OPEN_EVENT);
+  });
+}
+
+/** 由主窗口在空闲后调用：只销毁仍隐藏的写信 WebView，已打开/已聚焦则保留。 */
+export function prodReleaseHiddenComposerWindow(): Promise<boolean> {
+  return runComposerLifecycle(async () => {
+    const { WebviewWindow } = await loadWebviewWindow();
+    const composerWindow = await WebviewWindow.getByLabel(COMPOSER_WINDOW_LABEL);
+    if (!composerWindow) return false;
+    const visible = await composerWindow.isVisible().catch(() => true);
+    if (visible) return false;
+    await composerWindow.destroy();
+    composerWindowReady = null;
+    return true;
+  });
 }
 
 let settingsWindowCreation: Promise<void> | null = null;
 let settingsWindowReady: Promise<void> | null = null;
+let settingsLifecycle: Promise<void> = Promise.resolve();
 const SETTINGS_READY_TIMEOUT_MS = 15_000;
+
+function runSettingsLifecycle<T>(operation: () => Promise<T>): Promise<T> {
+  const result = settingsLifecycle.then(operation, operation);
+  settingsLifecycle = result.then(() => undefined, () => undefined);
+  return result;
+}
 
 async function ensureSettingsWindow(request: SettingsWindowRequest): Promise<void> {
   if (settingsWindowCreation) {
@@ -354,19 +387,37 @@ function normalizeSettingsWindowRequest(request: SettingsWindowRequest = {}): Se
 }
 
 export async function prodPrewarmSettingsWindow(request: SettingsWindowRequest = {}): Promise<void> {
-  const normalizedRequest = normalizeSettingsWindowRequest(request);
-  await ensureSettingsWindow(normalizedRequest);
-  await waitForSettingsWindowReady(await getSettingsWindow());
+  await runSettingsLifecycle(async () => {
+    const normalizedRequest = normalizeSettingsWindowRequest(request);
+    await ensureSettingsWindow(normalizedRequest);
+    await waitForSettingsWindowReady(await getSettingsWindow());
+  });
 }
 
 export async function prodOpenSettingsWindow(request: SettingsWindowRequest = {}): Promise<void> {
-  const normalizedRequest = normalizeSettingsWindowRequest(request);
-  await ensureSettingsWindow(normalizedRequest);
-  const settingsWindow = await getSettingsWindow();
-  await settingsWindow.emit(SETTINGS_OPEN_EVENT, normalizedRequest);
-  await waitForSettingsWindowReady(settingsWindow);
-  await settingsWindow.emit(SETTINGS_OPEN_EVENT, normalizedRequest);
-  await focusComposerWindow(settingsWindow);
+  await runSettingsLifecycle(async () => {
+    const normalizedRequest = normalizeSettingsWindowRequest(request);
+    await ensureSettingsWindow(normalizedRequest);
+    const settingsWindow = await getSettingsWindow();
+    await settingsWindow.emit(SETTINGS_OPEN_EVENT, normalizedRequest);
+    await waitForSettingsWindowReady(settingsWindow);
+    await settingsWindow.emit(SETTINGS_OPEN_EVENT, normalizedRequest);
+    await focusComposerWindow(settingsWindow);
+  });
+}
+
+/** 按意图预热后若用户取消点击，释放仍隐藏的设置 WebView。 */
+export function prodReleaseHiddenSettingsWindow(): Promise<boolean> {
+  return runSettingsLifecycle(async () => {
+    const { WebviewWindow } = await loadWebviewWindow();
+    const settingsWindow = await WebviewWindow.getByLabel(SETTINGS_WINDOW_LABEL);
+    if (!settingsWindow) return false;
+    const visible = await settingsWindow.isVisible().catch(() => true);
+    if (visible) return false;
+    await settingsWindow.destroy();
+    settingsWindowReady = null;
+    return true;
+  });
 }
 
 export async function prodSyncSettingsWindowAccountScope(scope: AccountScope): Promise<void> {

@@ -4,7 +4,7 @@ import { composerAutosaveStorageKey } from '../app/storageConfig';
 import type { ComposerAutosave, DraftInput, PendingAttachmentRecovery } from '../app/types';
 import { normalizePendingAttachments } from '../app/attachmentImports';
 import { IPC } from '../ipc/commands';
-import { invoke } from '../tauriBridge';
+import { invoke, mockMode } from '../tauriBridge';
 
 const SAVE_DELAY_MS = 800;
 type RecoveryRecord = { revision: number; payload: unknown };
@@ -107,8 +107,12 @@ export default function useComposerRecovery(
         if (!accepted) throw new Error('检测到更新的草稿，未覆盖；请手动保存当前内容。');
         if (currentGeneration !== generation.current) return;
         try {
-          if (payloadJson === null) window.localStorage.removeItem(composerAutosaveStorageKey);
-          else window.localStorage.setItem(composerAutosaveStorageKey, payloadJson);
+          if (payloadJson === null || !mockMode) {
+            // 原生端 SQLite 已确认保存；不再把整份正文/HTML 同步镜像进 localStorage。
+            window.localStorage.removeItem(composerAutosaveStorageKey);
+          } else {
+            window.localStorage.setItem(composerAutosaveStorageKey, payloadJson);
+          }
         } catch {
           // The database acknowledgement remains the source of truth.
         }

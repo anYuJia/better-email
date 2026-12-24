@@ -284,10 +284,11 @@ impl MailStore {
         &self,
         account_id: Option<i64>,
         thread_key: String,
-        limit: i64,
+        limit: Option<i64>,
     ) -> MailResult<Vec<MessageSummary>> {
         self.with_conn(|conn| {
-            let limit = limit.clamp(1, 200);
+            // A thread-wide action needs every member in one database snapshot.
+            let limit = limit.map_or(-1, |count| count.clamp(1, 200));
             let mut scope_conditions = vec!["m.thread_key = ?".to_string()];
             let mut query_params = vec![Value::Text(thread_key.trim().to_string())];
             if let Some(account_id) = account_id {
@@ -306,7 +307,7 @@ impl MailStore {
                 JOIN accounts a ON a.id = m.account_id
                 JOIN folders f ON f.id = m.folder_id
                 WHERE {}
-                ORDER BY m.received_at ASC
+                ORDER BY m.received_at ASC, m.id ASC
                 LIMIT ?
                 ",
                 scope_conditions.join(" AND "),
@@ -317,7 +318,13 @@ impl MailStore {
                     map_message_summary_row_base(row)
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
-            hydrate_message_summary_list_metadata(conn, rows)
+            let mut messages = Vec::with_capacity(rows.len());
+            let mut rows = rows.into_iter();
+            while rows.len() > 0 {
+                let page = rows.by_ref().take(200).collect();
+                messages.extend(hydrate_message_summary_list_metadata(conn, page)?);
+            }
+            Ok(messages)
         })
     }
     pub fn get_message_remote_reference(&self, message_id: i64) -> MailResult<MessageRemoteRef> {

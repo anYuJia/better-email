@@ -1,11 +1,13 @@
+import { snapshotMessageSummaries as snapshotMessages } from '../app/messageActionState';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import useSelectedMessageActions from './useSelectedMessageActions';
-import type { Folder, Label, MessageSummary, UndoMessageSnapshot } from '../app/types';
+import type { Folder, Label, MessageSummary } from '../app/types';
 import { toggleMessagesLabel } from './messageActionUtils';
 import { invoke } from '../tauriBridge';
 
-vi.mock('./messageActionUtils', () => ({
+vi.mock('./messageActionUtils', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./messageActionUtils')>(),
   toggleMessagesLabel: vi.fn(),
 }));
 
@@ -43,25 +45,13 @@ function summary(id: number, labels: string[]): MessageSummary {
 const labels: Label[] = [{ id: 1, name: '工作', color: '#2f7ed8', message_count: 0 }];
 const label = labels[0];
 
-function snapshotMessages(messages: MessageSummary[]): UndoMessageSnapshot[] {
-  return messages.map((message) => ({
-    id: message.id,
-    subject: message.subject,
-    account_id: message.account_id,
-    folder_role: message.folder_role,
-    is_read: message.is_read,
-    is_starred: message.is_starred,
-    snoozed_until: message.snoozed_until,
-    labels: [...message.labels],
-  }));
-}
-
 function renderController(
   selected: MessageSummary,
   options: {
     messages?: MessageSummary[];
     refreshedMessages?: MessageSummary[];
     folderId?: number | null;
+    actionEpochRef?: { current: number };
   } = {},
 ) {
   const messages = options.messages ?? [selected];
@@ -90,6 +80,7 @@ function renderController(
     queueUndoAction: mocks.queueUndoAction,
     clearSelectedDetailIf: mocks.clearSelectedDetailIf,
     patchSelectedDetailMetadata: mocks.patchSelectedDetailMetadata,
+    actionEpochRef: options.actionEpochRef,
   }), { initialProps: { selected } });
 
   return { ...hook, mocks };
@@ -223,6 +214,34 @@ describe('useSelectedMessageActions 移动后列表与选择语义', () => {
     expect(mocks.queueUndoAction).toHaveBeenCalledWith('归档', [
       expect.objectContaining({ id: current.id, folder_role: 'inbox' }),
     ]);
+  });
+
+  it('撤销开始后丢弃旧归档刷新的选择与状态写入', async () => {
+    const first = summary(1, []);
+    const current = summary(2, []);
+    const next = summary(3, []);
+    let resolveMeta!: () => void;
+    const pendingMeta = new Promise<void>((resolve) => { resolveMeta = resolve; });
+    const actionEpochRef = { current: 0 };
+    const { result, mocks } = renderController(current, {
+      messages: [first, current, next],
+      refreshedMessages: [first, next],
+      actionEpochRef,
+    });
+    mocks.loadMeta.mockReturnValueOnce(pendingMeta);
+
+    let action!: Promise<void>;
+    act(() => { action = result.current.moveSelected('archive'); });
+    await vi.waitFor(() => expect(mocks.loadMeta).toHaveBeenCalled());
+    // 用户点击撤销：共享世代递增，原刷新仍在等待 metadata。
+    actionEpochRef.current += 1;
+    resolveMeta();
+    await act(async () => { await action; });
+
+    expect(mocks.loadMessages).not.toHaveBeenCalled();
+    expect(mocks.clearSelectedDetailIf).not.toHaveBeenCalled();
+    expect(mocks.setSelectedId).not.toHaveBeenCalled();
+    expect(mocks.setStatus).not.toHaveBeenCalledWith('操作完成');
   });
 
   it('删除列表末项后回退到前一封，而不是跳转到废纸篓', async () => {

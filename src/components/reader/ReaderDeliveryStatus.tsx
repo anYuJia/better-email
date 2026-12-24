@@ -33,7 +33,7 @@ export default function ReaderDeliveryStatus({ item, onResolve, onCancel, onRepa
         <p>{countdown ? `${secondsLeft} 秒后发送，可在发送前撤回` : outboxTimingLabel(item)}</p>
         {authenticationFailure ? (
           <>
-            <p>发送服务器拒绝了账号认证，邮件尚未提交。请检查邮箱的 SMTP 服务和授权码，或稍后再试。</p>
+            <p>发信服务器拒绝了账号认证，邮件尚未提交。请检查发信服务设置和授权码，或稍后再试。</p>
             <details><summary>查看服务器详情</summary><p>{item.last_error}</p></details>
           </>
         ) : item.last_error && <p>{item.last_error}</p>}

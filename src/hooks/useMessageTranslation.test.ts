@@ -323,4 +323,24 @@ describe('translation request ownership', () => {
     expect(result.current.translationState.translation).toContain('data-blocked-src=');
     expect(result.current.translationState.translation).not.toMatch(/<img src=/);
   });
+
+  it('keeps a completed translation when only local inline image URLs resolve', async () => {
+    const translate = vi.spyOn(aiService, 'translateMessage').mockImplementation(async (text) => translated(text));
+    const pending = '<p>Hello from English sender, please review the attached quote.</p><img data-better-email-inline-cid="logo@example.com" alt="Logo">';
+    const resolved = '<p>Hello from English sender, please review the attached quote.</p><img src="asset://localhost/logo.png" data-better-email-attachment-id="7" alt="Logo">';
+    const { result, rerender } = renderHook(({ html }) => useMessageTranslation(englishMessage(502), { sourceHtml: html }), {
+      initialProps: { html: pending },
+    });
+    await act(async () => { await result.current.translate(); });
+    expect(translate).toHaveBeenCalledTimes(1);
+    const completed = result.current.translationState.translation;
+    expect(result.current.translationState.status).toBe('success');
+
+    rerender({ html: resolved });
+
+    expect(result.current.translationState.status).toBe('success');
+    expect(result.current.translationState.translation).toBe(completed);
+    expect(result.current.translationState.showTranslation).toBe(true);
+    expect(translate).toHaveBeenCalledTimes(1);
+  });
 });

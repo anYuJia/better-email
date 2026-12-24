@@ -91,7 +91,7 @@ export default function SettingsPageShell({
           <p id={`settings-page-description-${activeSection}`}>{presentation.description}</p>
           {accountContext && (
             <span className="settings-account-context" data-settings-account-context>
-              当前邮箱范围：{accountContext}
+              当前账号范围：{accountContext}
             </span>
           )}
         </div>

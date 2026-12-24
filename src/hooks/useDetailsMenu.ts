@@ -102,6 +102,15 @@ export function useDetailsMenu(
   const needsInitialFocusRef = useRef(false);
   const motionOpenRef = useRef(false);
   const lastPanelRef = useRef<HTMLElement | null>(null);
+  const initialFocusRef = useRef(initialFocus);
+  initialFocusRef.current = initialFocus;
+  const attachedMenuRef = useRef<{
+    menu: HTMLElement;
+    floating: boolean;
+    align: 'start' | 'end';
+    manageFocus: boolean;
+  } | null>(null);
+  const menuCleanupRef = useRef<(() => void) | null>(null);
   useEffect(() => () => {
     finishMenuEnter(lastPanelRef.current);
     const owner = lastPanelRef.current?.parentElement;
@@ -144,7 +153,25 @@ export function useDetailsMenu(
 
   useEffect(() => {
     const details = ref.current;
-    if (!details) return undefined;
+    if (!details) {
+      menuCleanupRef.current?.();
+      menuCleanupRef.current = null;
+      attachedMenuRef.current = null;
+      return;
+    }
+    const previousAttachment = attachedMenuRef.current;
+    if (
+      previousAttachment?.menu === details
+      && previousAttachment.floating === floating
+      && previousAttachment.align === align
+      && previousAttachment.manageFocus === manageFocus
+    ) {
+      // 仅 DOM 节点/配置变化时重新绑定；父级重渲染不反复拆装全局监听器。
+      return;
+    }
+    menuCleanupRef.current?.();
+    menuCleanupRef.current = null;
+    attachedMenuRef.current = null;
     const menu: HTMLElement = details;
     menu.setAttribute('data-menu-managed', 'true');
     let positionFrame: number | null = null;
@@ -242,7 +269,7 @@ export function useDetailsMenu(
       const isForm = Boolean(panel?.querySelector('input, textarea, select, [contenteditable="true"]'));
       if (!isForm || openingFocusRef.current) {
         focusMenuItem(openingFocusRef.current === 'last' ? targets[targets.length - 1]
-          : openingFocusRef.current === 'first' ? targets[0] : initialFocus?.() ?? targets[0]);
+          : openingFocusRef.current === 'first' ? targets[0] : initialFocusRef.current?.() ?? targets[0]);
       }
       openingFocusRef.current = null;
     }
@@ -398,7 +425,7 @@ export function useDetailsMenu(
     syncSummaryDisclosureState(menu);
     if (menu.hasAttribute('open')) scheduleFloatingPosition();
     syncBack();
-    return () => {
+    const cleanup = () => {
       releaseBack?.();
       clearPositionFrame();
       menu.removeEventListener('toggle', handleToggle);
@@ -411,11 +438,16 @@ export function useDetailsMenu(
       window.removeEventListener('scroll', handleViewportChange, true);
       menu.removeEventListener('wheel', handleWheel);
     };
-  // Intentionally attach after every render. Some owners keep this hook
-  // mounted while conditionally rendering the actual <details> node (the
-  // bulk toolbar is one); a RefObject change does not itself trigger an
-  // effect, so a dependency-only effect would miss that first visible menu.
+    menuCleanupRef.current = cleanup;
+    attachedMenuRef.current = { menu, floating, align, manageFocus };
+    // 故意不写依赖数组：部分调用方会条件渲染 <details>，ref 变化本身不会
+    // 触发 effect。每次渲染只做廉价的节点/配置比较，只有真正变化才绑定。
   });
+  useEffect(() => () => {
+    menuCleanupRef.current?.();
+    menuCleanupRef.current = null;
+    attachedMenuRef.current = null;
+  }, []);
 
   return { closeMenu };
 }

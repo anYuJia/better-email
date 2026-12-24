@@ -172,7 +172,7 @@ export function outboxStatusLabel(status: string): string {
   if (status === 'send_unknown') return '发送结果待确认';
   if (status === 'archiving') return '已发送 · 正在保存副本';
   if (status === 'failed') return '需要处理';
-  if (status === 'sent_remote_pending') return '已发送 · 留档待重试';
+  if (status === 'sent_remote_pending') return '已发送 · 副本待重试';
   if (status === 'sent') return '已发送';
   if (status === 'sent_dry_run') return '演练完成';
   if (status === 'cancelled') return '已撤回';
@@ -187,7 +187,7 @@ export function outboxTimingLabel(item: OutboxItem): string {
   if (item.status === 'send_unknown') return '已停止自动重发，请先核对发送结果';
   if (item.status === 'archiving') return '服务器已接受，正在保存已发送副本';
   if (item.status === 'sent_remote_pending' && item.next_attempt_at) {
-    return `远端留档重试 ${formatDate(item.next_attempt_at)}`;
+    return `将在 ${formatDate(item.next_attempt_at)} 重试保存已发送副本`;
   }
   if (item.queued_at) return `入队 ${formatDate(item.queued_at)}`;
   return '';

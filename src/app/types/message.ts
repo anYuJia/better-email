@@ -1,4 +1,4 @@
-import type { FolderRole } from './mailbox';
+import type { AccountScope, FolderRole } from './mailbox';
 
 export type Attachment = {
   id: number;
@@ -70,15 +70,20 @@ export type Message = {
 export type MessageSummary = Omit<Message, 'body' | 'sanitized_html' | 'remote_body_fetched'>;
 
 
+export type UndoMessageStep =
+  | { kind: 'folder'; role: FolderRole }
+  | { kind: 'snooze'; until: string }
+  | { kind: 'unsnooze' }
+  | { kind: 'read'; value: boolean }
+  | { kind: 'star'; value: boolean }
+  | { kind: 'label'; id: number; present: boolean };
+
 export type UndoMessageSnapshot = {
   id: number;
   subject: string;
   account_id: number;
   folder_role: FolderRole;
-  is_read: boolean;
-  is_starred: boolean;
-  snoozed_until: string;
-  labels: string[];
+  steps: UndoMessageStep[];
 };
 
 
@@ -87,6 +92,15 @@ export type UndoAction = {
   title: string;
   detail: string;
   snapshots: UndoMessageSnapshot[];
+  /**
+   * Navigation context that produced the action. Undo may only navigate back
+   * or select the restored message while this context is still current.
+   */
+  context?: {
+    accountScope: AccountScope;
+    folderId: number | null;
+    refreshId: number;
+  };
 };
 
 

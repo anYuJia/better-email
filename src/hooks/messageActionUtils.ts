@@ -1,10 +1,9 @@
 import type {
-  FolderRole,
   Label,
   MessageSummary,
+  UndoMessageSnapshot,
 } from '../app/types';
 import { invoke } from '../tauriBridge';
-import { IPC } from '../ipc/commands';
 
 export type MessageActionContext = 'bulk' | 'thread';
 
@@ -18,21 +17,56 @@ export function threadMovableMessages(items: MessageSummary[]) {
   );
 }
 
-export async function moveMessagesToRole(messages: MessageSummary[], role: FolderRole) {
-  for (const message of messages) {
-    await invoke(IPC.MoveMessageToRole, { messageId: message.id, role });
+export async function reportAfterMessageRefresh(
+  refresh: Promise<void>,
+  success: string,
+  setStatus: (message: string) => void,
+  isCurrent?: () => boolean,
+) {
+  try {
+    await refresh;
+    if (!isCurrent || isCurrent()) setStatus(success);
+  } catch (error) {
+    if (!isCurrent || isCurrent()) {
+      setStatus(`${success}，列表刷新失败：${String(error)}`);
+    }
   }
 }
 
-export async function setMessagesRead(messages: MessageSummary[], isRead: boolean) {
-  for (const message of messages) {
-    await invoke(IPC.SetMessageRead, { messageId: message.id, isRead });
-  }
-}
+type MessageBatchOptions = {
+  snapshots: UndoMessageSnapshot[];
+  title: string;
+  success: string;
+  apply: (id: number) => Promise<unknown>;
+  onApplied: (ids: number[], complete: boolean) => void;
+  queueUndoAction: (title: string, snapshots: UndoMessageSnapshot[], detail: string) => void;
+  refreshAll: () => Promise<void>;
+  setStatus: (message: string) => void;
+  isCurrent?: () => boolean;
+};
 
-export async function setMessagesStarred(messages: MessageSummary[], isStarred: boolean) {
-  for (const message of messages) {
-    await invoke(IPC.SetMessageStarred, { messageId: message.id, isStarred });
+// Mail providers can accept the first writes and reject the next. Preserve
+// the exact successful prefix before refreshing or reporting a partial result.
+export async function runMessageBatch({
+  snapshots, title, success, apply, onApplied, queueUndoAction, refreshAll, setStatus, isCurrent,
+}: MessageBatchOptions) {
+  const completed: UndoMessageSnapshot[] = [];
+  let status = success;
+  for (const snapshot of snapshots) {
+    try {
+      await apply(snapshot.id);
+      completed.push(snapshot);
+    } catch (error) {
+      status = `${title}已完成 ${completed.length}/${snapshots.length} 封：${String(error)}`;
+      break;
+    }
+  }
+  if (completed.length && (!isCurrent || isCurrent())) {
+    onApplied(completed.map((item) => item.id), completed.length === snapshots.length);
+    queueUndoAction(title, completed, `${completed.length} 封邮件`);
+    await reportAfterMessageRefresh(refreshAll(), status, setStatus, isCurrent);
+  } else if (completed.length === 0) {
+    setStatus(status);
   }
 }
 

@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import type { Message } from '../app/types';
+import type { Account, MailIdentity, Message } from '../app/types';
+import { invoke } from '../tauriBridge';
 import useComposeFromMessage from './useComposeFromMessage';
+
+vi.mock('../tauriBridge', () => ({ invoke: vi.fn() }));
 
 const message: Message = {
   id: 7,
@@ -58,6 +61,59 @@ describe('useComposeFromMessage quick-reply handoff', () => {
     const recipients = '"Doe, Jane" <jane@example.com>;lead@example.com';
     await act(async () => { await result.current.composeFromMessage({ ...message, recipients }, 'replyAll'); });
     expect(openComposer.mock.calls[0][0].cc).toBe('"Doe, Jane" <jane@example.com>, lead@example.com');
+  });
+
+  it('retains original Cc and other accounts while excluding the sender, the source mailbox and its aliases', async () => {
+    const openComposer = vi.fn();
+    const account = { id: 2, email: 'other@example.com' } as Account;
+    vi.mocked(invoke).mockResolvedValueOnce([{ account_id: 1, email: 'alias@example.com' }]);
+    const { result } = renderHook(() => useComposeFromMessage({
+      account, identities: [{ account_id: 2, email: account.email } as MailIdentity], openComposer, setStatus: vi.fn(),
+    }));
+    const original = {
+      ...message, recipients: 'Me <ME@example.com>, Ada <ADA@example.com>, "Doe, Jane" <jane@example.com>',
+      cc: 'Review <review@example.com>; JANE@example.com; ALIAS@example.com; other@example.com; malformed',
+      bcc: 'hidden@example.com',
+    };
+    await act(async () => { await result.current.composeFromMessage(original, 'replyAll', '已填写的回复'); });
+    expect(invoke).toHaveBeenCalledWith('list_identities', { accountId: 1 });
+    expect(openComposer.mock.calls[0][0]).toMatchObject({
+      account_id: 1, to: original.sender_email, bcc: '',
+      cc: '"Doe, Jane" <jane@example.com>, Review <review@example.com>, other@example.com, malformed',
+      body: expect.stringMatching(/^已填写的回复/),
+    });
+  });
+
+  it('lets a newer forward supersede a reply-all waiting for another account’s identities', async () => {
+    let release!: (value: MailIdentity[]) => void;
+    vi.mocked(invoke).mockReturnValueOnce(new Promise<MailIdentity[]>((resolve) => { release = resolve; }));
+    const openComposer = vi.fn();
+    const { result } = renderHook(() => useComposeFromMessage({
+      account: { id: 2 } as Account, openComposer, setStatus: vi.fn(),
+    }));
+    let pending!: Promise<boolean>;
+    act(() => { pending = result.current.composeFromMessage(message, 'replyAll'); });
+    await act(async () => { await result.current.composeFromMessage(message, 'forward'); });
+    await act(async () => { release([]); expect(await pending).toBe(false); });
+    expect(openComposer).toHaveBeenCalledTimes(1);
+    expect(openComposer.mock.calls[0][0]).toMatchObject({ to: '', cc: '', bcc: '', subject: 'Fwd: Roadmap' });
+  });
+
+  it.each([
+    ['reply', ''],
+    ['replyAll', 'Review <review@example.com>'],
+  ] as const)('addresses a %s on a sent message to its original correspondents', async (mode, cc) => {
+    const openComposer = vi.fn();
+    const { result } = renderHook(() => useComposeFromMessage({
+      account: null, openComposer, setStatus: vi.fn(),
+    }));
+    const sent = {
+      ...message, folder_role: 'sent' as const, sender_email: message.account_email,
+      recipients: '"Doe, Jane" <jane@example.com>; jane@example.com',
+      cc: 'Review <review@example.com>, me@example.com, JANE@example.com', bcc: 'hidden@example.com',
+    };
+    await act(async () => { await result.current.composeFromMessage(sent, mode); });
+    expect(openComposer.mock.calls[0][0]).toMatchObject({ to: '"Doe, Jane" <jane@example.com>', cc, bcc: '' });
   });
 
   it('never resolves or includes reply text in a forward', async () => {

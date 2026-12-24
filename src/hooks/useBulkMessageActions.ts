@@ -1,3 +1,4 @@
+import type { snapshotMessageSummaries } from '../app/messageActionState';
 import React from 'react';
 import type {
   Folder,
@@ -14,11 +15,8 @@ import {
 import { invoke } from '../tauriBridge';
 import {
   crossAccountBlockReason,
-  moveMessagesToRole,
-  setMessagesRead,
-  setMessagesStarred,
+  runMessageBatch,
   threadMovableMessages,
-  toggleMessagesLabel,
   uniqueMessages,
 } from './messageActionUtils';
 import { movableFoldersForBulk } from '../app/appConfig';
@@ -32,13 +30,14 @@ type BulkMessageActionOptions = {
   setSelectedMessageIds: React.Dispatch<React.SetStateAction<number[]>>;
   setStatus: React.Dispatch<React.SetStateAction<string>>;
   onRequestPermanentDelete: (messages: MessageSummary[]) => void;
-  snapshotMessages: (messages: MessageSummary[]) => UndoMessageSnapshot[];
+  snapshotMessages: typeof snapshotMessageSummaries;
   queueUndoAction: (
     title: string,
     snapshots: UndoMessageSnapshot[],
     detail?: string,
   ) => void;
   onReadStateChange?: (messageIds: number[], isRead: boolean) => void;
+  actionEpochRef?: React.MutableRefObject<number>;
 };
 
 export default function useBulkMessageActions({
@@ -52,8 +51,24 @@ export default function useBulkMessageActions({
   snapshotMessages,
   queueUndoAction,
   onReadStateChange,
+  actionEpochRef,
 }: BulkMessageActionOptions) {
+  const actionEpochRefInternal = React.useRef(0);
+  const activeActionEpochRef = actionEpochRef ?? actionEpochRefInternal;
   return React.useMemo(() => {
+    const beginAction = () => {
+      activeActionEpochRef.current += 1;
+      return activeActionEpochRef.current;
+    };
+    const isCurrent = (epoch: number) => epoch === activeActionEpochRef.current;
+    const batchOptions = {
+      refreshAll, setStatus, queueUndoAction,
+      onApplied: (ids: number[], complete: boolean) => {
+        const applied = new Set(complete ? selectedMessages.map((message) => message.id) : ids);
+        setSelectedMessageIds((current) => current.filter((id) => !applied.has(id)));
+      },
+    };
+
     async function runMessageCollectionAction(
       items: MessageSummary[],
       action: BulkMessageAction,
@@ -75,39 +90,36 @@ export default function useBulkMessageActions({
         onRequestPermanentDelete(targetMessages);
         return;
       }
-      const undoSnapshots = snapshotMessages(targetMessages);
-      if (action === 'read' || action === 'unread') {
-        await setMessagesRead(targetMessages, action === 'read');
-      } else if (action === 'star' || action === 'unstar') {
-        await setMessagesStarred(targetMessages, action === 'star');
-      } else if (action === 'restore' || action === 'not-spam') {
-        for (const message of targetMessages) {
-          await invoke(IPC.RestoreMessageToInbox, { messageId: message.id });
-        }
-      } else if (action === 'unsnooze') {
-        for (const message of targetMessages) {
-          await invoke(IPC.UnsnoozeMessage, { messageId: message.id });
-        }
-      } else {
-        await moveMessagesToRole(targetMessages, action === 'spam' ? 'spam' : action);
-      }
-      if (action === 'read' || action === 'unread') {
-        onReadStateChange?.(
-          targetMessages.map((message) => message.id),
-          action === 'read',
-        );
-      }
-      const count = targetMessages.length;
-      setSelectedMessageIds([]);
-      await refreshAll();
+      const field = action === 'read' || action === 'unread' ? 'read'
+        : action === 'star' || action === 'unstar' ? 'star' : 'folder';
       const actionLabel = messageCollectionActionLabel(action);
-      if (context === 'thread') {
-        setStatus(`已对会话${actionLabel} ${count} 封邮件：${threadTitle || '(无主题)'}`);
-        queueUndoAction(`会话${actionLabel}`, undoSnapshots, `${count} 封邮件`);
-      } else {
-        setStatus(`已批量${actionLabel} ${count} 封邮件`);
-        queueUndoAction(`批量${actionLabel}`, undoSnapshots, `${count} 封邮件`);
-      }
+      const count = targetMessages.length;
+      const epoch = beginAction();
+      await runMessageBatch({
+        ...batchOptions,
+        isCurrent: () => isCurrent(epoch),
+        title: `${context === 'thread' ? '会话' : '批量'}${actionLabel}`,
+        success: context === 'thread'
+          ? `已对会话${actionLabel} ${count} 封邮件：${threadTitle || '(无主题)'}`
+          : `已批量${actionLabel} ${count} 封邮件`,
+        snapshots: snapshotMessages(targetMessages, field),
+        apply: (messageId) => {
+          switch (action) {
+            case 'read':
+            case 'unread': return invoke(IPC.SetMessageRead, { messageId, isRead: action === 'read' });
+            case 'star':
+            case 'unstar': return invoke(IPC.SetMessageStarred, { messageId, isStarred: action === 'star' });
+            case 'restore':
+            case 'not-spam': return invoke(IPC.RestoreMessageToInbox, { messageId });
+            case 'unsnooze': return invoke(IPC.UnsnoozeMessage, { messageId });
+            default: return invoke(IPC.MoveMessageToRole, { messageId, role: action });
+          }
+        },
+        onApplied: (ids, complete) => {
+          batchOptions.onApplied(ids, complete);
+          if (field === 'read') onReadStateChange?.(ids, action === 'read');
+        },
+      });
     }
 
     async function runBulkAction(action: BulkMessageAction) {
@@ -149,18 +161,18 @@ export default function useBulkMessageActions({
         setStatus(crossAccountBlockReason(targetMessages) ?? '此文件夹不能接收这些邮件');
         return;
       }
-      const undoSnapshots = snapshotMessages(targetMessages);
-      await moveMessagesToRole(targetMessages, folder.role);
       const count = targetMessages.length;
-      setSelectedMessageIds([]);
-      await refreshAll();
-      if (context === 'thread') {
-        setStatus(`已移动会话到 ${folder.name}：${count} 封邮件 · ${threadTitle || '(无主题)'}`);
-        queueUndoAction(`会话移动到 ${folder.name}`, undoSnapshots, `${count} 封邮件`);
-      } else {
-        setStatus(`已批量移动到 ${folder.name}：${count} 封邮件`);
-        queueUndoAction(`批量移动到 ${folder.name}`, undoSnapshots, `${count} 封邮件`);
-      }
+      const epoch = beginAction();
+      await runMessageBatch({
+        ...batchOptions,
+        isCurrent: () => isCurrent(epoch),
+        snapshots: snapshotMessages(targetMessages),
+        apply: (messageId) => invoke(IPC.MoveMessageToRole, { messageId, role: folder.role }),
+        title: `${context === 'thread' ? '会话' : '批量'}移动到 ${folder.name}`,
+        success: context === 'thread'
+          ? `已移动会话到 ${folder.name}：${count} 封邮件 · ${threadTitle || '(无主题)'}`
+          : `已批量移动到 ${folder.name}：${count} 封邮件`,
+      });
     }
 
     async function moveSelectedMessagesToFolder(folder: Folder) {
@@ -191,32 +203,24 @@ export default function useBulkMessageActions({
         setStatus(context === 'thread' ? '会话中没有可标记的邮件' : '请先选择邮件');
         return;
       }
-      const undoSnapshots = snapshotMessages(targetMessages);
       const shouldRemove = targetMessages.every(
         (message) => message.labels.includes(label.name),
       );
-      await toggleMessagesLabel(targetMessages, label, shouldRemove);
-      const count = targetMessages.length;
-      setSelectedMessageIds([]);
-      await refreshAll();
-      const actionLabel = shouldRemove ? '移除' : '添加';
-      if (context === 'thread') {
-        setStatus(
-          `已为会话${actionLabel}标签 ${label.name}：${count} 封邮件 · ${threadTitle || '(无主题)'}`,
-        );
-        queueUndoAction(
-          `会话${actionLabel}标签 ${label.name}`,
-          undoSnapshots,
-          `${count} 封邮件`,
-        );
-      } else {
-        setStatus(`已批量${actionLabel}标签 ${label.name}：${count} 封邮件`);
-        queueUndoAction(
-          `批量${actionLabel}标签 ${label.name}`,
-          undoSnapshots,
-          `${count} 封邮件`,
-        );
-      }
+      const changed = targetMessages.filter((message) => message.labels.includes(label.name) === shouldRemove);
+      const actionLabel = `${shouldRemove ? '移除' : '添加'}标签 ${label.name}`;
+      const epoch = beginAction();
+      await runMessageBatch({
+        ...batchOptions,
+        isCurrent: () => isCurrent(epoch),
+        snapshots: snapshotMessages(changed, label),
+        apply: (messageId) => invoke(shouldRemove ? 'remove_label_from_message' : 'apply_label_to_message', {
+          messageId, labelId: label.id,
+        }),
+        title: `${context === 'thread' ? '会话' : '批量'}${actionLabel}`,
+        success: context === 'thread'
+          ? `已为会话${actionLabel}：${changed.length} 封邮件 · ${threadTitle || '(无主题)'}`
+          : `已批量${actionLabel}：${changed.length} 封邮件`,
+      });
     }
 
     async function toggleBulkLabel(label: Label) {
@@ -279,5 +283,6 @@ export default function useBulkMessageActions({
     snapshotMessages,
     onReadStateChange,
     onRequestPermanentDelete,
+    activeActionEpochRef,
   ]);
 }

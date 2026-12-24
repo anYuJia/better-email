@@ -140,7 +140,7 @@ export default function AccountSwitcher({
     <section
       className={`account-switcher${variant === 'identity' ? ' account-switcher--identity' : ''} ${className}`.trim()}
       data-account-scope={String(accountScope)}
-      aria-label="邮箱范围"
+      aria-label="账号范围"
     >
       <button
         ref={triggerRef}
@@ -189,7 +189,7 @@ export default function AccountSwitcher({
       <ContextMenu menu={menu && !disabled ? {
         targetKey: `accounts:${accountScope}`,
         x: menu.x, y: menu.y, items, className: 'account-switcher-menu',
-        closeIgnoreRef: triggerRef, ariaLabel: '邮箱范围选择', onClose: () => setMenu(null),
+        closeIgnoreRef: triggerRef, ariaLabel: '账号范围选择', onClose: () => setMenu(null),
       } : null} />
     </section>
   );

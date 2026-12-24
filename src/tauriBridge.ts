@@ -218,6 +218,16 @@ export function closeCurrentWindow(): Promise<void> {
   return loadProdBridge().then(({ prodCloseCurrentWindow }) => prodCloseCurrentWindow());
 }
 
+export function releaseHiddenComposerWindow(): Promise<boolean> {
+  if (mockMode) return Promise.resolve(false);
+  return loadProdBridge().then(({ prodReleaseHiddenComposerWindow }) => prodReleaseHiddenComposerWindow());
+}
+
+export function releaseHiddenSettingsWindow(): Promise<boolean> {
+  if (mockMode) return Promise.resolve(false);
+  return loadProdBridge().then(({ prodReleaseHiddenSettingsWindow }) => prodReleaseHiddenSettingsWindow());
+}
+
 export function onCurrentWindowCloseRequested(
   handler: (event: NativeCloseRequestEvent) => void,
 ): Promise<() => void> {

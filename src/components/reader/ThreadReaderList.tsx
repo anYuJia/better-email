@@ -24,7 +24,9 @@ import { ContextMenuContent, type ContextMenuItem } from '../ContextMenu';
 import SenderIdentity from './SenderIdentity';
 import ReaderSubject from './ReaderSubject';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';
-import { memo, useMemo, useRef } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
+const THREAD_MEMBER_PAGE_SIZE = 80;
 
 export type ComposeMode = 'reply' | 'replyAll' | 'forward';
 
@@ -33,12 +35,16 @@ type ThreadReaderListProps = {
   threadMessages: MessageSummary[];
   activeThreadSelected: Message | null;
   selectedId: number | null;
+  restoreMemberId?: number | null;
+  /** 同一会话从成员视图返回时保留已展开的历史窗口。 */
+  restoreVisibleCount?: number;
+  onVisibleCountChange?: (count: number) => void;
   folders: Folder[];
   labels: Label[];
   onSelectMessage: (messageId: number) => void;
   onRunThreadAction: (action: BulkMessageAction) => void;
   onRequestSnooze: (messages: MessageSummary[]) => void;
-  onComposeFromMessage: (message: Message, mode: ComposeMode) => void;
+  onComposeFromMessage: (message: MessageSummary, mode: ComposeMode) => void;
   onMoveThreadToFolder: (folder: Folder) => void;
   onToggleThreadLabel: (label: Label) => void;
   onToggleThreadMute: () => void;
@@ -49,6 +55,9 @@ function ThreadReaderList({
   threadMessages,
   activeThreadSelected,
   selectedId,
+  restoreMemberId,
+  restoreVisibleCount,
+  onVisibleCountChange,
   folders,
   labels,
   onSelectMessage,
@@ -59,6 +68,26 @@ function ThreadReaderList({
   onToggleThreadLabel,
   onToggleThreadMute,
 }: ThreadReaderListProps) {
+  const [visibleCount, setVisibleCount] = useState(() => {
+    const index = restoreMemberId == null ? -1 : threadMessages.findIndex((message) => message.id === restoreMemberId);
+    return Math.max(
+      THREAD_MEMBER_PAGE_SIZE,
+      restoreVisibleCount ?? 0,
+      index < 0 ? 0 : threadMessages.length - index,
+    );
+  });
+  useEffect(() => {
+    onVisibleCountChange?.(visibleCount);
+  }, [onVisibleCountChange, visibleCount]);
+  const firstVisible = Math.max(0, threadMessages.length - visibleCount);
+  const earlierCount = Math.min(THREAD_MEMBER_PAGE_SIZE, firstVisible);
+  const stack = useRef<HTMLDivElement>(null);
+  const revealId = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (revealId.current === null) return;
+    stack.current?.querySelector<HTMLElement>(`[data-message-id="${revealId.current}"]`)?.focus();
+    revealId.current = null;
+  }, [visibleCount]);
   const threadStates = useMemo(() => {
     const actionState = buildMessageCollectionActionState(threadMessages, 'thread');
     const threadMovableMessages = threadMessages.filter(
@@ -99,20 +128,22 @@ function ThreadReaderList({
     separatorBefore: true,
     onSelect: onToggleThreadMute,
   });
+  const latest = threadMessages[threadMessages.length - 1];
+  const replyTarget = activeThreadSelected?.id === latest?.id ? activeThreadSelected : latest;
   const responseItems: ContextMenuItem[] = [
     {
       id: 'thread-reply-all',
       label: '回复全部',
       icon: <ReplyAll size={15} />,
-      disabled: !activeThreadSelected,
-      onSelect: () => activeThreadSelected && onComposeFromMessage(activeThreadSelected, 'replyAll'),
+      disabled: !replyTarget,
+      onSelect: () => replyTarget && onComposeFromMessage(replyTarget, 'replyAll'),
     },
     {
       id: 'thread-forward',
       label: '转发最新邮件',
       icon: <Forward size={16} />,
-      disabled: !activeThreadSelected,
-      onSelect: () => activeThreadSelected && onComposeFromMessage(activeThreadSelected, 'forward'),
+      disabled: !replyTarget,
+      onSelect: () => replyTarget && onComposeFromMessage(replyTarget, 'forward'),
     },
   ];
   const threadMenuItems = [...responseItems, ...contextItems];
@@ -128,7 +159,8 @@ function ThreadReaderList({
               type="button"
               className="primary-action"
               title="回复最新邮件"
-              onClick={() => activeThreadSelected && onComposeFromMessage(activeThreadSelected, 'reply')}
+              disabled={!replyTarget}
+              onClick={() => replyTarget && onComposeFromMessage(replyTarget, 'reply')}
             >
               <Reply size={16} />
               <span>回复</span>
@@ -176,16 +208,32 @@ function ThreadReaderList({
           </details>
         </div>
       </header>
-      <div className="thread-stack">
-        {threadMessages.map((message) => (
+      <div className="thread-stack" ref={stack}>
+        {earlierCount > 0 && <div className="message-list-footer">
+          <button
+            type="button"
+            className="btn-load-more"
+            onClick={() => {
+              revealId.current = threadMessages[firstVisible - earlierCount].id;
+              const next = visibleCount + earlierCount;
+              onVisibleCountChange?.(next);
+              setVisibleCount(next);
+            }}
+          >显示更早的 {earlierCount} 封邮件</button>
+        </div>}
+        {threadMessages.slice(firstVisible).map((message) => (
           <section
             className={message.id === selectedId ? 'thread-message active' : 'thread-message'}
             key={message.id}
+            data-message-id={message.id}
             role="button"
             tabIndex={0}
             aria-current={message.id === selectedId ? 'true' : undefined}
             aria-label={`查看会话中的邮件：${message.sender_name || message.sender_email}，${message.subject || '无主题'}，${formatDate(message.received_at)}`}
-            onClick={() => onSelectMessage(message.id)}
+            onClick={(event) => {
+              if (event.target instanceof Element && event.target.closest('button, [role="dialog"]')) return;
+              onSelectMessage(message.id);
+            }}
             onKeyDown={(event) => {
               if (event.target !== event.currentTarget) return;
               if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -199,7 +247,8 @@ function ThreadReaderList({
             </header>
             <p>{message.snippet}</p>
             <div className="message-chips">
-              <span>{message.folder_role}</span>
+              <span>{folders.find((folder) => folder.id === message.folder_id)?.name
+                ?? folders.find((folder) => folder.role === message.folder_role)?.name ?? message.folder_role}</span>
               {message.labels.map((label) => <span key={label}>{label}</span>)}
               {message.attachment_count > 0 && <span><File size={12} /> {message.attachment_count}</span>}
             </div>

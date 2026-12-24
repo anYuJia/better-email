@@ -165,10 +165,18 @@ export default function ComposerPrimaryFields({
     body: '',
     html: '',
   });
-  const { editableBody, originalQuote } = useMemo(
-    () => splitEditableBody(draft.body),
-    [draft.body],
-  );
+  const editableBodyCacheRef = useRef<{
+    body: string;
+    editableBody: string;
+    originalQuote: string;
+  } | null>(null);
+  const { editableBody, originalQuote } = useMemo(() => {
+    const cached = editableBodyCacheRef.current;
+    if (cached && cached.body === draft.body) return cached;
+    const parts = splitEditableBody(draft.body);
+    editableBodyCacheRef.current = { body: draft.body, ...parts };
+    return editableBodyCacheRef.current;
+  }, [draft.body]);
   const regularAttachments = useMemo(
     () => draft.attachments.filter((attachment) => !attachment.is_inline),
     [draft.attachments],
@@ -292,6 +300,11 @@ export default function ComposerPrimaryFields({
     renderedHtmlRef.current = persistedHtml;
     const normalizedText = (nextTextContent ?? editor.textContent ?? '').replace(/[\u200b\ufeff]/g, '');
     const nextBody = joinEditableBody(normalizedText, originalQuote);
+    editableBodyCacheRef.current = {
+      body: nextBody,
+      editableBody: originalQuote ? normalizedText.trimEnd() : normalizedText,
+      originalQuote,
+    };
     if (
       syncedBodyRef.current.body === nextBody &&
       syncedBodyRef.current.html === persistedHtml
@@ -596,6 +609,11 @@ export default function ComposerPrimaryFields({
             onPaste={onAttachmentPaste}
             onChange={(event) => {
               const nextBody = joinEditableBody(event.target.value, originalQuote);
+              editableBodyCacheRef.current = {
+                body: nextBody,
+                editableBody: event.target.value,
+                originalQuote,
+              };
               onPatchDraft({
                 body: nextBody,
                 html_body: richComposer

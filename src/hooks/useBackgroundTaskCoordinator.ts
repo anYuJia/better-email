@@ -108,9 +108,9 @@ function completedSyncMessage(run: SyncRun, summary: string): string {
 }
 
 /** 进度轮询间隔：消费 Rust 写入的文件夹/批次级进度。 */
-const PROGRESS_POLL_INTERVAL_MS = 1000;
-/** 渐进式界面刷新节流：避免每次进度都重查一次邮件列表。 */
-const PROGRESS_REFRESH_MIN_INTERVAL_MS = 1200;
+const PROGRESS_POLL_INTERVAL_MS = 1500;
+/** 渐进式界面刷新节流：只做轻量当前列表刷新，元数据留到最终完成。 */
+const PROGRESS_REFRESH_MIN_INTERVAL_MS = 4500;
 
 export default function useBackgroundTaskCoordinator({
   automaticProcessingEnabled = true,
@@ -247,7 +247,10 @@ export default function useBackgroundTaskCoordinator({
     const startedAt = performance.now();
     let pollTimer: number | undefined;
     if (taskId) {
+      let polling = false;
       pollTimer = window.setInterval(async () => {
+        if (polling) return;
+        polling = true;
         try {
           const latest = await invoke<BackgroundTask>(IPC.GetBackgroundTask, { taskId });
           setBackgroundTasks((currentTasks) => (
@@ -264,6 +267,8 @@ export default function useBackgroundTaskCoordinator({
           }
         } catch {
           window.clearInterval(pollTimer);
+        } finally {
+          polling = false;
         }
       }, PROGRESS_POLL_INTERVAL_MS)
     }
@@ -275,7 +280,7 @@ export default function useBackgroundTaskCoordinator({
       query: current.query.trim() || null,
       filter: current.filter,
     });
-    setBackgroundSyncStatus(reason === 'timer' ? '后台同步中...' : '手动同步中...');
+    setBackgroundSyncStatus(reason === 'timer' ? '后台同步中…' : '手动同步中…');
     try {
       const plan = await invoke<SyncSchedulePlan>(IPC.GetSyncSchedulePlan, { accountId: syncAccountId });
       fetchTimerLog('sync plan', {
@@ -291,8 +296,8 @@ export default function useBackgroundTaskCoordinator({
           plan.total_accounts > 1
             ? `同步中：本轮 ${plan.batch_accounts.length}/${plan.total_accounts} 个账号`
             : reason === 'timer'
-              ? '后台同步中...'
-              : '手动同步中...',
+              ? '后台同步中…'
+              : '手动同步中…',
         );
       }
       const run = await invoke<SyncRun>(IPC.SyncImapHeaders, {
@@ -408,7 +413,7 @@ export default function useBackgroundTaskCoordinator({
    * 安全检查点之后的界面刷新：仅当任务绑定账号仍是当前账号（或当前为
    * 统一邮箱视图）时才把同步结果写入当前界面，避免 A 账号的任务覆盖 B 账号。
    */
-  const applyAccountSyncRefresh = useCallback(async (task: BackgroundTask): Promise<void> => {
+  const applyAccountSyncRefresh = useCallback(async (task: BackgroundTask, fullRefresh = true): Promise<void> => {
     const current = currentRef.current;
     const mailboxRequest = createMailboxRefreshRequest();
     if (!isAccountSyncRefreshCurrent(task, mailboxRequest)) {
@@ -421,38 +426,42 @@ export default function useBackgroundTaskCoordinator({
       return;
     }
 
-    let meta: LoadMetaResult;
-    try {
-      meta = await current.loadMeta(current.folderId, current.accountScope, {
-        mode: 'mailbox',
-        mailboxRequest,
-      });
-    } catch (error) {
+    let resolvedFolderId = current.folderId;
+    if (fullRefresh) {
+      let meta: LoadMetaResult;
+      try {
+        meta = await current.loadMeta(current.folderId, current.accountScope, {
+          mode: 'mailbox',
+          mailboxRequest,
+        });
+      } catch (error) {
+        if (!isAccountSyncRefreshCurrent(task, mailboxRequest)) {
+          fetchTimerLog('account sync refresh error discarded after account switch', {
+            taskId: task.id,
+            taskAccountId: task.account_id,
+            error: String(error),
+          });
+          return;
+        }
+        throw error;
+      }
+
       if (!isAccountSyncRefreshCurrent(task, mailboxRequest)) {
-        fetchTimerLog('account sync refresh error discarded after account switch', {
+        fetchTimerLog('account sync refresh discarded after metadata load', {
           taskId: task.id,
           taskAccountId: task.account_id,
-          error: String(error),
+          currentScope: currentRef.current.accountScope,
+          mailboxRefreshId: mailboxRequest.id,
+          currentMailboxRefreshId: mailboxRefreshRef.current,
         });
         return;
       }
-      throw error;
-    }
-
-    if (!isAccountSyncRefreshCurrent(task, mailboxRequest)) {
-      fetchTimerLog('account sync refresh discarded after metadata load', {
-        taskId: task.id,
-        taskAccountId: task.account_id,
-        currentScope: currentRef.current.accountScope,
-        mailboxRefreshId: mailboxRequest.id,
-        currentMailboxRefreshId: mailboxRefreshRef.current,
-      });
-      return;
+      resolvedFolderId = meta.folderId;
     }
 
     try {
       await current.loadMessages(
-        meta.folderId,
+        resolvedFolderId,
         current.query,
         current.filter,
         current.accountScope,
@@ -490,13 +499,17 @@ export default function useBackgroundTaskCoordinator({
       source: task.source,
     });
     setBackgroundSyncStatus(
-      task.source === 'initial' ? '正在同步文件夹和邮件头…' : `${task.title}执行中...`,
+      task.source === 'initial' ? '正在同步文件夹和邮件头…' : `${task.title}执行中…`,
     );
 
     // 进度轮询：消费 Rust 写入的文件夹/批次级进度，并渐进刷新当前可见界面。
     let lastProgress = -1;
     let lastRefreshAt = 0;
+    let polling = false;
+    let progressiveRefreshInFlight = false;
     const pollTimer = window.setInterval(async () => {
+      if (polling) return;
+      polling = true;
       try {
         const latest = await invoke<BackgroundTask>(IPC.GetBackgroundTask, { taskId: task.id });
         setBackgroundTasks((current) => (
@@ -514,19 +527,31 @@ export default function useBackgroundTaskCoordinator({
             task.source === 'initial' ? `${latest.message}…` : `${latest.message}…`,
           );
           const now = performance.now();
-          if (now - lastRefreshAt > PROGRESS_REFRESH_MIN_INTERVAL_MS) {
+          if (
+            now - lastRefreshAt > PROGRESS_REFRESH_MIN_INTERVAL_MS
+            && !progressiveRefreshInFlight
+            && (typeof document === 'undefined' || document.visibilityState !== 'hidden')
+          ) {
             lastRefreshAt = now;
-            void applyAccountSyncRefresh(task).catch((error) => {
-              fetchTimerWarn('progressive refresh failed', {
-                taskId: task.id,
-                accountId: task.account_id,
-                error: String(error),
+            progressiveRefreshInFlight = true;
+            // 进度阶段只刷新当前列表；完整 metadata 在完成后的最终刷新统一提交。
+            void applyAccountSyncRefresh(task, false)
+              .catch((error) => {
+                fetchTimerWarn('progressive refresh failed', {
+                  taskId: task.id,
+                  accountId: task.account_id,
+                  error: String(error),
+                });
+              })
+              .finally(() => {
+                progressiveRefreshInFlight = false;
               });
-            });
           }
         }
       } catch {
         window.clearInterval(pollTimer);
+      } finally {
+        polling = false;
       }
     }, PROGRESS_POLL_INTERVAL_MS);
 
@@ -552,15 +577,18 @@ export default function useBackgroundTaskCoordinator({
   const runOutboxSmtpTask = useCallback(async (task: BackgroundTask, execute: () => Promise<string>): Promise<string> => {
     setBackgroundSyncStatus(
       task.source === 'initial'
-        ? `${task.title}执行中...`
+        ? `${task.title}执行中…`
         : task.source === 'timer'
           ? '正在处理定时发送队列…'
-          : `${task.title}执行中...`,
+          : `${task.title}执行中…`,
     );
 
     let lastProgress = -1;
     let lastMessage = '';
+    let polling = false;
     const pollTimer = window.setInterval(async () => {
+      if (polling) return;
+      polling = true;
       try {
         const latest = await invoke<BackgroundTask>(IPC.GetBackgroundTask, { taskId: task.id });
         setBackgroundTasks((current) => (
@@ -579,6 +607,8 @@ export default function useBackgroundTaskCoordinator({
         }
       } catch {
         window.clearInterval(pollTimer);
+      } finally {
+        polling = false;
       }
     }, PROGRESS_POLL_INTERVAL_MS);
 
@@ -646,7 +676,7 @@ export default function useBackgroundTaskCoordinator({
           continue;
         }
         await refreshBackgroundTasks();
-        setBackgroundSyncStatus(`${runningTask.title}执行中...`);
+        setBackgroundSyncStatus(`${runningTask.title}执行中…`);
         try {
           const message = await executeBackgroundTask(runningTask);
           // 安全检查点：执行期间被请求取消则放弃本次结果。

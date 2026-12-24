@@ -4,7 +4,7 @@ use super::folders::{folder_id_for_account_role, folder_id_for_message_role};
 use super::messages::{bool_to_int, normalized_subject, snippet_from_body};
 use super::*;
 use sha2::{Digest, Sha256};
-use std::io::Write;
+use std::io::{Read, Seek, Write};
 use std::sync::OnceLock;
 
 type LeaseKey = (PathBuf, i64);
@@ -181,6 +181,128 @@ impl MailStore {
         }
         result
     }
+
+    /// 与 `persist_sent_attachment_bytes` 相同的受管副本与授权事务，但直接从
+    /// 已验证文件句柄按 64KiB 复制，不再在 IPC 工作线程中持有整份附件 Vec。
+    pub fn persist_sent_attachment_files(
+        &self,
+        message: &OutboundMessage,
+        files: &mut [crate::smtp::VerifiedAttachmentFile],
+    ) -> MailResult<()> {
+        if message.attachments.len() != files.len() {
+            return Err(MailError::SmtpPermanent(
+                "附件内容与发送记录不一致，尚未发送。".into(),
+            ));
+        }
+        if message.attachments.is_empty() {
+            return Ok(());
+        }
+        let _lease = self.hold_outbox_lease(message.id)?;
+        let directory = self.attachment_dir(message.id);
+        fs::create_dir_all(&directory)?;
+        let directory = fs::canonicalize(directory)?;
+        if !directory.starts_with(fs::canonicalize(self.attachment_root())?) {
+            return Err(MailError::SmtpPermanent(
+                "已发送附件目录无效，尚未发送。".into(),
+            ));
+        }
+        let mut created = Vec::new();
+        let result = (|| {
+            let mut prepared = Vec::new();
+            for (attachment, verified) in message.attachments.iter().zip(files.iter_mut()) {
+                if attachment.message_id != message.id
+                    || verified.size_bytes != attachment.size_bytes
+                    || verified.size_bytes < 0
+                {
+                    return Err(MailError::SmtpPermanent(
+                        "附件内容与发送记录不一致，尚未发送。".into(),
+                    ));
+                }
+                let digest = verified.digest.clone();
+                let source = PathBuf::from(&attachment.local_path);
+                let path = if source.parent() == Some(directory.as_path())
+                    && fs::symlink_metadata(&source).is_ok_and(|meta| meta.is_file())
+                {
+                    // 上一次已写入受管目录；验证句柄来自同一路径且摘要已通过。
+                    source
+                } else {
+                    let path = directory.join(format!(
+                        "{}-{}-{}",
+                        attachment.id,
+                        uuid::Uuid::new_v4(),
+                        safe_attachment_filename(&attachment.filename)
+                    ));
+                    let mut options = fs::OpenOptions::new();
+                    options.write(true).create_new(true);
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::OpenOptionsExt;
+                        options.mode(0o600);
+                    }
+                    let mut output = options.open(&path)?;
+                    created.push(path.clone());
+                    verified.file.seek(std::io::SeekFrom::Start(0))?;
+                    let mut hasher = Sha256::new();
+                    let mut input = &verified.file;
+                    let mut buffer = [0_u8; 64 * 1024];
+                    let mut copied = 0_u64;
+                    loop {
+                        let read = input.read(&mut buffer)?;
+                        if read == 0 {
+                            break;
+                        }
+                        copied = copied.saturating_add(read as u64);
+                        if copied > verified.size_bytes as u64 {
+                            break;
+                        }
+                        hasher.update(&buffer[..read]);
+                        output.write_all(&buffer[..read])?;
+                    }
+                    let copied_digest = hasher
+                        .finalize()
+                        .iter()
+                        .map(|byte| format!("{byte:02x}"))
+                        .collect::<String>();
+                    if copied != verified.size_bytes as u64 || copied_digest != verified.digest {
+                        return Err(MailError::Smtp(
+                            "附件在保存已发送副本期间发生变化，已拒绝发送。".into(),
+                        ));
+                    }
+                    output.sync_all()?;
+                    path
+                };
+                prepared.push((attachment, path, digest));
+            }
+            self.with_conn(|conn| {
+                let transaction = conn.unchecked_transaction()?;
+                for (attachment, path, digest) in &prepared {
+                    let path = path.to_string_lossy();
+                    let updated = transaction.execute(
+                        "UPDATE attachments SET local_path=?1, is_downloaded=1, content_sha256=?2
+                         WHERE id=?3 AND message_id=?4 AND local_path=?5 AND size_bytes=?6",
+                        params![path.as_ref(), digest, attachment.id, message.id, attachment.local_path, attachment.size_bytes],
+                    )?;
+                    if updated != 1 {
+                        return Err(MailError::Cancelled);
+                    }
+                    transaction.execute(
+                        "INSERT INTO outbound_attachment_auths(canonical_path,size_bytes,content_sha256,created_at)
+                         VALUES (?1,?2,?3,?4) ON CONFLICT(canonical_path) DO UPDATE SET
+                         size_bytes=excluded.size_bytes,content_sha256=excluded.content_sha256,created_at=excluded.created_at",
+                        params![path.as_ref(), attachment.size_bytes, digest, Utc::now().to_rfc3339()],
+                    )?;
+                }
+                transaction.commit()?;
+                Ok(())
+            })
+        })();
+        if result.is_err() {
+            for path in created {
+                let _ = fs::remove_file(path);
+            }
+        }
+        result
+    }
     pub fn list_outbox(&self) -> MailResult<Vec<OutboxItem>> {
         self.recover_outbox_leases_at(&Utc::now().to_rfc3339())?;
         self.with_conn(list_outbox_for_conn)
@@ -277,7 +399,7 @@ impl MailStore {
             )?;
             let archiving = conn.execute(
                 &format!("UPDATE outbox_queue SET status = 'sent_remote_pending', next_attempt_at = '',
-                    last_error = 'SMTP 已发送；上次留档中断，仅重试已发送副本，不会再次发送。'
+                    last_error = '邮件已发送；上次保存已发送副本中断，仅重试保存副本，不会再次发送。'
                  WHERE status = 'archiving' AND (next_attempt_at = '' OR julianday(next_attempt_at) <= julianday(?1)){exclusion}"),
                 params_from_iter(parameters.iter()),
             )?;
@@ -1496,6 +1618,48 @@ mod sent_attachment_tests {
             .unwrap();
         let message = store.get_outbound_message(item.message_id).unwrap();
         (dir, store, message, vec![bytes])
+    }
+
+    #[test]
+    fn streaming_persistence_copies_verified_file_and_reuses_managed_copy() {
+        let (_dir, store, original, bytes) = fixture();
+        let digest = Sha256::digest(&bytes[0])
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        let canonical = fs::canonicalize(&original.attachments[0].local_path).unwrap();
+        store
+            .register_outbound_attachment_auth(
+                &canonical.to_string_lossy(),
+                bytes[0].len() as i64,
+                &digest,
+            )
+            .unwrap();
+        let mut verified =
+            crate::commands::open_verified_outbound_message_attachments(&store, &original).unwrap();
+        store
+            .persist_sent_attachment_files(&original, &mut verified)
+            .unwrap();
+        let persisted = store.get_outbound_message(original.id).unwrap();
+        let attachment = &persisted.attachments[0];
+        assert_ne!(attachment.local_path, original.attachments[0].local_path);
+        assert_eq!(fs::read(&attachment.local_path).unwrap(), bytes[0]);
+        assert_eq!(
+            crate::commands::read_verified_outbound_attachment(&store, attachment).unwrap(),
+            bytes[0]
+        );
+        let mut again =
+            crate::commands::open_verified_outbound_message_attachments(&store, &persisted)
+                .unwrap();
+        store
+            .persist_sent_attachment_files(&persisted, &mut again)
+            .unwrap();
+        assert_eq!(
+            fs::read_dir(store.attachment_dir(original.id))
+                .unwrap()
+                .count(),
+            1
+        );
     }
 
     #[test]

@@ -4,6 +4,7 @@ export type QuotedMessage = {
   received_at: string;
   subject: string;
   body: string;
+  sanitized_html?: string;
   snippet: string;
 };
 
@@ -337,14 +338,31 @@ export function prefixedSubject(subject: string, prefix: 'Re' | 'Fwd'): string {
   return matcher.test(normalized) ? normalized : `${prefix}: ${normalized}`;
 }
 
+function quotedHtmlText(html: string) {
+  // A detached template keeps original markup inert, including remote images.
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const content = template.content;
+  content.querySelectorAll('title, style, script, noscript, template, [hidden]').forEach((node) => node.remove());
+  content.querySelectorAll('br').forEach((node) => node.replaceWith('\n'));
+  content.querySelectorAll('p, div, li, tr, blockquote, section, pre, h1, h2, h3, h4, h5, h6').forEach((node) => {
+    node.before('\n');
+    node.after('\n');
+  });
+  content.querySelectorAll('td, th').forEach((node) => node.after('\t'));
+  return (content.textContent ?? '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 export function quoteMessage(message: QuotedMessage): string {
   const sender = `${message.sender_name} <${message.sender_email}>`;
   const date = formatDate(message.received_at);
   const rawBody = message.body.trim();
-  const bodySource = /<(?:html|body|p|div|br|img|table|blockquote)\b/i.test(rawBody)
-    ? message.snippet.trim()
-    : rawBody;
-  const source = bodySource || message.snippet.trim() || '(无正文)';
+  // 只有后端确认过的 sanitized_html，或明显的块级 HTML，才按 HTML 提取纯文本。
+  // 纯文本里出现的字面 <a>/<span>（常见于代码示例）必须原样保留。
+  const sanitizedHtml = message.sanitized_html?.trim() ?? '';
+  const html = sanitizedHtml
+    || (/<(?:html|body|div|p|table|br|blockquote|img)\b/i.test(rawBody) ? rawBody : '');
+  const source = (html ? quotedHtmlText(html) : rawBody) || message.snippet.trim() || '(无正文)';
   const quoted = source
     .split('\n')
     .map((line) => `> ${line}`)

@@ -9,6 +9,8 @@ export type AccountConnectionSettingsSnapshot = {
   incoming_protocol: string;
   auth_type: string;
   sync_mode: string;
+  cross_account_risk_warning: boolean;
+  auto_download_attachments: boolean;
   remote_images_allowed: boolean;
   block_external_mailboxes: boolean;
   intercept_https_links: boolean;
@@ -27,6 +29,8 @@ export function accountConnectionSettingsSnapshot(
     incoming_protocol: account.incoming_protocol ?? 'imap',
     auth_type: account.auth_type ?? 'password',
     sync_mode: account.sync_mode ?? 'manual',
+    cross_account_risk_warning: account.cross_account_risk_warning !== false,
+    auto_download_attachments: Boolean(account.auto_download_attachments),
     remote_images_allowed: Boolean(account.remote_images_allowed),
     block_external_mailboxes: Boolean(account.block_external_mailboxes),
     intercept_https_links: account.intercept_https_links !== false,
@@ -51,6 +55,8 @@ export function accountConnectionSettingsEqual(
     && a.incoming_protocol === b.incoming_protocol
     && a.auth_type === b.auth_type
     && a.sync_mode === b.sync_mode
+    && a.cross_account_risk_warning === b.cross_account_risk_warning
+    && a.auto_download_attachments === b.auto_download_attachments
     && a.remote_images_allowed === b.remote_images_allowed
     && a.block_external_mailboxes === b.block_external_mailboxes
     && a.intercept_https_links === b.intercept_https_links

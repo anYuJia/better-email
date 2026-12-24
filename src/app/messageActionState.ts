@@ -1,5 +1,5 @@
 import { canSnoozeRole } from './snooze';
-import type { FolderRole, MessageSummary, UndoMessageSnapshot } from './types';
+import type { FolderRole, Label, MessageSummary, UndoMessageSnapshot, UndoMessageStep } from './types';
 
 export type BulkMessageAction =
   | 'archive'
@@ -55,16 +55,37 @@ export function uniqueMessageSummaries(items: MessageSummary[]) {
   return [...new Map(items.map((message) => [message.id, message])).values()];
 }
 
-export function snapshotMessageSummaries(items: MessageSummary[]): UndoMessageSnapshot[] {
+type ChangedMessageField = 'folder' | 'snooze' | 'read' | 'star' | Pick<Label, 'id' | 'name'>;
+
+function undoSteps(message: MessageSummary, field: ChangedMessageField): UndoMessageStep[] {
+  if (typeof field === 'object') {
+    return [{ kind: 'label', id: field.id, present: message.labels.includes(field.name) }];
+  }
+  if (field === 'read' || field === 'star') {
+    return [{ kind: field, value: field === 'read' ? message.is_read : message.is_starred }];
+  }
+  const steps: UndoMessageStep[] = [];
+  if (message.folder_role === 'snoozed' && message.snoozed_until) {
+    steps.push({ kind: 'snooze', until: message.snoozed_until });
+  } else if (field === 'snooze' && message.folder_role === 'inbox') {
+    steps.push({ kind: 'unsnooze' });
+  } else {
+    steps.push({ kind: 'folder', role: message.folder_role });
+  }
+  // Snoozing marks a message read, including when restoring an old reminder.
+  if ((field === 'snooze' || message.folder_role === 'snoozed') && !message.is_read) {
+    steps.push({ kind: 'read', value: false });
+  }
+  return steps;
+}
+
+export function snapshotMessageSummaries(items: MessageSummary[], field: ChangedMessageField = 'folder'): UndoMessageSnapshot[] {
   return items.map((message) => ({
     id: message.id,
     subject: message.subject || '(无主题)',
     account_id: message.account_id,
     folder_role: message.folder_role,
-    is_read: message.is_read,
-    is_starred: message.is_starred,
-    snoozed_until: message.snoozed_until,
-    labels: [...message.labels],
+    steps: undoSteps(message, field),
   }));
 }
 

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import SettingsPageShell from './SettingsPageShell';
 import AccountSwitcher from '../AccountSwitcher';
+import { registerMobileOverlay } from '../../app/mobileOverlayHistory';
 import type { Account, AccountScope } from '../../app/types';
 import useModalAccessibility from '../../hooks/useModalAccessibility';
 import { startDraggingCurrentWindow } from '../../tauriBridge';
@@ -239,6 +240,20 @@ export default function SettingsFrame({
     performClose();
   };
 
+  const handleBack = () => {
+    if (showDiscardConfirm) setShowDiscardConfirm(false);
+    else if (pendingAccountScope !== null) setPendingAccountScope(null);
+    else requestClose();
+  };
+  const handleBackRef = useRef(handleBack);
+  handleBackRef.current = handleBack;
+  const needsBackGuard = isSearchExpanded || isDirty;
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!isMobileViewport || standalone || !needsBackGuard || !shell) return undefined;
+    return registerMobileOverlay(shell, () => handleBackRef.current());
+  }, [activeSection, isMobileViewport, needsBackGuard, standalone]);
+
   const requestAccountScopeChange = (value: string) => {
     if (isDirty) {
       setPendingAccountScope(value);
@@ -290,16 +305,12 @@ export default function SettingsFrame({
       if (startedInNestedDialog) return;
 
       event.preventDefault();
-      if (showDiscardConfirm) {
-        setShowDiscardConfirm(false);
-        return;
-      }
-      requestClose();
+      handleBackRef.current();
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isClosing, isDirty, isMobileViewport, isNestedSection, isSearchExpanded, onClose, showDiscardConfirm]);
+  }, []);
 
   return (
     <div
@@ -460,11 +471,11 @@ export default function SettingsFrame({
           <div
             className="settings-discard-confirm settings-scope-switch-confirm"
             role="alertdialog"
-            aria-label="切换邮箱范围前处理未保存修改"
+            aria-label="切换账号范围前处理未保存修改"
           >
             <span>
               <strong>当前有未保存修改</strong>
-              <small>切换邮箱范围前请选择如何处理。</small>
+              <small>切换账号范围前请选择如何处理。</small>
             </span>
             <div>
               <button type="button" onClick={() => setPendingAccountScope(null)}>取消</button>

@@ -97,7 +97,7 @@ describe('MessageListView virtual geometry', () => {
 
   it.each([false, true])('keeps one visible Tab entry when the current row is virtualized away (mobile=%s)', (mobile) => {
     vi.useFakeTimers();
-    mockGeometry(() => MESSAGE_ROW_HEIGHT);
+    mockGeometry(() => mobile ? MOBILE_MESSAGE_ROW_HEIGHT : MESSAGE_ROW_HEIGHT);
     const messages = Array.from({ length: 80 }, (_, index) => ({ ...message, id: index + 1 }));
     const props = propsFor(messages);
     const view = render(<MessageListView {...props} mobile={mobile} selectedId={null} />);

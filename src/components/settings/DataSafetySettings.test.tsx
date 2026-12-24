@@ -69,8 +69,8 @@ describe('DataSafetySettings 默认下载位置', () => {
 
   it('说明备份不包含凭据和附件文件', () => {
     renderPage();
-    expect(screen.getByText(/备份不包含密码、OAuth Token 和附件文件/)).not.toBeNull();
-    expect(screen.getByText(/本地草稿附件需重新添加/)).not.toBeNull();
+    expect(screen.getByText(/备份不包含密码、授权凭据和附件文件/)).not.toBeNull();
+    expect(screen.getByText(/仅保存在本机的草稿附件需重新添加/)).not.toBeNull();
   });
 
   it('附件自动下载不再混入全局存储设置', () => {
@@ -175,7 +175,7 @@ describe('DataSafetySettings 默认下载位置', () => {
     open.focus();
     fireEvent.click(open);
     const dialog = screen.getByRole('dialog', { name: '清理附件缓存' });
-    expect(within(dialog).getByText(/1 KB · 99 个文件，其中 5 个断点文件/)).not.toBeNull();
+    expect(within(dialog).getByText(/1 KB · 99 个文件，其中 5 个未完成下载/)).not.toBeNull();
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: '取消' }));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();

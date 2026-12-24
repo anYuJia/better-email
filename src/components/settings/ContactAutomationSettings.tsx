@@ -234,7 +234,7 @@ export default function ContactAutomationSettings({
         accounts={accounts}
         onSelectAccount={onSelectAccount}
         title="请选择具体邮箱账号"
-        description="联系人、VIP、别名和导入记录都属于单独邮箱账号。请从下方选择账号或使用顶部的邮箱范围选择器继续。"
+        description="联系人、VIP、别名和导入记录都属于单个邮箱账号。请从下方选择账号，或使用顶部的账号切换器继续。"
       />
     );
   }

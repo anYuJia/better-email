@@ -30,8 +30,8 @@ function archivePendingItem(): OutboxItem {
 
 describe('outbox remote archive state', () => {
   it('labels remote archive retries separately from SMTP failures', () => {
-    expect(outboxStatusLabel('sent_remote_pending')).toBe('已发送 · 留档待重试');
-    expect(outboxTimingLabel(archivePendingItem())).toContain('远端留档重试');
+    expect(outboxStatusLabel('sent_remote_pending')).toBe('已发送 · 副本待重试');
+    expect(outboxTimingLabel(archivePendingItem())).toContain('重试保存已发送副本');
   });
 
   it('does not allow cancelling after SMTP delivery succeeded', () => {

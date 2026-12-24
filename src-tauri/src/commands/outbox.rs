@@ -1,6 +1,6 @@
 use super::common::{command_info, format_attachment_progress, mask_recipient_list};
 use crate::commands::attachments::{
-    read_verified_outbound_message_attachments, validate_outbound_attachment_inputs,
+    open_verified_outbound_message_attachments, validate_outbound_attachment_inputs,
 };
 use crate::credentials;
 use crate::db::{MailError, MailResult, MailStore};
@@ -44,7 +44,7 @@ fn upload_reporter<'a>(
                 (
                     value,
                     format!(
-                        "{prefix}SMTP 上传 {percent}% · {} / {}",
+                        "{prefix}邮件上传 {percent}% · {} / {}",
                         format_attachment_progress(written as u64),
                         format_attachment_progress(total as u64)
                     ),
@@ -52,7 +52,7 @@ fn upload_reporter<'a>(
                 )
             }
             smtp::UploadProgress::AwaitingConfirmation { .. } => {
-                (end, format!("{prefix}上传完成，等待服务器确认"), true)
+                (end, format!("{prefix}邮件已上传，等待服务器确认"), true)
             }
         };
         if force
@@ -143,13 +143,13 @@ fn record_direct_send_failure(
     }
 }
 
-fn read_verified_outbound_message_attachments_with_progress(
+fn open_verified_outbound_message_attachments_with_progress(
     store: &MailStore,
     message: &OutboundMessage,
     task_progress: Option<&OutboxTaskProgress>,
     start_progress: i64,
     end_progress: i64,
-) -> MailResult<Vec<Vec<u8>>> {
+) -> MailResult<Vec<smtp::VerifiedAttachmentFile>> {
     crate::commands::attachments::validate_outbound_message_total_size(message)?;
     let attachments = &message.attachments;
     if attachments.is_empty() {
@@ -167,7 +167,7 @@ fn read_verified_outbound_message_attachments_with_progress(
     let safe_count = total_count.max(1);
     let span = (end_progress - start_progress).max(0);
     let mut loaded_size = 0_i64;
-    let mut attachment_bytes = Vec::with_capacity(total_count);
+    let mut attachment_files = Vec::with_capacity(total_count);
 
     for (index, attachment) in attachments.iter().enumerate() {
         if let Some(task_progress) = task_progress {
@@ -192,7 +192,7 @@ fn read_verified_outbound_message_attachments_with_progress(
 
         let mut last_report = std::time::Instant::now();
         let mut last_report_bytes = 0;
-        let bytes = crate::commands::attachments::read_verified_outbound_attachment_with_progress(
+        let file = crate::commands::attachments::open_verified_outbound_attachment_with_progress(
             store,
             attachment,
             |read_bytes| {
@@ -225,8 +225,8 @@ fn read_verified_outbound_message_attachments_with_progress(
                 Ok(())
             },
         )?;
-        loaded_size = loaded_size.saturating_add(bytes.len() as i64);
-        attachment_bytes.push(bytes);
+        loaded_size = loaded_size.saturating_add(file.size_bytes);
+        attachment_files.push(file);
 
         if let Some(task_progress) = task_progress {
             let after_progress = if total_size > 0 {
@@ -260,7 +260,7 @@ fn read_verified_outbound_message_attachments_with_progress(
         )?;
     }
 
-    Ok(attachment_bytes)
+    Ok(attachment_files)
 }
 
 /// 仅供测试与遗留校验入口使用。生产发送/渲染必须使用单次读取的
@@ -313,7 +313,7 @@ fn save_draft_blocking(
     let _ = store.prune_temp_attachments(TEMP_ATTACHMENT_LIFECYCLE_TTL);
     let message = store.get_outbound_message(draft_id)?;
     // 渲染/上传前再次校验持久化后的附件（拦截保存后到同步前的文件替换 TOCTOU）。
-    let attachment_bytes = read_verified_outbound_message_attachments(store, &message)?;
+    let mut attachment_files = open_verified_outbound_message_attachments(store, &message)?;
     let message_id_header = smtp::outbound_message_id(&message);
     let account = store.get_account_by_id(Some(message.account_id))?;
     let local_action = if was_update {
@@ -399,9 +399,8 @@ fn save_draft_blocking(
             });
         }
     };
-    let raw_message = match smtp::render_outbound_with_attachment_bytes(&message, attachment_bytes)
-    {
-        Ok(raw_message) => raw_message,
+    let spool = match smtp::spool_outbound_mime(&message, &mut attachment_files) {
+        Ok(spool) => spool,
         Err(error) => {
             return Ok(DraftSaveReport {
                 draft_id,
@@ -413,6 +412,7 @@ fn save_draft_blocking(
             });
         }
     };
+    drop(attachment_files);
     let previous_message_id_header = previous_reference
         .as_ref()
         .filter(|previous| previous.account_id == account.id)
@@ -424,7 +424,7 @@ fn save_draft_blocking(
         &remote_mailbox,
         previous_message_id_header,
         &message_id_header,
-        &raw_message,
+        &spool,
     ) {
         Ok(result) => {
             store.set_message_remote_identity(
@@ -517,7 +517,7 @@ fn send_message_blocking(
         ensure_outbox_task_not_cancelled(store, task_id)?;
         let account = store.get_account_by_id(Some(message.account_id))?;
         let secret = store.get_account_secret(&account)?;
-        let attachment_bytes = read_verified_outbound_message_attachments_with_progress(
+        let mut attachment_files = open_verified_outbound_message_attachments_with_progress(
             store,
             &message,
             task_progress.as_ref(),
@@ -525,9 +525,9 @@ fn send_message_blocking(
             60,
         )?;
         ensure_outbox_task_not_cancelled(store, task_id)?;
-        // 先保存同一批已验证字节的受管副本。磁盘失败时尚未开始 SMTP，
+        // 先保存同一批已验证文件的受管副本。磁盘失败时尚未开始 SMTP，
         // 成功发送后也不会留下被临时清理删除的“已下载”附件。
-        store.persist_sent_attachment_bytes(&message, &attachment_bytes)?;
+        store.persist_sent_attachment_files(&message, &mut attachment_files)?;
         ensure_outbox_task_not_cancelled(store, task_id)?;
         if let Some(progress) = task_progress {
             progress.set(
@@ -536,12 +536,14 @@ fn send_message_blocking(
                 "正在构建并向服务器提交邮件；此阶段进度由服务器确认",
             )?;
         }
+        let spool = smtp::spool_outbound_mime(&message, &mut attachment_files)?;
+        drop(attachment_files);
         let mut transport = smtp::ProgressTransport::connect(&account, &secret)?;
         let mut on_progress = upload_reporter(store, task_progress, 60, 84, String::new());
-        let raw_message = transport.send(&message, attachment_bytes, &mut on_progress)?;
-        Ok((message, account, secret, raw_message))
+        transport.send_spooled(&spool, &mut on_progress)?;
+        Ok((message, account, secret, spool))
     })();
-    let (message, account, secret, raw_message) = match prepared {
+    let (message, account, secret, spool) = match prepared {
         Ok(prepared) => prepared,
         Err(error) => {
             record_direct_send_failure(store, message_id, &error)?;
@@ -569,7 +571,7 @@ fn send_message_blocking(
         if let Some(task_progress) = task_progress {
             task_progress.set(store, 92, "正在保存远端已发送副本")?;
         }
-        archive_sent_message(store, &account, &secret, &message, &raw_message)?;
+        archive_sent_message(store, &account, &secret, &message, &spool)?;
         // 只有远端 Sent 留档已经成功并切换为 sent 后，这次直接发送的临时附件才
         // 不再有引用，立即清理。归档失败会保持 sent_remote_pending，从而保留附件。
         let _ = store.prune_temp_attachments(TEMP_ATTACHMENT_LIFECYCLE_TTL);
@@ -690,7 +692,7 @@ fn archive_sent_message(
     account: &Account,
     secret: &credentials::AccountSecret,
     message: &OutboundMessage,
-    raw_message: &[u8],
+    raw_message: &smtp::OutboundSpool,
 ) -> MailResult<()> {
     if !store.claim_outbox_archive(message.id)? {
         return Ok(());
@@ -704,12 +706,12 @@ fn archive_claimed_sent_message(
     account: &Account,
     secret: &credentials::AccountSecret,
     message: &OutboundMessage,
-    raw_message: &[u8],
+    raw_message: &smtp::OutboundSpool,
 ) -> MailResult<()> {
     let Some(remote_name) = store.remote_mailbox_for_account_role(account.id, "sent")? else {
         return store.mark_outbox_remote_archive_failed(
             message.id,
-            "SMTP 已发送；未发现已映射的远端已发送目录，稍后仅重试留档。",
+            "邮件已发送；未找到对应的服务器“已发送”文件夹，稍后只会重试保存副本。",
         );
     };
     let message_id_header = smtp::outbound_message_id(message);
@@ -728,7 +730,7 @@ fn archive_claimed_sent_message(
         ),
         Err(error) => store.mark_outbox_remote_archive_failed(
             message.id,
-            &format!("SMTP 已发送；远端已发送留档失败：{error}"),
+            &format!("邮件已发送；保存服务器“已发送”副本失败：{error}"),
         ),
     }
 }
@@ -745,41 +747,42 @@ fn retry_pending_remote_archives(store: &MailStore) -> MailResult<()> {
             Err(error) => {
                 store.mark_outbox_remote_archive_failed(
                     message.id,
-                    &format!("SMTP 已发送；读取凭据以重试远端留档失败：{error}"),
+                    &format!("邮件已发送；读取凭据以重试保存已发送副本失败：{error}"),
                 )?;
                 continue;
             }
         };
         // 重建原始邮件前再次校验附件授权（拦截替换/删除后仍尝试上传 TOCTOU）。
-        let attachment_bytes = match read_verified_outbound_message_attachments(store, &message) {
-            Ok(bytes) => bytes,
+        let mut attachment_files = match open_verified_outbound_message_attachments(store, &message)
+        {
+            Ok(files) => files,
             Err(error) => {
                 store.mark_outbox_remote_archive_failed(
                     message.id,
-                    &format!("SMTP 已发送；重建原始邮件前附件校验失败，稍后仅重试留档：{error}"),
+                    &format!("邮件已发送；附件校验失败，稍后只会重试保存已发送副本：{error}"),
                 )?;
                 continue;
             }
         };
-        if let Err(error) = store.persist_sent_attachment_bytes(&message, &attachment_bytes) {
+        if let Err(error) = store.persist_sent_attachment_files(&message, &mut attachment_files) {
             store.mark_outbox_remote_archive_failed(
                 message.id,
-                &format!("SMTP 已发送；保存本地附件副本失败，稍后仅重试留档：{error}"),
+                &format!("邮件已发送；保存本地附件副本失败，稍后只会重试保存已发送副本：{error}"),
             )?;
             continue;
         }
-        let raw_message =
-            match smtp::render_outbound_with_attachment_bytes(&message, attachment_bytes) {
-                Ok(raw_message) => raw_message,
-                Err(error) => {
-                    store.mark_outbox_remote_archive_failed(
-                        message.id,
-                        &format!("SMTP 已发送；重建原始邮件以重试远端留档失败：{error}"),
-                    )?;
-                    continue;
-                }
-            };
-        archive_claimed_sent_message(store, &account, &secret, &message, &raw_message)?;
+        let spool = match smtp::spool_outbound_mime(&message, &mut attachment_files) {
+            Ok(spool) => spool,
+            Err(error) => {
+                store.mark_outbox_remote_archive_failed(
+                    message.id,
+                    &format!("邮件已发送；重建邮件以重试保存已发送副本失败：{error}"),
+                )?;
+                continue;
+            }
+        };
+        drop(attachment_files);
+        archive_claimed_sent_message(store, &account, &secret, &message, &spool)?;
     }
     Ok(())
 }
@@ -831,7 +834,7 @@ fn flush_outbox_smtp_blocking(
                     &format!("正在处理第 {}/{} 封邮件", index + 1, total),
                 )?;
             }
-            let bytes = read_verified_outbound_message_attachments_with_progress(
+            let mut attachment_files = open_verified_outbound_message_attachments_with_progress(
                 store,
                 &message,
                 task_progress.as_ref(),
@@ -839,7 +842,7 @@ fn flush_outbox_smtp_blocking(
                 start + (end - start) / 2,
             )?;
             ensure_outbox_task_not_cancelled(store, task_id)?;
-            store.persist_sent_attachment_bytes(&message, &bytes)?;
+            store.persist_sent_attachment_files(&message, &mut attachment_files)?;
             ensure_outbox_task_not_cancelled(store, task_id)?;
             if transports
                 .get_mut(&account.id)
@@ -872,7 +875,9 @@ fn flush_outbox_smtp_blocking(
                     }
                 ),
             );
-            let raw_message = transport.send(&message, bytes, &mut on_progress)?;
+            let spool = smtp::spool_outbound_mime(&message, &mut attachment_files)?;
+            drop(attachment_files);
+            transport.send_spooled(&spool, &mut on_progress)?;
             store
                 .mark_outbox_smtp_sent_pending_archive(
                     message.id,
@@ -902,7 +907,7 @@ fn flush_outbox_smtp_blocking(
             }
             // 使用服务器实际接受的同一份 MIME 留档；不要丢弃后再读附件重建。
             finish_accepted_send(message.id, || {
-                archive_sent_message(store, &account, &secret, &message, &raw_message)
+                archive_sent_message(store, &account, &secret, &message, &spool)
             });
             Ok(())
         })();

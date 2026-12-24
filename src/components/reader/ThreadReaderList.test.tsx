@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FolderRole, MessageSummary, ThreadSummary } from '../../app/types';
@@ -43,7 +44,7 @@ const thread: ThreadSummary = {
   is_muted: false,
 };
 
-function renderThread(threadMessages: MessageSummary[]) {
+function renderThread(threadMessages: MessageSummary[], overrides: Partial<ComponentProps<typeof ThreadReaderList>> = {}) {
   return render(
     <ThreadReaderList
       activeThread={{ ...thread, message_count: threadMessages.length }}
@@ -59,6 +60,7 @@ function renderThread(threadMessages: MessageSummary[]) {
       onMoveThreadToFolder={vi.fn()}
       onToggleThreadLabel={vi.fn()}
       onToggleThreadMute={vi.fn()}
+      {...overrides}
     />,
   );
 }
@@ -79,8 +81,44 @@ describe('ThreadReaderList action consistency', () => {
     expect(screen.getByRole('menuitem', { name: '移到废纸篓' })).toBeDefined();
     expect(screen.queryByRole('menuitem', { name: '添加星标' })).toBeNull();
     expect(screen.queryByRole('menuitem', { name: '归档' })).toBeNull();
-    expect((screen.getByRole('menuitem', { name: '转发最新邮件' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('menuitem', { name: '转发最新邮件' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByText(/批量/)).toBeNull();
+  });
+
+  it('replies to the newest member when background sync brings a newer summary than the loaded detail', () => {
+    const previous = { ...message(1, 'inbox'), body: 'Old body', sanitized_html: '' };
+    const latest = message(2, 'inbox', { subject: '最新回复' });
+    const onComposeFromMessage = vi.fn();
+    renderThread([previous, latest], { activeThreadSelected: previous, onComposeFromMessage });
+    fireEvent.click(screen.getByTitle('回复最新邮件'));
+    expect(onComposeFromMessage).toHaveBeenCalledWith(latest, 'reply');
+  });
+
+  it('includes every member in actions while showing long conversations in chronological batches', () => {
+    const messages = Array.from({ length: 205 }, (_, index) => message(index + 1, 'inbox'));
+    const { container } = renderThread(messages);
+    const visible = () => Array.from(container.querySelectorAll<HTMLElement>('.thread-message'), (row) => Number(row.dataset.messageId));
+    expect(visible()).toEqual(messages.slice(-80).map((item) => item.id));
+    expect(screen.getByTitle('归档 · 205 封邮件')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: '显示更早的 80 封邮件' }));
+    expect(visible()[0]).toBe(46);
+    expect((document.activeElement as HTMLElement).dataset.messageId).toBe('46');
+    fireEvent.click(screen.getByRole('button', { name: '显示更早的 45 封邮件' }));
+    expect(visible()).toEqual(messages.map((item) => item.id));
+  });
+
+  it('restores an expanded history window after returning from a recent member', () => {
+    const messages = Array.from({ length: 205 }, (_, index) => message(index + 1, 'inbox'));
+    const onVisibleCountChange = vi.fn();
+    const { container } = renderThread(messages, {
+      restoreMemberId: 200,
+      restoreVisibleCount: 160,
+      onVisibleCountChange,
+    });
+    const visible = Array.from(container.querySelectorAll<HTMLElement>('.thread-message'), (row) => Number(row.dataset.messageId));
+    expect(visible).toHaveLength(160);
+    expect(visible[0]).toBe(46);
+    expect(onVisibleCountChange).toHaveBeenCalledWith(160);
   });
 
   it('uses restore and permanent delete for a thread message in trash', () => {

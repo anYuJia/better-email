@@ -1,4 +1,4 @@
-import AccountLoginRecovery, { useAccountLoginRepair } from './components/AccountLoginRecovery';
+import { useAccountLoginRepair } from './components/AccountLoginRecovery';
 import PaneResizer from './components/PaneResizer';
 import SettingsLoadingSurface from './components/settings/SettingsLoadingSurface';
 import { LazySettingsOverlay as SettingsOverlay, preloadSettingsOverlay } from './components/settings/lazySettingsOverlay';
@@ -22,7 +22,7 @@ import MobileInboxHeader from './components/mobile/MobileInboxHeader';
 import MobileBottomNav from './components/mobile/MobileBottomNav';
 import MobileMailboxSheet from './components/mobile/MobileMailboxSheet';
 import MobileScreenSurface from './components/mobile/MobileScreenSurface';
-import { pushMobileDestination } from './app/mobileOverlayHistory';
+import { backFromMobileDestination, pushMobileDestination } from './app/mobileOverlayHistory';
 import useMobileNavigation from './hooks/useMobileNavigation';
 import useExitPresence from './hooks/useExitPresence';
 import MobileSettingsRoot from './components/mobile/MobileSettingsRoot';
@@ -42,7 +42,8 @@ import useMailboxData from './hooks/useMailboxData';
 import useMailboxBootstrap from './hooks/useMailboxBootstrap';
 import useBulkMessageActions from './hooks/useBulkMessageActions';
 import useOAuthFlow from './hooks/useOAuthFlow';
-import useUndoQueue from './hooks/useUndoQueue';
+import useMailboxUndoQueue from './hooks/useMailboxUndoQueue';
+import useClearMobileThreadOnExit from './hooks/useClearMobileThreadOnExit';
 import useReaderActions from './hooks/useReaderActions';
 import useAppGlobalEffects from './hooks/useAppGlobalEffects';
 import useAppMetaLoader from './hooks/useAppMetaLoader';
@@ -71,6 +72,10 @@ import useStorageManagement from './hooks/useStorageManagement';
 import useTrashController from './hooks/useTrashController';
 import useThemeMode from './hooks/useThemeMode';
 import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
+import useSidebarActions from './hooks/useSidebarActions';
+import useReaderActionHandlers from './hooks/useReaderActionHandlers';
+import useNativeSurfacePrewarm from './hooks/useNativeSurfacePrewarm';
+import MessageListNotice from './components/MessageListNotice';
 import useFirstMessageRowPaint from './hooks/useFirstMessageRowPaint';
 import useAccountScopedSettings from './hooks/useAccountScopedSettings';
 import useSettingsAccountScope from './hooks/useSettingsAccountScope';
@@ -87,8 +92,6 @@ import {
   mockMode,
   openComposerWindow,
   openSettingsWindow,
-  prewarmComposerWindow,
-  prewarmSettingsWindow,
 } from './tauriBridge';
 import type {
   AccountScope,
@@ -132,7 +135,6 @@ import { buildTitlebarViewSummary } from './app/titlebarSummary';
 import { openUnreadInbox } from './app/trayActions';
 import {
   ComposerWindow,
-  preloadComposerWindow,
   SnoozePicker,
 } from './app/lazyMailSurfaces';
 import DeferredSurface from './components/DeferredSurface';
@@ -255,18 +257,14 @@ function MailboxApp({
     && nativePlatform === 'desktop'
     && !standaloneSettingsWindow;
 
-  useEffect(() => {
-    if (
-      standaloneSettingsWindow
-      || !useNativeComposerWindow
-      || !initialAccountListLoaded
-      || accounts.length === 0
-    ) return undefined;
-    // Prewarm native windows.
-    void prewarmComposerWindow().catch(() => undefined);
-    void prewarmSettingsWindow().catch(() => undefined);
-    return undefined;
-  }, [accounts.length, initialAccountListLoaded, standaloneSettingsWindow, useNativeComposerWindow]);
+  const {
+    onComposeIntent: handleComposeIntent,
+    onSettingsIntent: handleSettingsIntent,
+    onSettingsPressIntent: handleSettingsPressIntent,
+  } = useNativeSurfacePrewarm({
+    useNativeComposerWindow,
+    useNativeSettingsWindow,
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -280,6 +278,7 @@ function MailboxApp({
   const { mobileScreen, setMobileScreen, mobileSearchOpen, navigateMobileScreen, backMobileScreen, openMobileSearch, closeMobileSearch } = useMobileNavigation({
     isMobileApp, isSettingsOpen, activeSettingsSection, setActiveSettingsSection, setSettingsOpen,
   });
+  useClearMobileThreadOnExit({ isMobileApp, mobileScreen, setActiveThread, setThreadMessages });
 
   useEffect(() => {
     if (isMobileApp && isSettingsOpen && mobileScreen !== 'settings') {
@@ -288,6 +287,8 @@ function MailboxApp({
   }, [isMobileApp, isSettingsOpen, mobileScreen]);
 
   const mailboxRefreshRef = useRef(0);
+  // 单封/批量操作与撤销共享世代：撤销会立即作废仍在途的旧刷新提交。
+  const messageActionEpochRef = useRef(0);
   const searchLoadersRef = useRef<MailboxSearchLoaders | null>(null);
   const {
     queryDraft,
@@ -426,8 +427,9 @@ function MailboxApp({
     undoAction,
     clearUndoAction,
     consumeUndoAction,
+    retryUndoAction,
     queueUndoAction,
-  } = useUndoQueue();
+  } = useMailboxUndoQueue({ accountScope, folderId, mailboxRefreshRef });
   const [pendingSendUndo, setPendingSendUndo] = useState<PendingSendUndo | null>(null);
   useComposerQueuedHandoff(!standaloneSettingsWindow, setOutbox, setPendingSendUndo, setStatus);
   const {
@@ -436,6 +438,7 @@ function MailboxApp({
     refreshUnreadIndicators,
     maybeRunBenchmarkSync,
   } = useAppMetaLoader({
+    currentAccount: account,
     folderId,
     accountScope,
     mailboxRefreshRef,
@@ -748,8 +751,8 @@ function MailboxApp({
     }
     setActiveSettingsSection(section);
     setSettingsOpen(true);
-    loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(String(error)));
-  }, [accountScope, folderId, isMobileApp, loadMeta, openDesktopSettingsWindow, setStatus, setInitialSettingsSearchTarget, useNativeSettingsWindow]);
+    if (!isSettingsOpen) loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(String(error)));
+  }, [accountScope, folderId, isMobileApp, isSettingsOpen, loadMeta, openDesktopSettingsWindow, setStatus, setInitialSettingsSearchTarget, useNativeSettingsWindow]);
 
   const openMobileSettingsSearchResult = useCallback((section: SettingsSectionId, target?: SettingsSearchEntry) => {
     openMobileSettingsSection(section);
@@ -760,7 +763,7 @@ function MailboxApp({
     setInitialSettingsSearchTarget(null);
     resetSaveAndVerifyReport();
     if (isMobileApp && window.history.state?.betterEmailSettingsSection) {
-      window.history.back();
+      backFromMobileDestination();
       return;
     }
     setSettingsOpen(false);
@@ -1207,26 +1210,36 @@ function MailboxApp({
     snapshotMessages,
     queueUndoAction,
     onReadStateChange: rememberManualReadState,
+    actionEpochRef: messageActionEpochRef,
   });
   const {
     restoreUndoAction,
     moveMessagesToFolderByIds,
   } = useMessageUndoActions({
     folders,
-    selectedId,
     messages,
-    labels,
+    onReadStateChange: rememberManualReadState,
     folderId,
     refreshAll,
     loadMeta: (nextFolderId) => loadMeta(nextFolderId, accountScope, { mode: 'mailbox' }),
-    loadMessages,
+    loadMessages: (nextFolderId, refreshId) => loadMessages(
+      nextFolderId,
+      undefined,
+      undefined,
+      accountScope,
+      refreshId ?? mailboxRefreshRef.current,
+    ),
     setSelectedMessageIds,
     setSelectedId,
     setStatus,
     snapshotMessages,
     queueUndoAction,
     consumeUndoAction,
+    retryUndoAction,
     visibleFolderIdForRole,
+    accountScope,
+    mailboxRefreshRef,
+    actionEpochRef: messageActionEpochRef,
   });
   const {
     runMessageAction,
@@ -1247,6 +1260,7 @@ function MailboxApp({
     patchSelectedDetailMetadata,
     onRequestSnooze: requestSnooze,
     onRequestPermanentDelete: requestPermanentlyDeleteMessages,
+    actionEpochRef: messageActionEpochRef,
   });
   const {
     moveSelected,
@@ -1269,6 +1283,8 @@ function MailboxApp({
     queueUndoAction,
     clearSelectedDetailIf,
     patchSelectedDetailMetadata,
+    actionEpochRef: messageActionEpochRef,
+    inThreadView: Boolean(activeThread),
   });
 
   const {
@@ -1447,6 +1463,8 @@ function MailboxApp({
     threads: mailboxView.unavailable ? [] : threads,
     activeThread: mailboxView.unavailable ? null : activeThread,
     onOpenThread: openThread,
+    loadThreadMessages, runThreadAction, threadMessages,
+    threadReaderAvailable: !isMobileApp || mobileScreen === 'reader',
   });
 
   const { refreshError, handleRefresh, handleRefreshAction, resolveDelivery } = useMailFeedback({
@@ -1527,41 +1545,27 @@ function MailboxApp({
       .catch((error) => setStatus(String(error)));
   }, [attachmentImports, getDraftSnapshot, forceCloseComposer, openMobileSettingsSection, saveDraft, setStatus]);
 
-  const handleRunActiveThreadAction = useCallback((action: BulkMessageAction) => {
-    if (!activeThread) return;
-    runThreadAction(activeThread, threadMessages, action).catch((error) => setStatus(String(error)));
-  }, [activeThread, threadMessages, runThreadAction, setStatus]);
-
-  const handleMoveActiveThreadToFolder = useCallback((folder: Folder) => {
-    if (!activeThread) return;
-    moveThreadToFolder(activeThread, threadMessages, folder).catch((error) => setStatus(String(error)));
-  }, [activeThread, threadMessages, moveThreadToFolder, setStatus]);
-
-  const handleToggleActiveThreadLabel = useCallback((label: Label) => {
-    if (!activeThread) return;
-    toggleThreadLabel(activeThread, threadMessages, label).catch((error) => setStatus(String(error)));
-  }, [activeThread, threadMessages, toggleThreadLabel, setStatus]);
-
-  const handleToggleActiveThreadMute = useCallback(() => {
-    if (!activeThread) return;
-    toggleThreadMuted(activeThread, threadMessages).catch((error) => setStatus(String(error)));
-  }, [activeThread, threadMessages, toggleThreadMuted, setStatus]);
-
-  const handleMoveArchive = useCallback(() => {
-    moveSelected('archive').catch((error) => setStatus(String(error)));
-  }, [moveSelected, setStatus]);
-
-  const handleMoveTrash = useCallback(() => {
-    moveSelected('trash').catch((error) => setStatus(String(error)));
-  }, [moveSelected, setStatus]);
-
-  const handleAllowRemoteImagesOnce = useCallback(() => {
-    allowRemoteImagesForSelectedOnce().catch((error) => setStatus(String(error)));
-  }, [allowRemoteImagesForSelectedOnce, setStatus]);
-
-  const handleMoveToFolder = useCallback((folder: Folder) => {
-    moveSelectedToFolder(folder).catch((error) => setStatus(String(error)));
-  }, [moveSelectedToFolder, setStatus]);
+  const {
+    handleRunActiveThreadAction,
+    handleMoveActiveThreadToFolder,
+    handleToggleActiveThreadLabel,
+    handleToggleActiveThreadMute,
+    handleMoveArchive,
+    handleMoveTrash,
+    handleAllowRemoteImagesOnce,
+    handleMoveToFolder,
+  } = useReaderActionHandlers({
+    activeThread,
+    threadMessages,
+    runThreadAction,
+    moveThreadToFolder,
+    toggleThreadLabel,
+    toggleThreadMuted,
+    moveSelected,
+    moveSelectedToFolder,
+    allowRemoteImagesForSelectedOnce,
+    setStatus,
+  });
 
   const focusNarrowNavigationControl = useCallback((selector: string) => {
     if (!window.matchMedia(NARROW_SHELL_MEDIA_QUERY).matches) return;
@@ -1625,6 +1629,47 @@ function MailboxApp({
     accounts, accountScope, nativeSettings: useNativeSettingsWindow,
     changeAccountScope, selectSettingsAccount, openSection: openMobileSettingsSection,
   });
+  const handleRetryMailboxAction = useCallback(() => {
+    void retryMailbox().catch(() => undefined);
+  }, [retryMailbox]);
+  const handleRetryDeleteRefreshAction = useCallback(() => {
+    void retryDeleteRefresh();
+  }, [retryDeleteRefresh]);
+  const handleComposeFromList = useCallback(() => handleComposeNew(undefined), [handleComposeNew]);
+  const handleReaderAiError = useCallback((message: string) => showMessageToast(message, 'error'), [showMessageToast]);
+  const {
+    handleSetDefaultAccount: handleSidebarSetDefaultAccount,
+    handleRunSavedSearch: handleSidebarSavedSearch,
+    handleSaveCurrentSearch: handleSidebarSaveCurrentSearch,
+    handleCreateFolder: handleSidebarCreateFolder,
+    handleSelectFolder: handleSidebarSelectFolder,
+    handleDropMessages: handleSidebarDropMessages,
+    handleFavoriteChange: handleSidebarFavoriteChange,
+    handleRenameFolder: handleSidebarRenameFolder,
+    handleCancelRename: handleSidebarCancelRename,
+    handleDeleteFolder: handleSidebarDeleteFolder,
+    handleMarkRead: handleSidebarMarkRead,
+    handleEmptyTrash: handleSidebarEmptyTrash,
+    handleOpenShortcuts,
+  } = useSidebarActions({
+    queryDraft,
+    filter,
+    searchScope,
+    setStatus,
+    setRenamingFolderId,
+    setShortcutsOpen,
+    setDefaultAccount,
+    showNarrowList,
+    selectFolder,
+    saveCurrentSearch,
+    runSavedSearch,
+    createCustomFolder,
+    moveMessagesToFolderByIds,
+    renameCustomFolder,
+    deleteCustomFolder,
+    markFolderRead,
+    emptyCurrentTrash,
+  });
 
   const confirmationDialogsOpen = Boolean(
     confirmDeleteFolder
@@ -1640,26 +1685,29 @@ function MailboxApp({
     <AppErrorBoundary>
       <MessageListPane
         mailboxPending={mailboxView.pending} mailboxUnavailable={mailboxView.unavailable}
-        mailboxError={mailboxView.error} onRetryMailbox={() => { void retryMailbox().catch(() => undefined); }}
-        notice={<><AccountLoginRecovery accounts={accounts} accountScope={accountScope}
-          nativeSettings={useNativeSettingsWindow} changeAccountScope={changeAccountScope}
-          selectSettingsAccount={selectSettingsAccount} openSection={openMobileSettingsSection}
-          onRepairCredentials={repairCredentials} repairError={repairError} />
-          {refreshError && <div className="message-list-refresh-error" role="status">
-            <span>同步未完成 · {refreshError}</span>
-            <button type="button" disabled={isBackgroundSyncRunning} onClick={handleRefreshAction}>重试同步</button>
-          </div>}
-          {deleteRefreshError && <div className="message-list-refresh-error" role="alert">
-            <span>{deleteRefreshError}</span><button type="button" onClick={() => { void retryDeleteRefresh(); }}>重试刷新</button>
-          </div>}
-        </>}
+        mailboxError={mailboxView.error} onRetryMailbox={handleRetryMailboxAction}
+        notice={<MessageListNotice
+          accounts={accounts}
+          accountScope={accountScope}
+          nativeSettings={useNativeSettingsWindow}
+          changeAccountScope={changeAccountScope}
+          selectSettingsAccount={selectSettingsAccount}
+          openSection={openMobileSettingsSection}
+          onRepairCredentials={repairCredentials}
+          repairError={repairError}
+          refreshError={refreshError}
+          isBackgroundSyncRunning={isBackgroundSyncRunning}
+          onRefreshRetry={handleRefreshAction}
+          deleteRefreshError={deleteRefreshError}
+          onDeleteRefreshRetry={handleRetryDeleteRefreshAction}
+        />}
         mobile={isMobileApp}
         {...listSelectionProps}
         showAccountSource={accountScope === 'all'}
         accountSourceLabels={accountSourceLabels}
         appliedQuery={appliedQuery}
         onOpenNavigation={isMobileApp ? undefined : showNarrowSidebar}
-        onCompose={isMobileApp ? undefined : () => handleComposeNew(undefined)}
+        onCompose={isMobileApp ? undefined : handleComposeFromList}
         filter={filter}
         listMode={listMode}
         listSort={listSort}
@@ -1746,7 +1794,7 @@ function MailboxApp({
         selectedWarnExternalSender={selectedWarnExternalSender}
         selectedInterceptsHttps={selectedInterceptsHttps}
         onOpenHttpsLink={handleOpenHttpsLink}
-        onAiError={(message) => showMessageToast(message, 'error')}
+        onAiError={handleReaderAiError}
         quickReplyBody={quickReplyBody}
         readerReplyRef={readerReplyRef}
         quickReplyComposerActive={quickReplyComposerActive}
@@ -1844,7 +1892,7 @@ function MailboxApp({
               />
               {messageListContent}
               {!mobileSelectionMode && <MobileBottomNav
-                onComposeIntent={useNativeComposerWindow ? undefined : preloadComposerWindow}
+                onComposeIntent={handleComposeIntent}
                 onCompose={() => handleComposeNew(undefined)}
               />}
           </MobileScreenSurface>
@@ -1899,7 +1947,7 @@ function MailboxApp({
         onRefresh={handleRefreshAction}
       />
       <Sidebar
-        onComposeIntent={useNativeComposerWindow ? undefined : preloadComposerWindow}
+        onComposeIntent={handleComposeIntent}
         accountScope={accountScope}
         accounts={accounts}
         folders={folders}
@@ -1911,46 +1959,28 @@ function MailboxApp({
         savedSearches={savedSearches}
         customFolderName={customFolderName}
         onAccountScopeChange={handleMailboxAccountScopeChange}
-        onSetDefaultAccount={(accountId) => {
-          setDefaultAccount(accountId).catch((error) => setStatus(String(error)));
-        }}
-        onCompose={() => handleComposeNew(undefined)}
+        onSetDefaultAccount={handleSidebarSetDefaultAccount}
+        onCompose={handleComposeFromList}
         onSavedSearchNameChange={setSavedSearchName}
-        onSaveCurrentSearch={() => saveCurrentSearch(queryDraft, filter, searchScope)}
-        onRunSavedSearch={(savedSearch) => {
-          runSavedSearch(savedSearch).catch((error) => setStatus(String(error)));
-        }}
+        onSaveCurrentSearch={handleSidebarSaveCurrentSearch}
+        onRunSavedSearch={handleSidebarSavedSearch}
         onDeleteSavedSearch={deleteSavedSearch}
         onCustomFolderNameChange={setCustomFolderName}
-        onCreateCustomFolder={() => {
-          createCustomFolder().catch((error) => setStatus(String(error)));
-        }}
-        onSelectFolder={(nextFolderId) => {
-          showNarrowList();
-          selectFolder(nextFolderId);
-        }}
-        onDropMessagesToFolder={(folder, messageIds) => {
-          moveMessagesToFolderByIds(folder, messageIds).catch((error) => setStatus(String(error)));
-        }}
-        onFolderFavoriteChange={(folder, isFavorite) => {
-          setStatus(isFavorite ? `已固定到常用邮箱：${folder.name}` : `已从常用邮箱移除：${folder.name}`);
-        }}
+        onCreateCustomFolder={handleSidebarCreateFolder}
+        onSelectFolder={handleSidebarSelectFolder}
+        onDropMessagesToFolder={handleSidebarDropMessages}
+        onFolderFavoriteChange={handleSidebarFavoriteChange}
         onRenamingFolderNameChange={setRenamingFolderName}
-        onRenameFolder={(folder) => {
-          try {
-            renameCustomFolder(folder).catch((error) => setStatus(String(error)));
-          } catch (error) {
-            setStatus(String(error));
-          }
-        }}
-        onCancelRename={() => setRenamingFolderId(null)}
+        onRenameFolder={handleSidebarRenameFolder}
+        onCancelRename={handleSidebarCancelRename}
         onStartRename={startRenameCustomFolder}
-        onDeleteFolder={(folder) => { deleteCustomFolder(folder); }}
-        onMarkFolderRead={(folder) => { markFolderRead(folder).catch((error) => setStatus(String(error))); }}
-        onEmptyTrash={() => { emptyCurrentTrash(); }}
+        onDeleteFolder={handleSidebarDeleteFolder}
+        onMarkFolderRead={handleSidebarMarkRead}
+        onEmptyTrash={handleSidebarEmptyTrash}
         onOpenSettings={openMobileSettings}
-        onSettingsIntent={useNativeSettingsWindow ? undefined : () => preloadSettingsOverlay()}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onSettingsIntent={handleSettingsIntent}
+        onSettingsPressIntent={handleSettingsPressIntent}
+        onOpenShortcuts={handleOpenShortcuts}
         onCloseNavigation={showNarrowList}
       />
 

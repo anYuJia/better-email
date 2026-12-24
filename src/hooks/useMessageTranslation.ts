@@ -35,12 +35,31 @@ const idleState: MessageTranslationState = {
 const translationCache = new Map<string, string>();
 const translationSources = new Map<string, Pick<TranslationSource, 'body' | 'html'>>();
 const MAX_CACHED_TRANSLATIONS = 20;
+const MAX_CACHED_TRANSLATION_BYTES = 2 * 1024 * 1024;
 
-export function cacheTranslation(key: string, content: string): void {
+function translationCacheBytes(key: string): number {
+  const source = translationSources.get(key);
+  return (translationCache.get(key)?.length ?? 0)
+    + (source?.body.length ?? 0)
+    + (source?.html.length ?? 0);
+}
+
+export function cacheTranslation(
+  key: string,
+  content: string,
+  source?: Pick<TranslationSource, 'body' | 'html'>,
+): void {
+  if (source) translationSources.set(key, source);
   translationCache.delete(key);
   translationCache.set(key, content);
-  while (translationCache.size > MAX_CACHED_TRANSLATIONS) {
+  let totalBytes = 0;
+  for (const cachedKey of translationCache.keys()) totalBytes += translationCacheBytes(cachedKey);
+  while (
+    translationCache.size > 0
+    && (translationCache.size > MAX_CACHED_TRANSLATIONS || totalBytes > MAX_CACHED_TRANSLATION_BYTES)
+  ) {
     const oldest = translationCache.keys().next().value!;
+    totalBytes -= translationCacheBytes(oldest);
     translationCache.delete(oldest);
     translationSources.delete(oldest);
   }
@@ -67,6 +86,18 @@ function translationProviderFingerprint(config: AiServiceConfig, targetLanguage:
   ]);
 }
 
+/**
+ * Inline attachment URLs are delivery details, not a change in the email's
+ * remote-content policy. Normalize CID pending/asset fallbacks so resolving an
+ * inline image does not discard an already completed translation.
+ */
+function normalizeTranslationHtmlPolicy(html: string): string {
+  return html
+    .replace(/\bsrc=(["'])(?:cid:|asset:|data:image\/)[^"']*\1/gi, 'src="inline-resource"')
+    .replace(/\sdata-better-email-attachment-id=(["'])\d+\1/gi, '')
+    .replace(/\sdata-better-email-inline-cid=(["'])[^"']*\1/gi, ' src="inline-resource"');
+}
+
 export default function useMessageTranslation(
   message: Message | null,
   options: MessageTranslationOptions = {},
@@ -76,33 +107,52 @@ export default function useMessageTranslation(
     key: `${message.account_id}:${message.id}`, messageId: message.id,
     body: message.body, html: options.sourceHtml?.trim() || message.sanitized_html.trim() || '',
   } : null, [message?.account_id, message?.id, message?.body, message?.sanitized_html, options.sourceHtml]);
+  const resetKey = source
+    ? `${source.key}\u0000${source.body}\u0000${normalizeTranslationHtmlPolicy(source.html)}`
+    : '';
   const assessment: TranslationAssessment | null = useMemo(() => source
     ? assessTranslationNeed(source.body, source.html) : null, [source?.body, source?.html]);
-  const preparedSource = useMemo(() => source
-    ? prepareTranslationSource(source.body, source.html) : null, [source?.body, source?.html]);
+  const preparedSourceRef = useRef<{ source: TranslationSource; prepared: ReturnType<typeof prepareTranslationSource> } | null>(null);
   const activeSource = useRef(source);
+  const activeResetKeyRef = useRef(resetKey);
   const stateSource = useRef<TranslationSource | null>(null);
+  const stateResetKeyRef = useRef<string>('');
   const generation = useRef(0);
   const pending = useRef<TranslationSource | null>(null);
   const callbacks = useRef(options);
   callbacks.current = options;
   if (activeSource.current !== source) {
+    const previousResetKey = activeResetKeyRef.current;
     activeSource.current = source;
-    generation.current += 1;
-    pending.current = null;
+    preparedSourceRef.current = null;
+    if (previousResetKey !== resetKey) {
+      generation.current += 1;
+      pending.current = null;
+    }
   }
+  activeResetKeyRef.current = resetKey;
   useEffect(() => {
     stateSource.current = null;
+    stateResetKeyRef.current = '';
     setState(idleState);
-  }, [source]);
+  }, [resetKey]);
   useEffect(() => () => { generation.current += 1; }, []);
 
   const needsTranslation = assessment !== null && assessment.foreign;
   const translate = useCallback(async () => {
-    if (!source || source !== activeSource.current || !needsTranslation || !preparedSource || pending.current === source) return;
+    if (
+      !source || source !== activeSource.current || !needsTranslation
+      || (pending.current && stateResetKeyRef.current === resetKey)
+    ) return;
+    // 只有用户真正点击翻译时才扫描/分词整封邮件，并缓存本次准备结果。
+    const preparedSource = preparedSourceRef.current?.source === source
+      ? preparedSourceRef.current.prepared
+      : prepareTranslationSource(source.body, source.html);
+    preparedSourceRef.current = { source, prepared: preparedSource };
     const request = ++generation.current;
-    const isCurrent = () => request === generation.current && activeSource.current === source;
+    const isCurrent = () => request === generation.current && activeResetKeyRef.current === resetKey;
     stateSource.current = source;
+    stateResetKeyRef.current = resetKey;
     pending.current = source;
     setState({ ...idleState, messageId: source.messageId, status: 'translating', format: preparedSource.format });
     try {
@@ -126,8 +176,7 @@ export default function useMessageTranslation(
       const safeModelOutput = preparedSource.format === 'html'
         ? sanitizeTranslatedHtml(result.content) : result.content;
       const translation = preparedSource.restore(safeModelOutput);
-      cacheTranslation(cacheKey, translation);
-      translationSources.set(cacheKey, { body: source.body, html: source.html });
+      cacheTranslation(cacheKey, translation, { body: source.body, html: source.html });
       setState({ messageId: source.messageId, status: 'success', translation,
         format: preparedSource.format, serviceType: result.service_type, error: '', showTranslation: true });
       callbacks.current.setStatus?.('已翻译为中文');
@@ -140,22 +189,23 @@ export default function useMessageTranslation(
     } finally {
       if (isCurrent()) pending.current = null;
     }
-  }, [source, needsTranslation, preparedSource]);
+  }, [source, needsTranslation, resetKey]);
 
   const toggleTranslation = useCallback(() => {
-    if (stateSource.current !== activeSource.current) return;
+    if (stateResetKeyRef.current !== resetKey) return;
     setState((current) => current.status === 'success' ? { ...current, showTranslation: !current.showTranslation } : current);
-  }, []);
+  }, [resetKey]);
   const resetForMessage = useCallback(() => {
     generation.current += 1;
     pending.current = null;
     stateSource.current = null;
+    stateResetKeyRef.current = '';
     setState(idleState);
   }, []);
 
   return {
     assessment, needsTranslation,
-    translationState: stateSource.current === source ? state : idleState,
+    translationState: stateSource.current && stateResetKeyRef.current === resetKey ? state : idleState,
     translate, toggleTranslation, resetForMessage,
   };
 }

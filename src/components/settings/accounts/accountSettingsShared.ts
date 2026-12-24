@@ -18,7 +18,7 @@ export function protocolLabel(protocol: string) {
 export function protocolHint(protocol: IncomingProtocol | string) {
   return protocol === 'pop3'
     ? 'POP3 只同步收件箱，适合保留本地副本。'
-    : 'IMAP 会同步远端文件夹和状态。';
+    : 'IMAP 会同步服务器上的文件夹和邮件状态。';
 }
 
 export function syncModeLabel(syncMode: string) {
@@ -28,5 +28,5 @@ export function syncModeLabel(syncMode: string) {
 
 export function accountDialogTitle(mode: AccountDialogMode) {
   if (mode === 'config') return '账号配置';
-  return '删除账号';
+  return '移除账号';
 }

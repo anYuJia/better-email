@@ -46,6 +46,8 @@ describe('accountConnectionSettings pure functions', () => {
       incoming_protocol: 'imap',
       auth_type: 'oauth2',
       sync_mode: 'push',
+      cross_account_risk_warning: true,
+      auto_download_attachments: false,
       remote_images_allowed: true,
       block_external_mailboxes: false,
       intercept_https_links: true,
@@ -90,6 +92,12 @@ describe('accountConnectionSettings pure functions', () => {
       { ...baseAccount, block_external_mailboxes: true },
     )).toBe(true);
   });
+
+  it.each(['cross_account_risk_warning', 'auto_download_attachments'] as const)(
+    'enables saving when only %s changes', (field) => {
+      expect(isAccountConnectionDirty(baseAccount, { ...baseAccount, [field]: !baseAccount[field] })).toBe(true);
+    },
+  );
 
   it('equal returns false when any other connection field differs', () => {
     const a = { ...baseAccount, sync_mode: 'manual' };

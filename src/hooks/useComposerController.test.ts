@@ -359,16 +359,20 @@ describe('asynchronous composer opening ownership', () => {
     expect(mocks.setStatus).not.toHaveBeenCalledWith(expect.stringContaining('old detail failed'));
   });
 
-  it('still rejects a current preparation failure so the caller can show the error', async () => {
+  it('reports a current preparation failure and leaves the action available for retry', async () => {
     mockInvoke.mockImplementation(async (command) => {
       if (command === 'get_message_detail') throw new Error('current detail failed');
       return { revision: 0, payload: null };
     });
-    const { result } = renderComposer();
+    const { result, mocks } = renderComposer();
     await act(async () => {
-      await expect(result.current.composeFromMessage(summary, 'reply')).rejects.toThrow('current detail failed');
+      await expect(result.current.composeFromMessage(summary, 'reply')).resolves.toBe(false);
     });
+    expect(mocks.setStatus).toHaveBeenLastCalledWith(expect.stringContaining('请重新选择回复或转发'));
     expect(result.current.draft).toEqual(emptyDraft);
+    mockInvoke.mockResolvedValueOnce(fullMessage);
+    await act(async () => { await result.current.composeFromMessage(summary, 'reply'); });
+    expect(result.current.draft.subject).toBe('Re: Earlier reply');
   });
 });
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Account, AccountScope } from '../app/types';
 import { IPC } from '../ipc/commands';
+import { markAccountMetadataMutated } from '../app/accountMetaFreshness';
 import { invoke } from '../tauriBridge';
 import {
   accountScopedSettingKeys,
@@ -105,6 +106,7 @@ export default function useAccountScopedSettings({
       });
       const updatedById = new Map(result.updated.map((account) => [account.id, account]));
       if (result.updated.length > 0) {
+        markAccountMetadataMutated();
         setAccounts((current) => current.map((account) => updatedById.get(account.id) ?? account));
         setAccount((current) => current ? updatedById.get(current.id) ?? current : current);
         setAccountForm((current) => current ? updatedById.get(current.id) ?? current : current);

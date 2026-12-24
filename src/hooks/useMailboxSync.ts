@@ -127,7 +127,7 @@ export default function useMailboxSync({
       window.clearTimeout(refreshNoticeTimeoutRef.current);
     }
     setRefreshNotice(null);
-    setStatus('正在同步服务器邮件...');
+    setStatus('正在同步服务器邮件…');
     try {
       const run = await invoke<SyncRun>(IPC.SyncImapHeaders, { accountId: syncAccountId });
       setSyncRuns?.((current) => [run, ...current].slice(0, 10));

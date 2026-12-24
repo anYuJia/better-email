@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { VolumeX } from 'lucide-react';
 import type { ThreadSummary } from '../app/types';
 import { formatDate, formatListDate } from '../mailUtils';
-import { calculateVisibleRange } from './messageListLayout';
+import { calculateMessageWindow } from './messageListLayout';
 import useVirtualRowMeasurements from '../hooks/useVirtualRowMeasurements';
 
 /**
@@ -57,7 +57,7 @@ export default function ThreadListView({
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const onHeightsChanged = useCallback(() => setMeasurementVersion((value) => value + 1), []);
   const [visibleRange, setVisibleRange] = useState(() =>
-    calculateVisibleRange([], 0, 600),
+    calculateMessageWindow([], 0, 600),
   );
 
   const layout = useMemo(() => {
@@ -81,30 +81,49 @@ export default function ThreadListView({
   const visibleRangeRef = useRef(visibleRange);
   visibleRangeRef.current = visibleRange;
 
-  // 布局或视口高度变化时，用当前滚动位置重新计算可见范围，避免渲染缺口。
-  useLayoutEffect(() => {
-    setVisibleRange((current) => {
-      const next = calculateVisibleRange(layoutRef.current, listRef.current?.scrollTop ?? 0, viewportHeightRef.current);
-      return next.startIdx === current.startIdx && next.endIdx === current.endIdx ? current : next;
-    });
-  }, [layout, viewportHeight]);
+  const updateWindow = useCallback((scrollTop: number) => {
+    const current = visibleRangeRef.current;
+    const next = calculateMessageWindow(layoutRef.current, scrollTop, viewportHeightRef.current);
+    if (next.startIdx === current.startIdx && next.endIdx === current.endIdx
+      && next.firstOnscreen === current.firstOnscreen && next.lastOnscreen === current.lastOnscreen) return;
+    visibleRangeRef.current = next;
+    setVisibleRange(next);
+  }, []);
 
-  // 当活动会话变化时（如通过键盘导航切换），保持其在视口可见
   useLayoutEffect(() => {
-    if (!activeThread || !listRef.current) return;
-    const index = threads.findIndex((t) => t.thread_key === activeThread.thread_key);
-    if (index === -1) return;
-    const row = layout[index];
-    if (!row) return;
+    updateWindow(listRef.current?.scrollTop ?? 0);
+  }, [layout, viewportHeight, updateWindow]);
+
+  const previousSelection = useRef<string | undefined>();
+  useLayoutEffect(() => {
+    const key = activeThread?.thread_key;
     const list = listRef.current;
-    const currentScrollTop = list.scrollTop;
-    const clientHeight = list.clientHeight || viewportHeight;
-    if (row.top < currentScrollTop) {
-      list.scrollTop = row.top;
-    } else if (row.top + row.height > currentScrollTop + clientHeight) {
-      list.scrollTop = row.top + row.height - clientHeight;
+    if (!key) {
+      previousSelection.current = undefined;
+      return;
     }
-  }, [activeThread?.thread_key, layout, threads, viewportHeight]);
+    if (!list) return;
+    const row = layout[threads.findIndex((thread) => thread.thread_key === key)];
+    // 列表/线程数据尚未就绪时不提前写入 previousSelection，否则之后
+    // 数据到达会被误判为“选中项没变”，永远不滚动到目标会话。
+    if (!row) return;
+    const selectionChanged = key !== previousSelection.current;
+    previousSelection.current = key;
+    const height = list.clientHeight || viewportHeight;
+    if (row.top < list.scrollTop) list.scrollTop = row.top;
+    else if (row.top + row.height > list.scrollTop + height) {
+      list.scrollTop = Math.max(0, row.top + row.height - height);
+    }
+    updateWindow(list.scrollTop);
+    if (list.contains(document.activeElement)) {
+      const focusRow = () => {
+        rowNodes.current.get(key)?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+      };
+      focusRow();
+      // 目标行可能刚被重新纳入虚拟窗口，等 React 提交节点后再聚焦一次。
+      if (selectionChanged) requestAnimationFrame(focusRow);
+    }
+  }, [activeThread?.thread_key, layout, threads, viewportHeight, updateWindow]);
 
   useLayoutEffect(() => {
     const listElement = listRef.current;
@@ -137,13 +156,7 @@ export default function ThreadListView({
     }
     rafIdRef.current = requestAnimationFrame(() => {
       rafIdRef.current = null;
-      const next = calculateVisibleRange(layoutRef.current, nextScrollTop, viewportHeightRef.current);
-      if (
-        next.startIdx !== visibleRangeRef.current.startIdx ||
-        next.endIdx !== visibleRangeRef.current.endIdx
-      ) {
-        setVisibleRange(next);
-      }
+      updateWindow(nextScrollTop);
     });
   }
 
@@ -155,6 +168,9 @@ export default function ThreadListView({
     return items;
   }, [threads, visibleRange]);
 
+  const selectedIndex = threads.findIndex((thread) => thread.thread_key === activeThread?.thread_key);
+  const tabStopIndex = selectedIndex >= visibleRange.firstOnscreen && selectedIndex <= visibleRange.lastOnscreen
+    ? selectedIndex : visibleRange.firstOnscreen;
   const measuredRows = useMemo(() => visibleThreads.map(({ thread }) => ({
     key: thread.thread_key, type: 'message' as const,
   })), [visibleThreads]);
@@ -211,7 +227,9 @@ export default function ThreadListView({
                     activeThread?.thread_key === thread.thread_key ? 'selected' : '',
                     hasUnread ? 'is-unread' : 'is-read',
                   ].filter(Boolean).join(' ')}
-                  aria-keyshortcuts="Enter Shift+F10"
+                  data-thread-key={thread.thread_key}
+                  tabIndex={index === tabStopIndex ? 0 : -1}
+                  aria-keyshortcuts="ArrowDown ArrowUp J K Enter Shift+F10"
                   onClick={() => onOpenThread(thread)}
                   onContextMenu={(event) => {
                     event.preventDefault();

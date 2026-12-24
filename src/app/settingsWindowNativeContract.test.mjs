@@ -11,6 +11,7 @@ const standaloneSource = readFileSync(
   'utf8',
 );
 const appSource = readFileSync(join(repoRoot, 'src/App.tsx'), 'utf8');
+const nativePrewarmSource = readFileSync(join(repoRoot, 'src/hooks/useNativeSurfacePrewarm.ts'), 'utf8');
 const onboardingSource = readFileSync(join(repoRoot, 'src/hooks/useOnboardingAccount.ts'), 'utf8');
 const navigationSource = readFileSync(
   join(repoRoot, 'src/hooks/useMailboxNavigation.ts'),
@@ -33,6 +34,7 @@ describe('standalone settings native-window lifecycle contract', () => {
     expect(capability.windows).toContain('settings');
     expect(capability.permissions).toContain('core:webview:allow-create-webview-window');
     expect(capability.permissions).toContain('core:window:allow-destroy');
+    expect(capability.permissions).toContain('core:window:allow-is-visible');
   });
 
   it('creates a hidden settings WebView and reveals it only after readiness', () => {
@@ -66,7 +68,8 @@ describe('standalone settings native-window lifecycle contract', () => {
     expect(appSource).toContain("requestedSettingsSection = 'general'");
     expect(appSource).toContain("useCallback((section: SettingsSectionId = 'general')");
     expect(appSource).toContain("openDesktopSettingsWindow('general')");
-    expect(appSource).toContain('prewarmSettingsWindow');
+    expect(appSource).toContain('useNativeSurfacePrewarm');
+    expect(nativePrewarmSource).toContain('prewarmSettingsWindow');
     expect(navigationSource).toContain('setActiveSettingsSection(DEFAULT_SETTINGS_SECTION)');
     expect(standaloneSource).toContain('return isSettingsSectionId(requested) ? requested : DEFAULT_SETTINGS_SECTION');
   });

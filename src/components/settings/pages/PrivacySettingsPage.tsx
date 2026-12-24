@@ -50,7 +50,7 @@ export default function PrivacySettingsPage({
         accounts={accounts}
         onSelectAccount={onAccountFormChange}
         title="请先添加邮箱账号"
-        description="隐私与安全设置需要绑定邮箱账号。请从下方选择账号或使用顶部的邮箱范围选择器继续。"
+        description="隐私与安全设置需要绑定邮箱账号。请从下方选择账号，或使用顶部的账号切换器继续。"
       />
     );
   }

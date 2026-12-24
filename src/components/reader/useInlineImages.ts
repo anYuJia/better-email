@@ -7,6 +7,9 @@ import { logError } from '../../app/logger';
 
 /** Max attachment size allowed for Data URL fallback (2 MB). Larger files stay on asset URL path only. */
 const INLINE_IMAGE_DATA_URL_FALLBACK_MAX_BYTES = 2 * 1024 * 1024;
+const INLINE_IMAGE_DATA_URL_FALLBACK_MAX_COUNT = 8;
+const INLINE_IMAGE_DATA_URL_FALLBACK_TOTAL_BYTES = 8 * 1024 * 1024;
+const INLINE_IMAGE_DATA_URL_FALLBACK_TOTAL_CHARS = 12 * 1024 * 1024;
 
 export function attachmentErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
@@ -43,6 +46,14 @@ export default function useInlineImages({
   /** Attachments already attempted via Data URL fallback (success or failure) — avoid re-trigger. */
   const inlineImageDataUrlAttemptsRef = useRef<Set<number>>(new Set());
   const inlineImageUrlInFlightRef = useRef<Set<number>>(new Set());
+  const inlineImageDataUrlBytesRef = useRef(0);
+  const inlineImageDataUrlCharsRef = useRef(0);
+  const pendingInlinePatchesRef = useRef<{
+    assets: Record<number, string>;
+    data: Record<number, string>;
+    errors: Record<number, string>;
+  }>({ assets: {}, data: {}, errors: {} });
+  const pendingInlineFlushRef = useRef(false);
   const onFetchBodyRef = useRef(onFetchBody);
 
   useEffect(() => {
@@ -61,6 +72,10 @@ export default function useInlineImages({
     inlineImageDownloadAttemptsRef.current = new Set();
     inlineImageDataUrlAttemptsRef.current = new Set();
     inlineImageUrlInFlightRef.current = new Set();
+    inlineImageDataUrlBytesRef.current = 0;
+    inlineImageDataUrlCharsRef.current = 0;
+    pendingInlinePatchesRef.current = { assets: {}, data: {}, errors: {} };
+    pendingInlineFlushRef.current = false;
 
     return () => {
       // Also invalidate requests when the hook unmounts. For a normal rerender
@@ -108,53 +123,98 @@ export default function useInlineImages({
     const generation = inlineImageRefreshGenerationRef.current;
     const inFlight = inlineImageUrlInFlightRef.current;
     const isCurrent = () => generation === inlineImageRefreshGenerationRef.current;
+    const scheduleInlinePatch = (patch: {
+      assets?: Record<number, string>;
+      data?: Record<number, string>;
+      errors?: Record<number, string>;
+    }) => {
+      const pending = pendingInlinePatchesRef.current;
+      Object.assign(pending.assets, patch.assets ?? {});
+      Object.assign(pending.data, patch.data ?? {});
+      Object.assign(pending.errors, patch.errors ?? {});
+      if (pendingInlineFlushRef.current) return;
+      pendingInlineFlushRef.current = true;
+      // 同一 tick 内完成的图片合并为一次 React 提交；跨异步完成的图片仍可渐进显示。
+      queueMicrotask(() => {
+        pendingInlineFlushRef.current = false;
+        if (generation !== inlineImageRefreshGenerationRef.current) return;
+        const next = pendingInlinePatchesRef.current;
+        pendingInlinePatchesRef.current = { assets: {}, data: {}, errors: {} };
+        if (Object.keys(next.assets).length > 0) {
+          setInlineImageAssetUrls((current) => ({ ...current, ...next.assets }));
+        }
+        if (Object.keys(next.data).length > 0) {
+          setInlineImageDataUrls((current) => ({ ...current, ...next.data }));
+        }
+        if (Object.keys(next.errors).length > 0) {
+          setAttachmentErrors((current) => ({ ...current, ...next.errors }));
+        }
+      });
+    };
     readyInlineImages.forEach(async (attachment) => {
       inFlight.add(attachment.id);
       try {
+        let needsFallback = false;
         try {
           const assetUrl = await localFileAssetUrl(attachment.local_path);
           if (!isCurrent()) return;
-          if (assetUrl && assetUrl.trim()) {
-            setInlineImageAssetUrls((current) => ({
-              ...current,
-              [attachment.id]: assetUrl,
-            }));
+          const validAssetUrl = assetUrl?.trim() ?? '';
+          if (validAssetUrl) {
+            scheduleInlinePatch({ assets: { [attachment.id]: validAssetUrl } });
             return;
           }
-        } catch (e) {
-          if (!isCurrent()) return;
-          logError('Failed to get local asset URL, falling back to data URL if size allows', e);
-        }
-
-        if (!isCurrent()) return;
-
-        // Only fall back for small attachments to keep React state bounded.
-        if (
-          typeof attachment.size_bytes === 'number'
-          && attachment.size_bytes > INLINE_IMAGE_DATA_URL_FALLBACK_MAX_BYTES
-        ) {
-          inlineImageDataUrlAttemptsRef.current.add(attachment.id);
-          setAttachmentErrors((current) => ({
-            ...current,
-            [attachment.id]: '内嵌图片资源地址不可用，且附件过大无法使用备用预览。',
-          }));
-          return;
-        }
-
-        inlineImageDataUrlAttemptsRef.current.add(attachment.id);
-        try {
-          const dataUrl = await invoke<string>(IPC.ReadAttachmentDataUrl, { attachmentId: attachment.id });
-          if (!isCurrent() || !dataUrl.trim()) return;
-          setInlineImageDataUrls((current) => ({
-            ...current,
-            [attachment.id]: dataUrl,
-          }));
+          needsFallback = true;
         } catch (error) {
           if (!isCurrent()) return;
-          setAttachmentErrors((current) => ({
-            ...current,
-            [attachment.id]: attachmentErrorMessage(error),
-          }));
+          logError('Failed to get local asset URL, falling back to data URL if size allows', error);
+          needsFallback = true;
+        }
+        if (!needsFallback || !isCurrent()) return;
+
+        const dataUrlAttempts = inlineImageDataUrlAttemptsRef.current;
+        const sizeBytes = typeof attachment.size_bytes === 'number' && attachment.size_bytes > 0
+          ? attachment.size_bytes : 0;
+        const estimatedChars = sizeBytes > 0
+          ? Math.min(INLINE_IMAGE_DATA_URL_FALLBACK_TOTAL_CHARS, Math.ceil(sizeBytes * 1.5) + 1024)
+          : 2_800_000;
+        if (
+          (typeof attachment.size_bytes === 'number'
+            && attachment.size_bytes > INLINE_IMAGE_DATA_URL_FALLBACK_MAX_BYTES)
+          || dataUrlAttempts.size >= INLINE_IMAGE_DATA_URL_FALLBACK_MAX_COUNT
+          || inlineImageDataUrlBytesRef.current + sizeBytes > INLINE_IMAGE_DATA_URL_FALLBACK_TOTAL_BYTES
+          || inlineImageDataUrlCharsRef.current + estimatedChars > INLINE_IMAGE_DATA_URL_FALLBACK_TOTAL_CHARS
+        ) {
+          dataUrlAttempts.add(attachment.id);
+          scheduleInlinePatch({
+            errors: { [attachment.id]: '内嵌图片资源地址不可用，且备用预览超出单张/整封大小限制。' },
+          });
+          return;
+        }
+        // 同步预留整封预算：并发 IPC 返回先后不同也不会突破总量上限。
+        inlineImageDataUrlBytesRef.current += sizeBytes;
+        inlineImageDataUrlCharsRef.current += estimatedChars;
+        dataUrlAttempts.add(attachment.id);
+        try {
+          const dataUrl = await invoke<string>(IPC.ReadAttachmentDataUrl, { attachmentId: attachment.id });
+          if (!isCurrent()) return;
+          if (!dataUrl.trim()) {
+            inlineImageDataUrlCharsRef.current = Math.max(0, inlineImageDataUrlCharsRef.current - estimatedChars);
+            return;
+          }
+          if (dataUrl.length > 2_800_000
+            || inlineImageDataUrlCharsRef.current - estimatedChars + dataUrl.length > INLINE_IMAGE_DATA_URL_FALLBACK_TOTAL_CHARS) {
+            inlineImageDataUrlCharsRef.current = Math.max(0, inlineImageDataUrlCharsRef.current - estimatedChars);
+            scheduleInlinePatch({
+              errors: { [attachment.id]: '内嵌图片备用预览总量已达上限，请重新下载附件或使用资源地址查看。' },
+            });
+            return;
+          }
+          inlineImageDataUrlCharsRef.current += dataUrl.length - estimatedChars;
+          scheduleInlinePatch({ data: { [attachment.id]: dataUrl } });
+        } catch (error) {
+          if (!isCurrent()) return;
+          inlineImageDataUrlCharsRef.current = Math.max(0, inlineImageDataUrlCharsRef.current - estimatedChars);
+          scheduleInlinePatch({ errors: { [attachment.id]: attachmentErrorMessage(error) } });
         }
       } finally {
         inFlight.delete(attachment.id);

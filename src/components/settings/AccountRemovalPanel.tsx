@@ -91,8 +91,7 @@ export default function AccountRemovalPanel({
           }}
         />
         <small className="st-field-hint">
-          下方灰色文字仅为示例，不会自动填入；请手动输入要移除账号的完整邮箱地址
-          <strong>{account.email}</strong>。
+          请输入要移除账号的完整邮箱地址：<strong>{account.email}</strong>
         </small>
       </label>
       {confirmationMismatch && (
@@ -102,8 +101,8 @@ export default function AccountRemovalPanel({
         label="同时删除本机保存的登录凭据"
         description={
           deleteSecret
-            ? '若勾选，将从本地 SQLite 凭据记录中删除此账号的登录密码/授权 Token。'
-            : '提示：若不勾选，该账号的登录凭据仍将保留在本地 SQLite 数据库的凭据表中。'
+            ? '移除账号时会一并删除保存在本机的登录密码或授权令牌。'
+            : '不会删除保存在本机的登录密码或授权令牌。如不再使用此账号，建议保持勾选。'
         }
         checked={deleteSecret}
         disabled={pending}
@@ -155,7 +154,7 @@ export default function AccountRemovalPanel({
       <section className="st-section settings-account-danger" aria-labelledby="remove-account-title">
         <div className="st-section-body settings-account-danger-body">
           <span className="st-section-heading">
-            <strong id="remove-account-title">删除账号</strong>
+            <strong id="remove-account-title">移除账号</strong>
             {!canRemove && <small>当前没有可移除的账号。</small>}
           </span>
           <SettingsButton

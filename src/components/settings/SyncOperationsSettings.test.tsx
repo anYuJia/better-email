@@ -168,7 +168,7 @@ describe('SyncOperationsSettings', () => {
 
     expect(screen.queryByRole('combobox', { name: '选择 Projects/日本語 的本地文件夹' })).toBeNull();
     expect(screen.getByRole('button', { name: /创建并同步/ })).not.toBeNull();
-    expect(screen.getByText('需要同步的目录可直接创建对应的本地文件夹。')).not.toBeNull();
+    expect(screen.getByText('需要同步的服务器文件夹可直接创建对应的本地文件夹。')).not.toBeNull();
   });
 
   it('maps, creates, and refreshes through the existing callbacks', () => {

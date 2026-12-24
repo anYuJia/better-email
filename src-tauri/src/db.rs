@@ -245,12 +245,34 @@ impl MailStore {
         store.seed_if_empty(should_seed_demo_data)?;
         // 启动时清理不再被任何草稿/发件箱引用的临时附件（异常退出后的孤儿文件按安全 TTL 清理）。
         let _ = store.prune_temp_attachments(std::time::Duration::from_secs(60));
+        let _ = store.prune_operational_history(30);
         db_info("[better-email][db] open ok");
         Ok(store)
     }
 
     pub(crate) fn database_identity(&self) -> &Path {
         &self.database_path
+    }
+
+    /// 清理终态任务与过期同步记录，避免按分钟/按次写入的历史表无限增长。
+    /// 保留期外只删除明确的终态行；运行中/排队任务和最近记录不受影响。
+    pub fn prune_operational_history(&self, retention_days: i64) -> MailResult<()> {
+        let days = retention_days.max(1);
+        let cutoff = (Utc::now() - Duration::days(days)).to_rfc3339();
+        self.with_conn(|conn| {
+            let transaction = conn.unchecked_transaction()?;
+            transaction.execute(
+                "DELETE FROM sync_runs WHERE started_at < ?1",
+                params![cutoff],
+            )?;
+            transaction.execute(
+                "DELETE FROM background_tasks
+                 WHERE status IN ('done', 'failed', 'cancelled') AND created_at < ?1",
+                params![cutoff],
+            )?;
+            transaction.commit()?;
+            Ok(())
+        })
     }
 
     fn with_conn<T>(&self, f: impl FnOnce(&Connection) -> MailResult<T>) -> MailResult<T> {

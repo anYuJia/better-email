@@ -290,7 +290,12 @@ export function sanitizeTranslatedHtml(html: string): string {
 }
 
 export function assessTranslationNeed(body: string, sanitizedHtml: string): TranslationAssessment {
-  const sample = extractPlainText(body, sanitizedHtml);
+  // 语言判断只需要有代表性的样本；超长邮件/长引用不必在每次选中时全文正则扫描。
+  const ASSESSMENT_SAMPLE_CHARS = 32_000;
+  const sample = extractPlainText(
+    body.slice(0, ASSESSMENT_SAMPLE_CHARS),
+    sanitizedHtml.trim() ? sanitizedHtml.slice(0, ASSESSMENT_SAMPLE_CHARS) : '',
+  );
   const meaningfulLength = countMeaningfulChars(sample);
   if (meaningfulLength === 0) {
     return { language: 'empty', sampleLength: sample.length, meaningfulLength: 0, chineseRatio: 0, foreign: false };

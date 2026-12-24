@@ -87,7 +87,7 @@ pub async fn list_thread_messages(
     store: State<'_, MailStore>,
     account_id: Option<i64>,
     thread_key: String,
-    limit: i64,
+    limit: Option<i64>,
 ) -> MailResult<Vec<MessageSummary>> {
     let store = store.inner().clone();
     super::executor::database(move || store.list_thread_messages(account_id, thread_key, limit))

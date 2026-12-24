@@ -42,7 +42,7 @@ export function validateAiEndpointForRequest(endpoint: string, serviceType: 'htt
     throw externalError('AI 服务地址不是合法 URL，请检查协议、主机和路径。');
   }
   if (parsed.hash) {
-    throw externalError('AI 服务地址不允许包含 URL 片段（#...）。');
+      throw externalError('AI 服务地址不能包含 # 及之后的片段，请填写到接口路径为止。');
   }
   const path = parsed.pathname.replace(/\/+$/, '');
   if (serviceType === 'http' && path.endsWith('/completions') && !path.endsWith('/chat/completions')) {

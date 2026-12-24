@@ -238,11 +238,22 @@ describe('mail UI utilities', () => {
       sender_email: 'security@example.com',
       received_at: 'bad-date',
       subject: 'HTML message',
-      body: '<p>Rendered body</p><img src="https://example.com/open.png">',
+      body: '<p>Rendered body</p><p>Original ending &lt;draft&gt;.</p><img src="https://example.com/open.png">',
       snippet: 'Rendered body',
     });
     expect(htmlQuoted).toContain('> Rendered body');
+    expect(htmlQuoted).toContain('> Original ending <draft>.');
     expect(htmlQuoted).not.toContain('<img');
+
+    const plainMarkupSample = quoteMessage({
+      sender_name: 'Dev',
+      sender_email: 'dev@example.com',
+      received_at: 'bad-date',
+      subject: 'Code sample',
+      body: 'Use <a href="x">link</a> and <span>tag</span> literally.',
+      snippet: 'snippet',
+    });
+    expect(plainMarkupSample).toContain('> Use <a href="x">link</a> and <span>tag</span> literally.');
   });
 
   it('builds and deduplicates standards-compatible reply threading headers', () => {

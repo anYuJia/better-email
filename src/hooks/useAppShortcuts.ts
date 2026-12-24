@@ -37,14 +37,19 @@ type UseAppShortcutsOptions = {
   composeNew: () => void;
   setSelectedId: (messageId: number) => void;
   runBulkAction: (action: BulkMessageAction) => Promise<void>;
-  composeFromMessage: (message: MessageSummary, mode: ComposeMode) => void;
+  composeFromMessage: (message: MessageSummary, mode: ComposeMode) => void | Promise<unknown>;
   toggleStar: (message: MessageSummary) => Promise<void>;
   toggleRead: (message: MessageSummary) => Promise<void>;
   moveMessage: (message: MessageSummary, role: 'archive' | 'trash') => Promise<void>;
   toggleSidebarCollapse?: () => void;
   threads?: ThreadSummary[];
   activeThread?: ThreadSummary | null;
+  threadMessages?: MessageSummary[];
+  loadThreadMessages?: (thread: ThreadSummary) => Promise<MessageSummary[]>;
+  runThreadAction?: (thread: ThreadSummary, messages: MessageSummary[], action: BulkMessageAction) => Promise<void>;
   onOpenThread?: (thread: ThreadSummary) => void | Promise<MessageSummary[]>;
+  /** 手机离开阅读器后，隐藏的会话不能成为快捷键操作目标。 */
+  threadReaderAvailable?: boolean;
 };
 
 export default function useAppShortcuts(options: UseAppShortcutsOptions) {
@@ -76,15 +81,18 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
       setSelectedId(nextId);
     }
 
-    function selectRelativeThread(offset: number) {
+    function selectRelativeThread(offset: number, row: HTMLElement | null) {
       const { threads = [], activeThread, onOpenThread } = optionsRef.current;
       if (threads.length === 0 || !onOpenThread) return;
-      const currentIndex = activeThread
-        ? threads.findIndex((thread) => thread.thread_key === activeThread.thread_key)
-        : -1;
+      const anchor = row?.dataset.threadKey ?? activeThread?.thread_key;
+      const currentIndex = threads.findIndex((thread) => thread.thread_key === anchor);
       const nextIndex = Math.min(Math.max(currentIndex + offset, 0), threads.length - 1);
       const nextThread = threads[nextIndex];
-      if (nextThread && (!activeThread || nextThread.thread_key !== activeThread.thread_key)) {
+      if (row && nextThread.thread_key === activeThread?.thread_key) {
+        const buttons = row.closest('.thread-list')?.querySelectorAll<HTMLElement>('[data-thread-key]');
+        Array.from(buttons ?? []).find((item) => item.dataset.threadKey === nextThread.thread_key)?.focus();
+      }
+      if (nextThread.thread_key !== activeThread?.thread_key) {
         void onOpenThread(nextThread);
       }
     }
@@ -92,6 +100,27 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
     function runSafely(action: Promise<void>) {
       const { setStatus } = optionsRef.current;
       action.catch((error) => setStatus(String(error)));
+    }
+
+    async function runThreadShortcut(thread: ThreadSummary, key: string, shift: boolean) {
+      const { loadThreadMessages, runThreadAction, composeFromMessage, setStatus } = optionsRef.current;
+      if (!loadThreadMessages || !runThreadAction) return;
+      const members = await loadThreadMessages(thread);
+      const current = optionsRef.current;
+      if (current.listMode !== 'threads' || current.loadThreadMessages !== loadThreadMessages
+        || !current.threads?.some((item) => item.thread_key === thread.thread_key)) return;
+      const latest = members[members.length - 1];
+      if (!latest) { setStatus('会话中没有邮件'); return; }
+      if (key === 'r' || key === 'a' || key === 'f') {
+        await composeFromMessage(latest, key === 'f' ? 'forward' : key === 'a' || shift ? 'replyAll' : 'reply');
+        return;
+      }
+      const state = buildMessageCollectionActionState(members, 'thread');
+      const action = key === 's' ? (state.allStarred ? 'unstar' : 'star')
+        : key === 'm' ? (state.allRead ? 'unread' : 'read')
+        : key === 'e' ? 'archive' : 'trash';
+      if (state.entries.some((entry) => entry.action === action)) await runThreadAction(thread, members, action);
+      else setStatus('会话中没有可执行此操作的邮件');
     }
 
     function isInteractiveOverlayTarget(target: EventTarget | null): boolean {
@@ -248,10 +277,12 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
       if (withinReader && (key === 'arrowdown' || key === 'arrowup')) return;
       const focusedRow = event.target instanceof Element
         ? event.target.closest('.message-list .message-card[data-message-id]') : null;
+      const threadRow = event.target instanceof Element
+        ? event.target.closest<HTMLElement>('.thread-list [data-thread-key]') : null;
       if (key === 'j' || key === 'arrowdown') {
         event.preventDefault();
         if (listMode === 'threads') {
-          selectRelativeThread(1);
+          selectRelativeThread(1, threadRow);
         } else {
           selectRelativeMessage(1, focusedRow);
         }
@@ -260,14 +291,28 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
       if (key === 'k' || key === 'arrowup') {
         event.preventDefault();
         if (listMode === 'threads') {
-          selectRelativeThread(-1);
+          selectRelativeThread(-1, threadRow);
         } else {
           selectRelativeMessage(-1, focusedRow);
         }
         return;
       }
 
-      if (selectedMessages.length > 0) {
+      const memberRow = event.target instanceof Element
+        ? event.target.closest<HTMLElement>('.thread-message[data-message-id]') : null;
+      if (listMode === 'threads' && !memberRow
+        && optionsRef.current.threadReaderAvailable !== false
+        && (threadRow || !withinReader || document.querySelector('.thread-reader'))) {
+        const keys = ['r', 'a', 'f', 's', 'm', 'e', '#', 'delete', 'backspace'];
+        if (!keys.includes(key) || (key === 'a' && event.shiftKey)) return;
+        event.preventDefault();
+        const { threads, activeThread } = optionsRef.current;
+        const target = threadRow ? threads?.find((thread) => thread.thread_key === threadRow.dataset.threadKey) : activeThread;
+        if (target && !event.repeat) runSafely(runThreadShortcut(target, key, event.shiftKey));
+        return;
+      }
+
+      if (listMode === 'messages' && selectedMessages.length > 0) {
         if (key === 's') {
           event.preventDefault();
           const action = selectedMessages.every((message) => message.is_starred) ? 'unstar' : 'star';
@@ -304,7 +349,8 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
 
       // After a cancelled context menu or a bulk operation, row focus can
       // intentionally differ from the reader. Commands act on the focused row.
-      const selected = focusedRow
+      const selected = memberRow ? optionsRef.current.threadMessages?.find((item) => item.id === Number(memberRow.dataset.messageId))
+        : focusedRow
         ? messages.find((message) => message.id === Number(focusedRow.getAttribute('data-message-id'))) : readerMessage;
       if (!selected) return;
       if (key === 'a' && !event.shiftKey) {

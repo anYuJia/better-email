@@ -56,7 +56,7 @@ describe('settingsNavigation information architecture', () => {
 
   it('uses explicit labels for the consolidated destinations', () => {
     expect(getSettingsSectionPresentation('general').label).toBe('通用');
-    expect(getSettingsSectionPresentation('accounts').label).toBe('账户信息');
+    expect(getSettingsSectionPresentation('accounts').label).toBe('账号信息');
     expect(getSettingsSectionPresentation('identities').label).toBe('发件身份');
   });
 

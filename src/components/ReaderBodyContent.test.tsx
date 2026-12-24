@@ -48,7 +48,7 @@ describe('ReaderBodyContent remote body states', () => {
     const alert = screen.getByRole('alert');
     expect(alert.textContent).toContain('无法加载邮件正文');
     expect(alert.textContent).toContain('网络连接不可用');
-    fireEvent.click(screen.getByRole('button', { name: '重试拉取正文' }));
+    fireEvent.click(screen.getByRole('button', { name: '重新获取正文' }));
     expect(onRetryBodyFetch).toHaveBeenCalledOnce();
   });
 

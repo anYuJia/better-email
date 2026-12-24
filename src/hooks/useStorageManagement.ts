@@ -81,8 +81,8 @@ export default function useStorageManagement({
       }
       setStatus(
         result.released_bytes > 0
-          ? `已释放 ${formatBytes(result.released_bytes)}，${result.reset_attachment_count} 个远端附件可按需重新下载`
-          : '当前没有可清理的远端附件缓存',
+          ? `已释放 ${formatBytes(result.released_bytes)}，${result.reset_attachment_count} 个服务器上的附件可在需要时重新下载`
+          : '当前没有可清理的附件缓存',
       );
     } catch (error) {
       setStatus(`清理附件缓存失败：${String(error).replace(/^Error:\s*/i, '')}`);

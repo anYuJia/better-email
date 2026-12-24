@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import useAppMetaLoader from './useAppMetaLoader';
 import type { Account, Contact, Folder, MailStats, SyncRun } from '../app/types';
+import { markAccountMetadataMutated } from '../app/accountMetaFreshness';
 
 const mockSetBadgeCount = vi.fn(async () => undefined);
 
@@ -121,11 +122,13 @@ function setupInvokeMocks(contacts: Contact[] = []) {
 }
 
 function renderMetaLoader({
+  currentAccount = null,
   onAccountListLoaded,
   mailboxRefreshRef = { current: 0 },
   completedOnboardingAccountIdsRef = { current: new Set<number>() },
   accountScope = 1,
 }: {
+  currentAccount?: Account | null;
   onAccountListLoaded?: () => void;
   mailboxRefreshRef?: { current: number };
   completedOnboardingAccountIdsRef?: { current: Set<number> };
@@ -154,6 +157,7 @@ function renderMetaLoader({
   };
   const hook = renderHook(({ activeAccountScope }: { activeAccountScope: number | 'all' }) => (
     useAppMetaLoader({
+      currentAccount,
       folderId: 101,
       accountScope: activeAccountScope,
       mailboxRefreshRef,
@@ -172,6 +176,17 @@ describe('useAppMetaLoader', () => {
     mockInvoke.mockReset();
     mockSetBadgeCount.mockReset();
     localStorage.clear();
+  });
+
+  it.each(['mailbox', 'full'] as const)('keeps same-account edits through a %s refresh', async (mode) => {
+    setupInvokeMocks();
+    const { result, setters } = renderMetaLoader({ currentAccount: account });
+    await act(async () => { await result.current.loadMeta(101, 1, { mode }); });
+    const apply = setters.setAccountForm.mock.lastCall?.[0];
+    const editing = { ...account, display_name: '正在编辑' };
+    expect(apply(editing)).toBe(editing);
+    expect(apply({ ...account, is_default: false })).toEqual(account);
+    expect(apply({ ...editing, id: 2 })).toEqual(account);
   });
 
   it('loads mailbox metadata and keeps the requested folder when it exists', async () => {
@@ -222,6 +237,31 @@ describe('useAppMetaLoader', () => {
     expect(setters.setAccounts).toHaveBeenCalledWith([
       expect.objectContaining({ id: account.id, onboarding_completed: true }),
     ]);
+  });
+
+  it('does not roll back saved account settings when an older metadata response resolves late', async () => {
+    setupInvokeMocks();
+    const staleAccount = deferred<Account | null>();
+    const defaultImplementation = mockInvoke.getMockImplementation();
+    mockInvoke.mockImplementation(((command: string, args?: InvokeArgs) => {
+      if (command === 'get_account') return staleAccount.promise;
+      return defaultImplementation?.(command, args);
+    }) as never);
+    const { result, setters } = renderMetaLoader({ currentAccount: account });
+    let pending!: Promise<unknown>;
+    await act(async () => {
+      pending = result.current.loadMeta(101, 1, { mode: 'mailbox' });
+      await Promise.resolve();
+    });
+    // 保存设置成功：界面已提交新值，在途 GetAccount 仍是旧快照。
+    markAccountMetadataMutated();
+    await act(async () => {
+      staleAccount.resolve({ ...account, display_name: '旧快照' });
+      await pending;
+    });
+    expect(setters.setAccount).not.toHaveBeenCalled();
+    expect(setters.setAccountForm).not.toHaveBeenCalled();
+    expect(setters.setFolders).toHaveBeenCalledWith(folders);
   });
 
   it('uses mailbox metadata as the single startup owner for stats and tray state', async () => {

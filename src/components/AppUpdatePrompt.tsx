@@ -57,7 +57,7 @@ export default function AppUpdatePrompt({
           <small>Better Email v{update.version}</small>
         </span>
         {!installing && (
-          <button type="button" className="app-update-prompt-close" onClick={onDismiss} aria-label="稍后处理更新">
+          <button type="button" className="app-update-prompt-close" onClick={onDismiss} aria-label="关闭更新提示">
             <X size={15} />
           </button>
         )}
@@ -94,7 +94,7 @@ export default function AppUpdatePrompt({
             立即更新
           </button>
           <button type="button" className="app-update-prompt-secondary" onClick={onDismiss}>
-            稍后
+            稍后更新
           </button>
         </div>
       )}

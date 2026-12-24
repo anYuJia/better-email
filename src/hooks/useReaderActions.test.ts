@@ -139,7 +139,7 @@ describe('reader action result ownership', () => {
     const updated = { ...first, body: 'Finished after returning' };
     await act(async () => { body.resolve(updated); await pending; });
     expect(view.detail()).toBe(updated);
-    expect(view.setStatus).toHaveBeenCalledWith('远端正文已拉取并缓存到本地');
+    expect(view.setStatus).toHaveBeenCalledWith('已获取服务器上的正文并保存到本地');
   });
 
   it('handles exportSelectedMessage success, cancel, and failure gracefully', async () => {

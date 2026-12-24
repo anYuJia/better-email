@@ -134,7 +134,7 @@ export default function useReaderActions({
         attachments: refreshedAttachments.length,
       });
       if (!isSilent && !attachmentRefreshFailed && isCurrentMessage(updated)) {
-        setStatus('远端正文已拉取并缓存到本地');
+        setStatus('已获取服务器上的正文并保存到本地');
       }
     } catch (error) {
       const message = String(error).replace(/^Error:\s*/i, '');
@@ -148,7 +148,7 @@ export default function useReaderActions({
         error: message,
       });
       if (!isSilent && isCurrentMessage(selected)) {
-        setStatus(`正文拉取失败：${message}`);
+        setStatus(`正文获取失败：${message}`);
       }
       throw error;
     } finally {

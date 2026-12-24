@@ -231,7 +231,7 @@ export default function useMailboxNavigation({
   // Context menus only read membership; they must not select a thread or own
   // the reader's request generation.
   const loadThreadMessages = useCallback((thread: ThreadSummary) => invoke<MessageSummary[]>(IPC.ListThreadMessages, {
-    accountId: accountIdForScope(accountScope), threadKey: thread.thread_key, limit: 80,
+    accountId: accountIdForScope(accountScope), threadKey: thread.thread_key,
   }), [accountScope, accountIdForScope]);
 
   const openThread = useCallback(async (thread: ThreadSummary, announce = true) => {
@@ -297,7 +297,7 @@ export default function useMailboxNavigation({
     setActiveThread(null);
     setThreadMessages([]);
     setAttachments([]);
-    setStatus(nextScope === 'all' ? '正在切换到统一邮箱视图...' : '正在切换到单账号视图...');
+    setStatus(nextScope === 'all' ? '正在切换到统一邮箱…' : '正在切换到单个账号…');
   }, [
     mailboxRefreshRef,
     resetSearch,

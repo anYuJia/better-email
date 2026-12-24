@@ -2563,7 +2563,7 @@ fn imap_replies_with_different_subjects_share_reference_thread() {
     assert_eq!(thread.subject, "Completely renamed discussion");
 
     let messages = store
-        .list_thread_messages(None, thread.thread_key, 10)
+        .list_thread_messages(None, thread.thread_key, Some(10))
         .unwrap();
     assert_eq!(messages.len(), 2);
     assert_ne!(messages[0].subject, messages[1].subject);
@@ -5272,13 +5272,43 @@ fn thread_messages_are_loaded_in_chronological_order() {
         .find(|thread| thread.message_count > 0)
         .expect("seed thread exists");
     let messages = store
-        .list_thread_messages(None, thread.thread_key, 20)
+        .list_thread_messages(None, thread.thread_key, None)
         .unwrap();
 
     assert_eq!(messages.len() as i64, thread.message_count);
     assert!(messages
         .windows(2)
         .all(|pair| pair[0].received_at <= pair[1].received_at));
+}
+
+#[test]
+fn complete_thread_includes_recent_members_beyond_the_summary_page() {
+    let store = test_store();
+    let key = "long-thread";
+    store
+        .with_conn(|conn| {
+            conn.execute(
+                "WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n < 205)
+             INSERT INTO messages(account_id, folder_id, sender_name, sender_email, recipients,
+                 subject, snippet, body, received_at, thread_key)
+             SELECT f.account_id, f.id, 'Sender', 's@example.test', 'r@example.test',
+                 printf('reply-%03d', n), '', '', '2026-07-10T08:00:00Z', ?1
+             FROM seq JOIN (SELECT id, account_id FROM folders WHERE role = 'inbox' LIMIT 1) f",
+                [key],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+
+    let page = store
+        .list_thread_messages(None, key.to_string(), Some(80))
+        .unwrap();
+    assert_eq!(page.len(), 80);
+    let members = store
+        .list_thread_messages(None, key.to_string(), None)
+        .unwrap();
+    assert_eq!(members.len(), 205);
+    assert_eq!(members.last().unwrap().subject, "reply-205");
 }
 
 #[test]
@@ -8001,4 +8031,57 @@ fn restored_scheduled_mail_requires_review_even_when_due_in_the_future() {
         .unwrap();
     assert_eq!(restored.status, "send_unknown");
     assert!(restored.next_attempt_at.is_empty());
+}
+
+#[test]
+fn operational_history_pruning_keeps_recent_and_active_rows() {
+    let store = test_store();
+    store
+        .with_conn(|conn| {
+            conn.execute(
+                "INSERT INTO sync_runs(started_at,finished_at,status,scanned_folders,imported_messages,message)
+                 VALUES('2020-01-01T00:00:00Z','2020-01-01T00:00:01Z','ok',1,1,'old')",
+                [],
+            )?;
+            conn.execute(
+                "INSERT INTO sync_runs(started_at,finished_at,status,scanned_folders,imported_messages,message)
+                 VALUES(?1,?1,'ok',1,1,'recent')",
+                [chrono::Utc::now().to_rfc3339()],
+            )?;
+            conn.execute(
+                "INSERT INTO background_tasks(kind,title,source,status,message,created_at)
+                 VALUES('sync','old done','timer','done','','2020-01-01T00:00:00Z')",
+                [],
+            )?;
+            conn.execute(
+                "INSERT INTO background_tasks(kind,title,source,status,message,created_at)
+                 VALUES('sync','old queued','timer','queued','','2020-01-01T00:00:00Z')",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    store.prune_operational_history(30).unwrap();
+    let (runs, old_done, old_queued) = store
+        .with_conn(|conn| {
+            let runs: Vec<String> = conn
+                .prepare("SELECT message FROM sync_runs ORDER BY id")?
+                .query_map([], |row| row.get(0))?
+                .collect::<Result<_, _>>()?;
+            let old_done: i64 = conn.query_row(
+                "SELECT COUNT(*) FROM background_tasks WHERE title='old done'",
+                [],
+                |row| row.get(0),
+            )?;
+            let old_queued: i64 = conn.query_row(
+                "SELECT COUNT(*) FROM background_tasks WHERE title='old queued'",
+                [],
+                |row| row.get(0),
+            )?;
+            Ok((runs, old_done, old_queued))
+        })
+        .unwrap();
+    assert_eq!(runs, vec!["recent".to_string()]);
+    assert_eq!(old_done, 0);
+    assert_eq!(old_queued, 1);
 }

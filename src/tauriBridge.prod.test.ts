@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   getByLabel: vi.fn(),
   getCurrentWindow: vi.fn(),
   hide: vi.fn(),
+  isVisible: vi.fn(),
   setFocus: vi.fn(),
   show: vi.fn(),
   startDragging: vi.fn(),
@@ -53,6 +54,8 @@ import {
   prodOpenSettingsWindow,
   prodPrewarmComposerWindow,
   prodPrewarmSettingsWindow,
+  prodReleaseHiddenComposerWindow,
+  prodReleaseHiddenSettingsWindow,
   prodStartDraggingCurrentWindow,
   prodSyncSettingsWindowAccountScope,
 } from './tauriBridge.prod';
@@ -70,6 +73,7 @@ describe('production composer window bridge', () => {
     mocks.readyHandler = undefined;
     mocks.settingsReadyHandler = undefined;
     mocks.coreInvoke.mockResolvedValue(undefined);
+    mocks.isVisible.mockResolvedValue(false);
     mocks.getByLabel.mockResolvedValue(composerWindow);
     mocks.eventListen.mockImplementation(async (event, handler) => {
       if (event === COMPOSER_READY_EVENT) mocks.readyHandler = handler;
@@ -162,6 +166,26 @@ describe('production composer window bridge', () => {
     await expect(prodCloseCurrentWindow()).resolves.toBeUndefined();
     expect(mocks.hide).not.toHaveBeenCalled();
     expect(mocks.destroy).toHaveBeenCalledOnce();
+  });
+
+  it('destroys only hidden prewarmed WebViews and keeps visible windows', async () => {
+    mocks.destroy.mockResolvedValueOnce(undefined);
+    mocks.getByLabel.mockResolvedValue({
+      isVisible: mocks.isVisible,
+      destroy: mocks.destroy,
+    });
+
+    await expect(prodReleaseHiddenComposerWindow()).resolves.toBe(true);
+    expect(mocks.destroy).toHaveBeenCalledOnce();
+    mocks.isVisible.mockResolvedValueOnce(true);
+    await expect(prodReleaseHiddenComposerWindow()).resolves.toBe(false);
+    mocks.isVisible.mockResolvedValueOnce(true);
+    await expect(prodReleaseHiddenSettingsWindow()).resolves.toBe(false);
+    expect(mocks.destroy).toHaveBeenCalledOnce();
+    mocks.isVisible.mockResolvedValueOnce(false);
+    mocks.destroy.mockResolvedValueOnce(undefined);
+    await expect(prodReleaseHiddenSettingsWindow()).resolves.toBe(true);
+    expect(mocks.destroy).toHaveBeenCalledTimes(2);
   });
 
   it('delegates dragging to the native current window', async () => {

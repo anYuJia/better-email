@@ -10,7 +10,7 @@ describe('uncertain delivery reconciliation', () => {
   it('explains an authentication rejection and allows returning the message to drafts', async () => {
     const onCancel = vi.fn().mockResolvedValue(undefined);
     render(<ReaderDeliveryStatus item={{ ...item, status: 'failed', last_error: 'SMTP 认证失败：permanent error (535): Login fail' }} onCancel={onCancel} />);
-    expect(screen.getByText(/发送服务器拒绝了账号认证/)).toBeTruthy();
+    expect(screen.getByText(/发信服务器拒绝了账号认证/)).toBeTruthy();
     expect(screen.getByText('查看服务器详情')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '退回草稿' }));
     await waitFor(() => expect(onCancel).toHaveBeenCalledOnce());

@@ -85,7 +85,7 @@ describe('AccountRemovalPanel', () => {
     renderRemoval(makeAccount({ email: 'demo@better-email.local', display_name: 'Demo User' }));
     expect(screen.getByText('Demo User')).not.toBeNull();
     expect(screen.getAllByText('demo@better-email.local').length).toBeGreaterThan(0);
-    expect(screen.getByText(/仅为示例，不会自动填入/)).not.toBeNull();
+    expect(screen.getByText(/请输入要移除账号的完整邮箱地址/)).not.toBeNull();
   });
 
   it('calls onRemove with the chosen credential option only after confirmation', async () => {

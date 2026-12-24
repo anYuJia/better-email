@@ -20,6 +20,7 @@ import type {
 import { flowInfo, flowWarn } from '../app/logger';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { markAccountMetadataMutated } from '../app/accountMetaFreshness';
 
 type AccountProvisioningOptions = {
   accounts: Account[];
@@ -100,9 +101,9 @@ export default function useAccountProvisioning({
       let created: Account | null = null;
       let verified = false;
       try {
-        onProgress?.('正在加密保存账号与凭据，并检查本机读回结果...');
+        onProgress?.('正在加密保存账号与凭据，并检查本机读回结果…');
         created = await invoke<Account>(IPC.CreateAccount, { input: newAccountForm, secret: trimmedSecret });
-        onProgress?.('正在使用已保存的凭据验证服务器登录...');
+        onProgress?.('正在使用已保存的凭据验证服务器登录…');
         const verification = await invoke<CredentialVerificationReport>(IPC.VerifyAccountCredentials, {
           accountId: created.id,
         });
@@ -110,6 +111,7 @@ export default function useAccountProvisioning({
           throw new Error(verification.message || '已保存的账号凭据未通过登录验证。');
         }
         verified = true;
+        markAccountMetadataMutated();
         setCredentialVerification(verification);
         setCredentialStatus({ account_email: created.email, exists: true, status: 'exists', message: '本机凭据已保存，服务器登录验证通过。' });
         setAccounts((current) => [...current.filter((account) => account.id !== created!.id), created!]);
@@ -123,7 +125,7 @@ export default function useAccountProvisioning({
         setAttachments([]);
         try {
           onAccountCreated?.(created);
-          onProgress?.('登录验证通过，正在进入应用...');
+          onProgress?.('登录验证通过，正在进入应用…');
         } catch {
           setStatus('登录验证已通过，初始界面刷新未完成，请刷新邮箱；无需重新创建账号。');
         }
@@ -186,6 +188,7 @@ export default function useAccountProvisioning({
       nextAccountId: nextAccount?.id ?? null,
       credentialsDeleted: deleteSecret,
     });
+    markAccountMetadataMutated();
     setCredentialStatus(flowResult.credentialStatus);
     setAccounts((current) => current.filter((item) => item.id !== removedAccount.id));
     setAccountScope(nextAccount?.id ?? 'all');
@@ -232,6 +235,7 @@ export default function useAccountProvisioning({
 
   const setDefaultAccount = useCallback(async (accountId: number) => {
     const updated = await invoke<Account>(IPC.SetDefaultAccount, { accountId });
+    markAccountMetadataMutated();
     setAccounts((current) => current
       .map((item) => ({ ...item, is_default: item.id === updated.id }))
       .sort((left, right) => Number(right.is_default) - Number(left.is_default) || left.id - right.id));
@@ -241,7 +245,7 @@ export default function useAccountProvisioning({
     });
     setAccountForm((current) => {
       if (!current) return current;
-      return current.id === updated.id ? updated : { ...current, is_default: false };
+      return { ...current, is_default: current.id === updated.id };
     });
     setStatus(`默认发件账号已设为：${updated.email}`);
   }, [setAccount, setAccountForm, setAccounts, setStatus]);

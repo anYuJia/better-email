@@ -77,7 +77,7 @@ export default function AccountManageDialog({
       className="settings-account-add-overlay"
       role="presentation"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !submitting) onClose();
       }}
     >
       <section
@@ -94,7 +94,7 @@ export default function AccountManageDialog({
             <strong id={titleId}>{accountDialogTitle(mode)}</strong>
             <small>{account.email}</small>
           </span>
-          <button type="button" aria-label="关闭" onClick={onClose}>
+          <button type="button" aria-label="关闭" disabled={submitting} onClick={onClose}>
             <X size={17} />
           </button>
         </header>
@@ -204,7 +204,7 @@ export default function AccountManageDialog({
                 icon={<Save size={14} />}
                 onClick={handleSave}
               >
-                {submitting ? '保存中...' : '保存'}
+                {submitting ? '保存中…' : '保存'}
               </SettingsButton>
             </footer>
           </div>
@@ -216,8 +216,13 @@ export default function AccountManageDialog({
             accountCount={accountCount}
             embedded
             onRemove={async (deleteSecret) => {
-              await onRemoveAccount(deleteSecret);
-              onClose();
+              setSubmitting(true);
+              try {
+                await onRemoveAccount(deleteSecret);
+                onClose();
+              } finally {
+                setSubmitting(false);
+              }
             }}
           />
         )}

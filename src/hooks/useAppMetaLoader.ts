@@ -21,8 +21,10 @@ import type {
   SyncSchedulePlan,
 } from '../app/types';
 import { flowInfo, flowWarn, logWarn } from '../app/logger';
+import { isAccountConnectionDirty } from '../app/accountConnectionSettings';
 import { IPC } from '../ipc/commands';
 import { reportStartupMilestone } from '../startupTelemetry';
+import { accountMetadataVersion } from '../app/accountMetaFreshness';
 
 /**
  * A mailbox view generation captured before an asynchronous refresh starts.
@@ -62,6 +64,7 @@ export type LoadMetaResult = {
 };
 
 type UseAppMetaLoaderOptions = {
+  currentAccount: Account | null;
   folderId: number | null;
   accountScope: AccountScope;
   mailboxRefreshRef?: MutableRefObject<number>;
@@ -102,6 +105,7 @@ function accountIdForScope(scope: AccountScope): number | null {
 }
 
 export default function useAppMetaLoader({
+  currentAccount,
   folderId,
   accountScope,
   mailboxRefreshRef,
@@ -128,6 +132,17 @@ export default function useAppMetaLoader({
   onAccountListLoaded,
 }: UseAppMetaLoaderOptions) {
   const benchmarkSyncRef = useRef(false);
+  const currentAccountRef = useRef(currentAccount);
+  currentAccountRef.current = currentAccount;
+  function applyAccountMetadata(next: Account | null) {
+    const previous = currentAccountRef.current;
+    setAccount(next);
+    if (previous && next?.id === previous.id) {
+      setAccountForm((draft) => isAccountConnectionDirty(previous, draft) ? draft : next);
+    } else {
+      setAccountForm(next);
+    }
+  }
   // State setters below intentionally run only after all metadata queries
   // settle.  This ref lets those delayed commits compare themselves with the
   // newest rendered mailbox scope rather than the closure that started them.
@@ -190,6 +205,7 @@ export default function useAppMetaLoader({
     options: LoadMetaOptions = {},
   ): Promise<LoadMetaResult> {
     const startedAt = performance.now();
+    const accountVersionAtStart = accountMetadataVersion();
     const nextAccountId = accountIdForScope(nextScope);
     const mode = options.mode ?? 'full';
     const mailboxRequest = options.mailboxRequest;
@@ -223,7 +239,7 @@ export default function useAppMetaLoader({
     try {
       const nextAccountsPromise = invoke<Account[]>(IPC.ListAccounts).then((nextAccounts) => {
         const normalizedAccounts = nextAccounts.map((item) => normalizeAccount(item) ?? item);
-        setAccounts(normalizedAccounts);
+        if (accountVersionAtStart === accountMetadataVersion()) setAccounts(normalizedAccounts);
         onAccountListLoaded?.();
         return normalizedAccounts;
       });
@@ -279,8 +295,9 @@ export default function useAppMetaLoader({
           setStatus(`已恢复 ${released.released_count} 封到期稍后邮件`);
         }
         const nextAccountForState = normalizeAccount(nextAccount);
-        setAccount(nextAccountForState);
-        setAccountForm(nextAccountForState);
+        if (accountVersionAtStart === accountMetadataVersion()) {
+          applyAccountMetadata(nextAccountForState);
+        }
         setFolders(nextFolders);
         setLabels(nextLabels);
         setStats(nextStats);
@@ -360,8 +377,9 @@ export default function useAppMetaLoader({
         setStatus(`已恢复 ${released.released_count} 封到期稍后邮件`);
       }
       const nextAccountForState = normalizeAccount(nextAccount);
-      setAccount(nextAccountForState);
-      setAccountForm(nextAccountForState);
+      if (accountVersionAtStart === accountMetadataVersion()) {
+        applyAccountMetadata(nextAccountForState);
+      }
       setFolders(nextFolders);
       setLabels(nextLabels);
       setStats(nextStats);

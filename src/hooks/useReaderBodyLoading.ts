@@ -301,7 +301,7 @@ export default function useReaderBodyLoading({
             uid: selectedRemoteUid,
             error: message,
           });
-          setStatus(`正文拉取失败：${message}`);
+          setStatus(`正文获取失败：${message}`);
         });
     };
     let cancelScheduledWork: () => void = () => undefined;

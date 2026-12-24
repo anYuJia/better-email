@@ -427,6 +427,11 @@
   font-weight: 600;
 }
 
+.reader-sender-name:has(+ .reader-recipient-summary) {
+  flex-shrink: 0;
+  max-width: 60%;
+}
+
 .reader-recipient-summary {
   min-width: 0;
   overflow: hidden;
@@ -435,7 +440,7 @@
   color: var(--ui-text-tertiary);
   font-size: 12.5px;
   font-weight: 400;
-  flex-shrink: 0;
+  flex-shrink: 1;
 }
 
 .reader-recipient-expand {
@@ -1961,6 +1966,9 @@
   border-radius: 0;
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
+  /* 展开长会话后，视口外的历史邮件跳过布局/绘制，保留完整 DOM 语义与查找。 */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 132px;
 }
 
 .thread-message + .thread-message {
@@ -2029,10 +2037,12 @@
 }
 
 .quick-reply.is-collapsed {
+  margin-top: 20px;
   padding: 8px 0 0;
   gap: 0;
   border-inline: 0;
   border-bottom: 0;
+  border-top-color: color-mix(in srgb, var(--ui-border) 68%, transparent);
   border-radius: 0;
   background: transparent;
 }

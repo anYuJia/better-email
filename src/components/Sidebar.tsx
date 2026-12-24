@@ -51,6 +51,7 @@ export type SidebarProps = {
   onEmptyTrash: () => void;
   onOpenSettings: () => void;
   onSettingsIntent?: () => void;
+  onSettingsPressIntent?: () => void;
   onOpenShortcuts: () => void;
   onCloseNavigation?: () => void;
 };
@@ -134,6 +135,7 @@ function Sidebar({
   onEmptyTrash,
   onOpenSettings,
   onSettingsIntent,
+  onSettingsPressIntent,
   onOpenShortcuts,
   onCloseNavigation,
 }: SidebarProps) {
@@ -218,7 +220,7 @@ function Sidebar({
           <div className="sidebar-task-stack" role="status" aria-live="polite">
             {activeTasks.map((task) => {
               const uploadPercent = smtpUploadPercent(task.message);
-              const separator = task.message.lastIndexOf('· SMTP 上传');
+              const separator = task.message.lastIndexOf('· 邮件上传');
               const label = uploadPercent === null ? visibleTaskLabel(task)
                 : separator >= 0 ? `发送 ${task.message.slice(0, separator).trim()}` : '正在发送邮件';
               const progress = uploadPercent ?? Math.min(100, Math.max(0, task.progress));
@@ -252,7 +254,7 @@ function Sidebar({
             data-no-tooltip
             onPointerEnter={onSettingsIntent}
             onFocus={onSettingsIntent}
-            onPointerDown={onSettingsIntent}
+            onPointerDown={onSettingsPressIntent ?? onSettingsIntent}
             onClick={onOpenSettings}
           >
             <Settings size={16} strokeWidth={1.75} aria-hidden="true" /> <span>设置</span>

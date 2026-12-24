@@ -1,6 +1,7 @@
+import { snapshotMessageSummaries as snapshotMessages } from '../app/messageActionState';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FolderRole, MessageSummary, ThreadSummary, UndoMessageSnapshot } from '../app/types';
+import type { FolderRole, MessageSummary, ThreadSummary } from '../app/types';
 import { IPC } from '../ipc/commands';
 import { invoke } from '../tauriBridge';
 import useBulkMessageActions from './useBulkMessageActions';
@@ -33,19 +34,6 @@ function message(id: number, folderRole: FolderRole, overrides: Partial<MessageS
     remote_uid: id,
     ...overrides,
   };
-}
-
-function snapshotMessages(items: MessageSummary[]): UndoMessageSnapshot[] {
-  return items.map((item) => ({
-    id: item.id,
-    subject: item.subject,
-    account_id: item.account_id,
-    folder_role: item.folder_role,
-    is_read: item.is_read,
-    is_starred: item.is_starred,
-    snoozed_until: item.snoozed_until,
-    labels: [...item.labels],
-  }));
 }
 
 function renderActions(selectedMessages: MessageSummary[]) {
@@ -85,11 +73,34 @@ describe('useBulkMessageActions collection state', () => {
     expect(mockInvoke).toHaveBeenCalledTimes(1);
     expect(mockInvoke).toHaveBeenCalledWith(IPC.SetMessageRead, { messageId: unread.id, isRead: true });
     expect(mocks.onReadStateChange).toHaveBeenCalledWith([unread.id], true);
+    expect(mocks.setSelectedMessageIds.mock.calls[0][0]([1, 2, 9])).toEqual([9]);
     expect(mocks.queueUndoAction).toHaveBeenCalledWith(
       '批量标为已读',
       [expect.objectContaining({ id: unread.id })],
       '1 封邮件',
     );
+  });
+
+  it('keeps the failed and unattempted rows selected and offers undo only for completed writes', async () => {
+    const { result, mocks } = renderActions([message(1, 'inbox'), message(2, 'inbox'), message(3, 'inbox')]);
+    mockInvoke.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('offline'));
+    await act(() => result.current.runBulkAction('archive'));
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
+    expect(mocks.setSelectedMessageIds.mock.calls[0][0]([1, 2, 3])).toEqual([2, 3]);
+    expect(mocks.queueUndoAction).toHaveBeenCalledWith('批量归档', [
+      expect.objectContaining({ id: 1, steps: [{ kind: 'folder', role: 'inbox' }] }),
+    ], '1 封邮件');
+    expect(mocks.setStatus).toHaveBeenCalledWith(expect.stringContaining('1/3'));
+  });
+
+  it('keeps successful changes undoable when refreshing the list fails', async () => {
+    const { result, mocks } = renderActions([message(1, 'inbox')]);
+    mocks.refreshAll.mockRejectedValueOnce(new Error('offline'));
+    await act(() => result.current.runBulkAction('star'));
+    expect(mocks.queueUndoAction).toHaveBeenCalledWith('批量添加星标', [
+      expect.objectContaining({ steps: [{ kind: 'star', value: false }] }),
+    ], '1 封邮件');
+    expect(mocks.setStatus).toHaveBeenCalledWith(expect.stringContaining('列表刷新失败'));
   });
 
   it('does not archive trash messages in a mixed selection', async () => {

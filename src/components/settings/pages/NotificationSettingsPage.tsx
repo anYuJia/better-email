@@ -36,7 +36,7 @@ export default function NotificationSettingsPage({
       />
       {notificationPolicy.vipOnly && vipEntries.length === 0 && (
         <SettingsNotice tone="warning" title="还没有 VIP 联系人">
-          <p>请先在「通讯录」中把重要联系人设为 VIP，避免错过提醒。</p>
+          <p>请先在「联系人」中将重要联系人设为 VIP，避免错过提醒。</p>
         </SettingsNotice>
       )}
 

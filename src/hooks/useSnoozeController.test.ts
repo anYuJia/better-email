@@ -1,3 +1,4 @@
+import { snapshotMessageSummaries } from '../app/messageActionState';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import useSnoozeController from './useSnoozeController';
@@ -43,18 +44,7 @@ function message(id: number, overrides: Partial<Message> = {}): Message {
 
 function renderSnooze({ messages }: { messages: MessageSummary[] }) {
   const selectedId = messages[0]?.id ?? null;
-  const snapshotMessages = vi.fn((items: MessageSummary[]) =>
-    items.map((item) => ({
-      id: item.id,
-      subject: item.subject,
-      account_id: item.account_id,
-      folder_role: item.folder_role,
-      is_read: item.is_read,
-      is_starred: item.is_starred,
-      snoozed_until: item.snoozed_until,
-      labels: [...item.labels],
-    })),
-  );
+  const snapshotMessages = vi.fn(snapshotMessageSummaries);
   const mocks = {
     setSelectedId: vi.fn(),
     setSelectedMessageIds: vi.fn(),
@@ -115,7 +105,7 @@ describe('useSnoozeController 批量稍后处理', () => {
       messageIds: [11, 12],
       snoozedUntil: until,
     });
-    expect(mocks.setStatus).toHaveBeenCalledWith(expect.stringContaining('已将 2 封邮件延后至'));
+    expect(mocks.setStatus).toHaveBeenCalledWith(expect.stringContaining('已将 2 封邮件设为稍后处理'));
     expect(snapshotMessages).toHaveBeenCalledTimes(1);
     expect(mocks.queueUndoAction).toHaveBeenCalledWith(
       '稍后处理',
@@ -145,7 +135,7 @@ describe('useSnoozeController 批量稍后处理', () => {
       messageIds: [7],
       snoozedUntil: '2030-01-01T09:00',
     });
-    expect(mocks.setStatus).toHaveBeenCalledWith(expect.stringContaining('已延后至'));
+    expect(mocks.setStatus).toHaveBeenCalledWith(expect.stringContaining('已设为稍后处理'));
     expect(mocks.queueUndoAction).toHaveBeenCalledWith(
       '稍后处理',
       expect.anything(),
@@ -163,17 +153,15 @@ describe('useSnoozeController 批量稍后处理', () => {
 
     mockInvoke.mockRejectedValueOnce(new Error('message not found'));
     await act(async () => {
-      await result.current.confirmSnooze('2030-01-01T09:00');
+      await expect(result.current.confirmSnooze('2030-01-01T09:00')).resolves.toContain('稍后处理失败，请重试');
     });
 
     expect(mockInvoke).toHaveBeenCalledWith('snooze_messages', {
       messageIds: [11, 12],
       snoozedUntil: '2030-01-01T09:00',
     });
-    expect(mocks.setStatus).toHaveBeenCalledWith(
-      expect.stringContaining('稍后处理失败，未做任何更改'),
-    );
-    expect(mocks.setStatus).not.toHaveBeenCalledWith(expect.stringContaining('已延后'));
+    expect(mocks.setStatus).not.toHaveBeenCalled();
+      expect(mocks.setStatus).not.toHaveBeenCalledWith(expect.stringContaining('已设为稍后处理'));
     // 撤销只登记实际成功的邮件：批量失败时没有任何成功邮件，因此不登记撤销。
     expect(mocks.queueUndoAction).not.toHaveBeenCalled();
     expect(mocks.refreshAll).not.toHaveBeenCalled();
@@ -222,7 +210,7 @@ describe('useSnoozeController 批量稍后处理', () => {
     expect(mocks.setSelectedMessageIds).toHaveBeenCalledWith(expect.any(Function));
     // 成功事实与刷新失败都有正确提示，且绝不出现“未做任何更改”。
     expect(mocks.setStatus).toHaveBeenCalledWith(
-      expect.stringContaining('已延后提醒，但本地列表刷新失败'),
+      expect.stringContaining('已设为稍后处理，但本地列表刷新失败'),
     );
     expect(mocks.setStatus).not.toHaveBeenCalledWith(expect.stringContaining('未做任何更改'));
   });

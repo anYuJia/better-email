@@ -8,6 +8,7 @@ use super::common::{
 use crate::db::{MailResult, MailStore};
 use crate::imap_probe;
 use crate::models::{Attachment, AttachmentDownload, Message, OutboundAttachmentInput};
+use crate::smtp::{AttachmentEncodingDetector, VerifiedAttachmentFile};
 use base64::Engine as _;
 use once_cell::sync::Lazy;
 use sha2::{Digest, Sha256};
@@ -139,6 +140,24 @@ fn verify_outbound_attachment(
     collect_bytes: bool,
     mut on_progress: impl FnMut(u64) -> MailResult<()>,
 ) -> MailResult<Vec<u8>> {
+    let mut verified =
+        open_verified_outbound_attachment_with_progress(store, attachment, &mut on_progress)?;
+    if !collect_bytes {
+        return Ok(Vec::new());
+    }
+    verified.file.seek(std::io::SeekFrom::Start(0))?;
+    let mut bytes = Vec::with_capacity(verified.size_bytes.max(0) as usize);
+    verified.file.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// 校验授权并把文件句柄保持在已验证状态，调用方直接流式生成 MIME/副本，
+/// 不再把整份附件装入 Vec<u8>。
+pub(crate) fn open_verified_outbound_attachment_with_progress(
+    store: &MailStore,
+    attachment: &Attachment,
+    mut on_progress: impl FnMut(u64) -> MailResult<()>,
+) -> MailResult<VerifiedAttachmentFile> {
     on_progress(0)?;
     if attachment.filename.trim().is_empty() {
         return Err(crate::db::MailError::SmtpPermanent(
@@ -180,13 +199,8 @@ fn verify_outbound_attachment(
             "附件超过大小上限，已拒绝发送。".to_string(),
         ));
     }
-    // 保存/排队前只做流式摘要校验；只有真正构建 MIME 时才保留完整字节。
-    let mut bytes = if collect_bytes {
-        Vec::with_capacity(current_size.max(0) as usize)
-    } else {
-        Vec::new()
-    };
     let mut digest = Sha256::new();
+    let mut detector = AttachmentEncodingDetector::new();
     let mut read_total = 0_i64;
     let mut buffer = [0_u8; 64 * 1024];
     loop {
@@ -201,9 +215,7 @@ fn verify_outbound_attachment(
             ));
         }
         digest.update(&buffer[..read]);
-        if collect_bytes {
-            bytes.extend_from_slice(&buffer[..read]);
-        }
+        detector.update(&buffer[..read]);
         on_progress(read_total as u64)?;
     }
     if read_total != current_size {
@@ -211,25 +223,30 @@ fn verify_outbound_attachment(
             "附件在读取期间发生变化，已拒绝发送。".to_string(),
         ));
     }
-    let digest = sha256_hex(digest.finalize());
+    let digest_hex = sha256_hex(digest.finalize());
     let authorized_in_table = store.is_outbound_attachment_authorized(
         &canonical.to_string_lossy(),
         current_size,
-        &digest,
+        &digest_hex,
     )?;
     // 转发/回填等流程会引用应用「实际下载」的源附件：仅当该具体文件存在于
     // 已下载附件数据库记录（is_downloaded=1 且大小一致，所属邮件非草稿/发件箱）
     // 时才放行。绝不能因文件恰好位于受管附件目录或用户下载目录等宽目录就放行
     // 任意文件——用户下载目录可能是 Downloads/Home 等，目录内任意文件必须被拒绝。
     let source_attachment =
-        store.is_downloaded_source_attachment(&canonical, current_size, &digest)?;
+        store.is_downloaded_source_attachment(&canonical, current_size, &digest_hex)?;
     if !authorized_in_table && !source_attachment {
         return Err(crate::db::MailError::Smtp(format!(
             "附件未经授权或已过期：{}",
             attachment.local_path
         )));
     }
-    Ok(bytes)
+    Ok(VerifiedAttachmentFile {
+        file,
+        size_bytes: current_size,
+        digest: digest_hex,
+        encoding: detector.finish(),
+    })
 }
 
 /// 发送前对单个附件做最终校验。实际 SMTP/MIME 发送必须使用
@@ -409,6 +426,7 @@ pub(crate) fn validate_outbound_message_total_size(
 
 /// 返回与 `message.attachments` 同序、且已经在单次打开读取中验证过的附件字节。
 /// 调用方必须把它直接传入 SMTP/MIME 渲染函数，绝不再由路径读取附件。
+#[allow(dead_code)]
 pub(crate) fn read_verified_outbound_message_attachments(
     store: &MailStore,
     message: &crate::models::OutboundMessage,
@@ -418,6 +436,22 @@ pub(crate) fn read_verified_outbound_message_attachments(
         .attachments
         .iter()
         .map(|attachment| read_verified_outbound_attachment(store, attachment))
+        .collect()
+}
+
+/// 与 `read_verified_outbound_message_attachments` 相同的授权/摘要校验，
+/// 但只保留已打开文件句柄，供 SMTP 流式上传与 IMAP 流式留档使用。
+pub(crate) fn open_verified_outbound_message_attachments(
+    store: &MailStore,
+    message: &crate::models::OutboundMessage,
+) -> MailResult<Vec<VerifiedAttachmentFile>> {
+    validate_outbound_message_total_size(message)?;
+    message
+        .attachments
+        .iter()
+        .map(|attachment| {
+            open_verified_outbound_attachment_with_progress(store, attachment, |_| Ok(()))
+        })
         .collect()
 }
 

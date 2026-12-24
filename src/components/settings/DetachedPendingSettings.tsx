@@ -12,8 +12,8 @@ type PendingWrite = {
 };
 
 function description(item: PendingWrite) {
-  if (item.kind === 'seen') return item.value === '1' ? '标记为已读' : '标记为未读';
-  if (item.kind === 'flagged') return item.value === '1' ? '添加星标' : '移除星标';
+  if (item.kind === 'seen') return item.value === '1' ? '标为已读' : '标为未读';
+  if (item.kind === 'flagged') return item.value === '1' ? '添加星标' : '取消星标';
   if (item.kind === 'move') return '移动邮件';
   return '更新邮件';
 }

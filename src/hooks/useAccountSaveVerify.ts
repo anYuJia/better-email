@@ -16,6 +16,7 @@ import type {
 } from '../app/types';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { markAccountMetadataMutated } from '../app/accountMetaFreshness';
 
 type AccountSaveVerifyOptions = {
   accountForm: Account | null;
@@ -98,6 +99,7 @@ export default function useAccountSaveVerify({
       input: draft,
     });
     if (updated.id !== draft.id) throw new Error('账号保存结果与请求不匹配');
+    markAccountMetadataMutated();
     applySavedAccount(updated, draft);
     return updated;
   }, [applySavedAccount]);

@@ -1,13 +1,15 @@
+import { snapshotMessageSummaries } from '../app/messageActionState';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import useSingleMessageActions from './useSingleMessageActions';
-import type { MessageSummary, Folder, Label, UndoMessageSnapshot } from '../app/types';
+import type { MessageSummary, Folder, Label } from '../app/types';
 
 vi.mock('../tauriBridge', () => ({
   invoke: vi.fn(),
 }));
 
-vi.mock('./messageActionUtils', () => ({
+vi.mock('./messageActionUtils', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./messageActionUtils')>(),
   toggleMessagesLabel: vi.fn(),
 }));
 
@@ -47,17 +49,7 @@ const label: Label = { id: 1, name: '工作', color: '#2f7ed8', message_count: 0
 const folders: Folder[] = [{ id: 101, account_id: 1, name: '收件箱', role: 'inbox', unread_count: 2, is_virtual: false }];
 
 function renderController(message: MessageSummary) {
-  const snapshotMessages = vi.fn((items: MessageSummary[]): UndoMessageSnapshot[] => items.map((item) => ({
-    id: item.id,
-    subject: item.subject,
-    account_id: item.account_id,
-    folder_role: item.folder_role,
-    is_read: item.is_read,
-    is_starred: item.is_starred,
-    snoozed_until: item.snoozed_until,
-    labels: [...item.labels],
-  })));
-
+  const snapshotMessages = vi.fn(snapshotMessageSummaries);
   const mocks = {
     setSelectedId: vi.fn(),
     setStatus: vi.fn(),

@@ -26,6 +26,7 @@ import { formatDate, prefixedSubject, quoteMessage, replyThreadingHeaders } from
 import { flowInfo, flowWarn } from '../app/logger';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { replyRecipients } from '../app/replyRecipients';
 import { invalidDraftRecipientMessage, splitRecipientTokens } from '../components/composer/recipientAddresses';
 import type { QuickReplySnapshot } from './useQuickReplyDraft';
 
@@ -438,12 +439,17 @@ export default function useComposerSend({
       return;
     }
     const subject = prefixedSubject(message.subject, 'Re');
+    const { to, cc, label, needsAddress } = replyRecipients(message);
+    if (needsAddress) {
+      setStatus('请展开回复，在写信窗口确认收件人后发送。');
+      return;
+    }
     const input = {
       draft_id: 0,
       account_id: message.account_id,
       identity_id: 0,
-      to: message.sender_email,
-      cc: '',
+      to,
+      cc,
       bcc: '',
       subject,
       body: `${body}${quoteMessage(message)}`,
@@ -461,7 +467,7 @@ export default function useComposerSend({
         onSuccess: async (messageId) => {
           setStatus('快速回复发送完成');
           clearSubmittedQuickReply(snapshot);
-          showToast(`已快速回复：${message.sender_name || message.sender_email}`);
+          showToast(`已快速回复：${label}`);
           try {
             await refreshContacts?.();
           } catch (error) {

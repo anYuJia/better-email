@@ -25,7 +25,7 @@ describe('synchronization completion', () => {
   it('reports a timeout without claiming the synchronization completed', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
     const completion = waitForBackgroundTask(7, { timeoutMs: 100, pollMs: 50, readTask: async () => task('running') });
-    const assertion = expect(completion).rejects.toThrow('同步尚未结束');
+    const assertion = expect(completion).rejects.toThrow('同步仍在后台进行');
     await vi.advanceTimersByTimeAsync(100);
     await assertion;
   });

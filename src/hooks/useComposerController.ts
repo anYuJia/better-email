@@ -362,6 +362,7 @@ export default function useComposerController({
     editDraftMessage,
   } = useComposeFromMessage({
     account,
+    identities,
     openComposer,
     captureRequestGuard: captureComposeRequestGuard,
     resolveReplySource: (message) => {

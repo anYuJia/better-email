@@ -2,6 +2,7 @@ import { useCallback, useMemo, type Dispatch, type MutableRefObject, type SetSta
 import type { Account } from '../app/types';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { markAccountMetadataMutated } from '../app/accountMetaFreshness';
 
 type Options = {
   account: Account | null;
@@ -37,6 +38,7 @@ export default function useOnboardingAccount({
   completedOnboardingAccountIdsRef,
 }: Options) {
   const apply = useCallback((updated: Account) => {
+    markAccountMetadataMutated();
     setAccount(updated);
     setAccountForm(updated);
     setAccounts((current) => current.map((item) => item.id === updated.id ? updated : item));

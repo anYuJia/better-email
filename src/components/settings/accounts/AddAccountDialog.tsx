@@ -272,7 +272,7 @@ export default function AddAccountDialog({
         {submitting && (
           <div className="settings-account-add-progress">
             <div className="deferred-spinner" />
-            <span>{submittingStage || '正在处理中，请稍候...'}</span>
+            <span>{submittingStage || '正在处理中，请稍候…'}</span>
           </div>
         )}
 

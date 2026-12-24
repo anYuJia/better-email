@@ -210,6 +210,76 @@ async function processRssBytes(pid) {
   return Number.isFinite(rssKb) ? rssKb * 1024 : 0;
 }
 
+/**
+ * WKWebView/WebView2 renderer and networking processes live outside the main
+ * Rust PID. Sum the root process and its descendants so "app memory" is not
+ * mistaken for a single-process RSS number.
+ */
+async function webKitHelperProcesses(platform = process.platform) {
+  if (platform !== 'darwin') return [];
+  let stdout;
+  try {
+    ({ stdout } = await execFileAsync('ps', ['-axo', 'pid=,rss=,comm=']));
+  } catch {
+    return [];
+  }
+  const helpers = [];
+  for (const line of stdout.split('\n')) {
+    const match = line.trim().match(/^(\d+)\s+(\d+)\s+(.+)$/);
+    if (!match) continue;
+    const [, pidText, rssText, command] = match;
+    if (!/\/com\.apple\.WebKit\.(GPU|WebContent|Networking)\.xpc\//.test(command)) continue;
+    helpers.push({ pid: Number(pidText), rss: Number(rssText) * 1024, command });
+  }
+  return helpers;
+}
+
+async function processTreeRssBytes(rootPid, platform = process.platform, baselineWebKitPids = null) {
+  if (platform === 'win32') return processRssBytes(rootPid);
+  let stdout;
+  try {
+    ({ stdout } = await execFileAsync('ps', ['-axo', 'pid=,ppid=,rss=']));
+  } catch {
+    return 0;
+  }
+  const childrenByParent = new Map();
+  const rssByPid = new Map();
+  for (const line of stdout.split('\n')) {
+    const [pidText, parentText, rssText] = line.trim().split(/\s+/);
+    const pid = Number(pidText);
+    const parent = Number(parentText);
+    const rss = Number(rssText);
+    if (!Number.isFinite(pid) || !Number.isFinite(parent)) continue;
+    rssByPid.set(pid, Number.isFinite(rss) ? rss * 1024 : 0);
+    const children = childrenByParent.get(parent) ?? [];
+    children.push(pid);
+    childrenByParent.set(parent, children);
+  }
+  const pending = [rootPid];
+  const seen = new Set();
+  let total = 0;
+  while (pending.length > 0) {
+    const pid = pending.pop();
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    total += rssByPid.get(pid) ?? 0;
+    for (const child of childrenByParent.get(pid) ?? []) pending.push(child);
+  }
+  // macOS WKWebView helpers are reparented to launchd (PPID 1), so tree walking
+  // alone misses every WebContent/GPU/Networking helper. Attribute helpers that
+  // appeared after this isolated app launch; concurrent OS WebKit launches can
+  // still make this an upper-bound sample.
+  if (platform === 'darwin' && baselineWebKitPids) {
+    const helpers = await webKitHelperProcesses(platform);
+    for (const helper of helpers) {
+      if (seen.has(helper.pid) || baselineWebKitPids.has(helper.pid)) continue;
+      seen.add(helper.pid);
+      total += helper.rss;
+    }
+  }
+  return total;
+}
+
 async function waitForReadyFile(path, launchStart, timeoutMs) {
   const deadline = performance.now() + timeoutMs;
   while (performance.now() < deadline) {
@@ -275,6 +345,27 @@ async function collectRssSamples(pid, sampleMs, intervalMs = 100) {
   };
 }
 
+async function collectTreeRssSamples(pid, sampleMs, intervalMs = 300, baselineWebKitPids = null) {
+  const samples = [];
+  const deadline = performance.now() + sampleMs;
+  while (performance.now() < deadline) {
+    try {
+      const rss = await processTreeRssBytes(pid, process.platform, baselineWebKitPids);
+      if (rss > 0) samples.push({ rss });
+    } catch {
+      break;
+    }
+    await sleep(intervalMs);
+  }
+  const peak = samples.reduce((max, sample) => Math.max(max, sample.rss), 0);
+  return {
+    samples: samples.length,
+    peak_process_tree_rss: peak,
+    peak_process_tree_rss_human: bytes(peak),
+    note: 'root process, descendants, and newly spawned macOS WebKit helpers; concurrent OS WebKit launches can make this an upper-bound sample',
+  };
+}
+
 async function sampleReleaseApp(binaryPath, sampleMs, options = {}) {
   if (!existsSync(binaryPath)) {
     return {
@@ -287,6 +378,7 @@ async function sampleReleaseApp(binaryPath, sampleMs, options = {}) {
   const readyDir = mkdtempSync(join(tmpdir(), 'better-email-bench-ready-'));
   const readyFile = join(readyDir, 'frontend-ready.json');
   const syncFile = join(readyDir, 'sync-complete.json');
+  const baselineWebKitPids = new Set((await webKitHelperProcesses()).map((helper) => helper.pid));
   const child = spawn(binaryPath, [], {
     cwd: root,
     stdio: 'ignore',
@@ -315,6 +407,7 @@ async function sampleReleaseApp(binaryPath, sampleMs, options = {}) {
       ? waitForReadyFile(syncFile, launchStart, sampleDelayMs)
       : Promise.resolve(null);
     const peakPromise = collectRssSamples(pid, sampleDelayMs);
+    const treePromise = collectTreeRssSamples(pid, sampleDelayMs, 300, baselineWebKitPids);
     const earlyExit = await Promise.race([exitPromise, sleep(sampleDelayMs).then(() => null)]);
     if (earlyExit) {
       const startupReady = existsSync(readyFile)
@@ -326,6 +419,7 @@ async function sampleReleaseApp(binaryPath, sampleMs, options = {}) {
           : { detected: false, reason: 'app exited before sync marker was written' }
         : null;
       const peakRss = await peakPromise;
+      const peakTree = await treePromise;
       return {
         attempted: true,
         started: true,
@@ -338,13 +432,19 @@ async function sampleReleaseApp(binaryPath, sampleMs, options = {}) {
         startup_ready: startupReady,
         sync_sample: syncSample,
         peak_rss_sample: peakRss,
+        process_tree_rss_sample: peakTree,
         reason: 'release app exited before RSS sample could be collected',
       };
     }
     const startupReady = await readyPromise;
     const syncSample = await syncPromise;
     const peakRss = await peakPromise;
+    const peakTree = await treePromise;
     const rss = await processRssBytes(pid);
+    const treeRss = await processTreeRssBytes(pid, process.platform, baselineWebKitPids);
+    const newWebKitHelpers = (await webKitHelperProcesses())
+      .filter((helper) => !baselineWebKitPids.has(helper.pid))
+      .map((helper) => ({ pid: helper.pid, rss: helper.rss, rss_human: bytes(helper.rss), command: helper.command }));
     return {
       attempted: true,
       started: true,
@@ -354,8 +454,12 @@ async function sampleReleaseApp(binaryPath, sampleMs, options = {}) {
       startup_ready: startupReady,
       sync_sample: syncSample,
       peak_rss_sample: peakRss,
+      process_tree_rss_sample: peakTree,
       rss,
       rss_human: bytes(rss),
+      process_tree_rss: treeRss,
+      process_tree_rss_human: bytes(treeRss),
+      webkit_helpers: newWebKitHelpers,
     };
   } catch (error) {
     return {

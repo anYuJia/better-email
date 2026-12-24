@@ -535,7 +535,7 @@ export default function FirstRunOnboarding({
           {step === 'contacts' && (
             <div className="onboarding-step-content">
               <p>
-                可以把其他邮箱的通讯录导入进来。
+                可以把其他邮箱的联系人导入进来。
                 <small>支持 vCard、CSV 和 Excel 文件；跳过也不影响进入应用。</small>
               </p>
               <div className="onboarding-contact-actions">

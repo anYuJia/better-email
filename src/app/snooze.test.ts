@@ -20,6 +20,17 @@ describe('snooze helpers', () => {
     expect(options[3].date.getDay()).toBe(1);
   });
 
+  it.each([
+    [new Date(2026, 6, 10, 19), '本周末', 11],
+    [new Date(2026, 6, 11, 8), '本周末', 11],
+    [new Date(2026, 6, 11, 9), '下周末', 18],
+    [new Date(2026, 6, 12, 8), '下周末', 18],
+  ] as const)('keeps the weekend label aligned with the scheduled Saturday at %s', (now, label, day) => {
+    const weekend = buildSnoozeOptions(now)[2];
+    expect(weekend.label).toBe(label);
+    expect(weekend.date.getDate()).toBe(day);
+  });
+
   it('moves later-today to tomorrow afternoon after 18:00', () => {
     const now = new Date(2026, 6, 11, 20, 0);
     const [laterToday] = buildSnoozeOptions(now);

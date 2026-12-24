@@ -75,7 +75,7 @@ export default function ReaderLabelMenu({
             <input
               type="text"
               aria-label="新标签名称"
-              placeholder="新建标签..."
+              placeholder="新建标签…"
               value={newLabelName}
               onChange={(e) => setNewLabelName(e.target.value)}
               onKeyDown={async (e) => {

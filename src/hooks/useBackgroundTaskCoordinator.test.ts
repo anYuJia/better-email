@@ -52,7 +52,7 @@ describe('background task coordinator helpers', () => {
       outboxFlushMessage([
         outboxItem(1, 'sent_remote_pending', '2026-07-10T10:05:00.000Z'),
       ]),
-    ).toBe('SMTP 发送完成，1 封仅等待远端已发送留档重试');
+    ).toBe('邮件已发送，1 封的已发送副本待重试保存');
   });
 
   it('does not wake blocked outbox items', () => {
@@ -69,7 +69,7 @@ describe('background task coordinator helpers', () => {
       outboxFlushMessage([
         outboxItem(1, 'failed', ''),
       ]),
-    ).toBe('SMTP 发送暂停，1 封需要检查账号、收件人或附件');
+    ).toBe('发件暂停，1 封邮件需要检查账号、收件人或附件');
   });
 
   it('releases due scheduled mail before flushing real SMTP', async () => {

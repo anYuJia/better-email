@@ -3,6 +3,8 @@ import type { UndoAction, UndoMessageSnapshot } from '../app/types';
 
 export default function useUndoQueue(timeoutMs = 7000) {
   const [undoAction, setUndoAction] = React.useState<UndoAction | null>(null);
+  const currentActionRef = React.useRef<UndoAction | null>(null);
+  const consumedRef = React.useRef<UndoAction | null>(null);
   const timerRef = React.useRef<number | null>(null);
 
   const clearTimer = React.useCallback(() => {
@@ -13,6 +15,8 @@ export default function useUndoQueue(timeoutMs = 7000) {
 
   const clearUndoAction = React.useCallback(() => {
     clearTimer();
+    currentActionRef.current = null;
+    consumedRef.current = null;
     setUndoAction(null);
   }, [clearTimer]);
 
@@ -20,27 +24,43 @@ export default function useUndoQueue(timeoutMs = 7000) {
     title: string,
     snapshots: UndoMessageSnapshot[],
     detail?: string,
+    context?: UndoAction['context'],
   ) => {
     if (snapshots.length === 0) return;
     clearTimer();
-    setUndoAction({
+    consumedRef.current = null;
+    const action = {
       id: `${Date.now()}-${snapshots.map((item) => item.id).join('-')}`,
       title,
       detail: detail ?? (snapshots.length === 1 ? snapshots[0].subject : `${snapshots.length} 封邮件`),
       snapshots,
-    });
-    timerRef.current = window.setTimeout(() => {
-      setUndoAction(null);
-      timerRef.current = null;
-    }, timeoutMs);
-  }, [clearTimer, timeoutMs]);
+      context,
+    };
+    currentActionRef.current = action;
+    setUndoAction(action);
+    timerRef.current = window.setTimeout(clearUndoAction, timeoutMs);
+  }, [clearTimer, clearUndoAction, timeoutMs]);
 
   const consumeUndoAction = React.useCallback(() => {
-    if (!undoAction) return null;
+    const action = currentActionRef.current;
+    if (!action) return null;
+    currentActionRef.current = null;
+    consumedRef.current = action;
     clearTimer();
     setUndoAction(null);
-    return undoAction;
-  }, [clearTimer, undoAction]);
+    return action;
+  }, [clearTimer]);
+
+  const retryUndoAction = React.useCallback((previous: UndoAction, remaining: UndoMessageSnapshot[]) => {
+    if (consumedRef.current !== previous) return false;
+    queueUndoAction(
+      previous.title,
+      remaining,
+      remaining.length > 1 ? `剩余 ${remaining.length} 封邮件` : undefined,
+      previous.context,
+    );
+    return true;
+  }, [queueUndoAction]);
 
   React.useEffect(() => clearTimer, [clearTimer]);
 
@@ -48,6 +68,7 @@ export default function useUndoQueue(timeoutMs = 7000) {
     undoAction,
     clearUndoAction,
     consumeUndoAction,
+    retryUndoAction,
     queueUndoAction,
   };
 }

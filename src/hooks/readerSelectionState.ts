@@ -67,7 +67,8 @@ export class MessageDetailLRU {
   private cache = new Map<number, Message>();
   private limit: number;
 
-  constructor(limit = 5) {
+  // 完整正文不长期驻留 JS 堆：只保留当前与上一封，历史回看交给原生 SQLite。
+  constructor(limit = 2) {
     this.limit = limit;
   }
 

@@ -3,6 +3,7 @@ import type {
   Account,
   Attachment,
   DraftInput,
+  MailIdentity,
   Message,
   MessageSummary,
 } from '../app/types';
@@ -18,11 +19,12 @@ import {
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import type { QuickReplySnapshot } from './useQuickReplyDraft';
-import { parseRecipientInput } from '../components/composer/recipientAddresses';
+import { replyRecipients } from '../app/replyRecipients';
 import type { OpenComposerOptions } from './useComposerController';
 
 type ComposeFromMessageOptions = {
   account: Account | null;
+  identities?: MailIdentity[];
   openComposer: (draft?: DraftInput, options?: OpenComposerOptions) => boolean | void | Promise<boolean>;
   captureRequestGuard?: () => () => boolean;
   resolveReplySource?: (message: MessageSummary) => QuickReplySnapshot | undefined;
@@ -33,6 +35,7 @@ type ComposeFromMessageOptions = {
 
 export default function useComposeFromMessage({
   account,
+  identities,
   openComposer,
   captureRequestGuard,
   resolveReplyPrefill,
@@ -61,20 +64,28 @@ export default function useComposeFromMessage({
       try {
         fullMessage = await invoke<Message>(IPC.GetMessageDetail, { messageId: message.id });
       } catch (error) {
-        if (!isCurrent()) return false;
-        throw error;
+        if (isCurrent()) setStatus(`无法读取邮件正文，请重新选择回复或转发：${String(error)}`);
+        return false;
       }
     }
     if (!isCurrent()) return false;
     const threading = mode === 'forward' ? null : replyThreadingHeaders(fullMessage);
-    const replyRecipients = mode === 'forward' ? '' : fullMessage.sender_email;
-    const includeOriginalRecipients =
-      mode === 'replyAll'
-        ? parseRecipientInput(fullMessage.recipients).tokens
-            .filter((recipient) => recipient.normalized !== account?.email.toLowerCase())
-            .map((recipient) => recipient.raw)
-            .join(', ')
-        : '';
+    let knownIdentities = identities ?? [];
+    // The unified mailbox initially loads identities for its default account.
+    if (mode === 'replyAll' && account && account.id !== fullMessage.account_id
+      && !knownIdentities.some((identity) => identity.account_id === fullMessage.account_id)) {
+      try {
+        knownIdentities = await invoke<MailIdentity[]>(IPC.ListIdentities, { accountId: fullMessage.account_id });
+      } catch (error) {
+        if (isCurrent()) setStatus(`无法读取此账号的发件身份，未打开回复全部草稿，请重试：${String(error)}`);
+        return false;
+      }
+      if (!isCurrent()) return false;
+    }
+    const ownAddresses = knownIdentities.filter((identity) => identity.account_id === fullMessage.account_id)
+      .map((identity) => identity.email);
+    if (account?.id === fullMessage.account_id) ownAddresses.push(account.email);
+    const recipients = mode === 'forward' ? { to: '', cc: '' } : replyRecipients(fullMessage, mode, ownAddresses);
     let forwardPlan = buildForwardAttachmentPlan([]);
     if (mode === 'forward' && fullMessage.has_attachments) {
       try {
@@ -107,8 +118,8 @@ export default function useComposeFromMessage({
       draft_id: 0,
       account_id: fullMessage.account_id,
       identity_id: 0,
-      to: replyRecipients,
-      cc: includeOriginalRecipients,
+      to: recipients.to,
+      cc: recipients.cc,
       bcc: '',
       subject: prefixedSubject(fullMessage.subject, mode === 'forward' ? 'Fwd' : 'Re'),
       body: replyLead ? `${replyLead}\n\n${quotedBody}` : quotedBody,
@@ -130,7 +141,7 @@ export default function useComposeFromMessage({
             : '已创建回复草稿',
     );
     return true;
-  }, [account, beginRequest, openComposer, onDraftOpened, resolveReplyPrefill, resolveReplySource, setStatus]);
+  }, [account, identities, beginRequest, openComposer, onDraftOpened, resolveReplyPrefill, resolveReplySource, setStatus]);
 
   const editDraftMessage = useCallback(async (message: Message) => {
     const isCurrent = beginRequest();
@@ -138,8 +149,8 @@ export default function useComposeFromMessage({
     try {
       draftAttachments = await invoke<Attachment[]>(IPC.ListAttachments, { messageId: message.id });
     } catch (error) {
-      if (!isCurrent()) return false;
-      throw error;
+      if (isCurrent()) setStatus(`无法读取草稿附件，请重新打开草稿：${String(error)}`);
+      return false;
     }
     if (!isCurrent()) return false;
     const opened = await openComposer({

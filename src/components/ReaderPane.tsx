@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   ArrowLeft,
 } from 'lucide-react';
@@ -14,6 +14,7 @@ import type {
 } from '../app/types';
 import { formatBytes, formatDate, bodyLooksLikeHtml, htmlHasRenderableContent, htmlHasRemoteVisualContent, isMessageBodyCorrupted } from '../mailUtils';
 import ContextMenu from './ContextMenu';
+import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 import type { BulkMessageAction } from './messageContextMenu';
 import useImagePreview, { type PreviewImage, type AttachmentContextMenu } from './reader/useImagePreview';
 import useInlineImages from './reader/useInlineImages';
@@ -100,7 +101,7 @@ export type ReaderPaneProps = {
   onSelectMessage: (messageId: number) => void;
   readTriggerKey: number;
   onComposeNew: (fields?: ComposeNewFields) => void;
-  onComposeFromMessage: (message: Message, mode: ComposeMode, prefillBody?: string) => void;
+  onComposeFromMessage: (message: MessageSummary, mode: ComposeMode, prefillBody?: string) => void;
   onRunThreadAction: (action: BulkMessageAction) => void;
   onRequestSnooze: (messages: MessageSummary[]) => void;
   onMoveThreadToFolder: (folder: Folder) => void;
@@ -141,13 +142,21 @@ export type ReaderPaneProps = {
   onStatus?: (status: string) => void;
 };
 
-function NarrowReaderNavigation({ onBack }: { onBack?: () => void }) {
+function NarrowReaderNavigation({ onBack, threadMember = false }: { onBack?: () => void; threadMember?: boolean }) {
+  const backRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef(onBack);
+  closeRef.current = onBack;
+  useLayoutEffect(() => {
+    if (!threadMember || !backRef.current) return;
+    backRef.current.focus({ preventScroll: true });
+    return registerMobileOverlay(backRef.current, () => closeRef.current?.());
+  }, [threadMember]);
   if (!onBack) return null;
   return (
-    <nav className="narrow-reader-navigation" aria-label="阅读导航">
-      <button type="button" data-narrow-reader-back onClick={onBack}>
+    <nav className={threadMember ? 'narrow-reader-navigation thread-member-navigation' : 'narrow-reader-navigation'} aria-label="阅读导航">
+      <button type="button" ref={backRef} data-narrow-reader-back onClick={onBack}>
         <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
-        返回邮件列表
+        {threadMember ? '返回会话' : '返回邮件列表'}
       </button>
     </nav>
   );
@@ -157,7 +166,7 @@ function ReaderPane({
   deliveryStatus,
   onResolveDelivery,
   onCancelDelivery,
-  activeThread,
+  activeThread: selectedThread,
   threadLoadState = null,
   onRetryThread,
   threadMessages,
@@ -235,6 +244,50 @@ function ReaderPane({
   scrollPositions,
   onStatus,
 }: ReaderPaneProps) {
+  const [member, setMember] = useState<{ threadKey: string; id: number } | null>(null);
+  const threadReaderRef = useRef<HTMLElement | null>(null);
+  const returnFocusId = useRef<number | null>(null);
+  const threadVisibleWindowRef = useRef<{ threadKey: string; count: number } | null>(null);
+  const selectedThreadKey = selectedThread?.thread_key ?? null;
+  const handleThreadMemberSelect = useCallback((id: number) => {
+    if (!selectedThreadKey) return;
+    setMember({ threadKey: selectedThreadKey, id });
+    onSelectMessage(id);
+  }, [onSelectMessage, selectedThreadKey]);
+  const handleThreadVisibleCountChange = useCallback((count: number) => {
+    if (!selectedThreadKey) return;
+    threadVisibleWindowRef.current = { threadKey: selectedThreadKey, count };
+  }, [selectedThreadKey]);
+  const memberBelongs = Boolean(member && member.threadKey === selectedThread?.thread_key
+    && member.id === activeSelectedId);
+  const readingMember = Boolean(memberBelongs && !threadLoadState && !mailboxPending);
+  useLayoutEffect(() => {
+    if (!member) return;
+    if (!memberBelongs) {
+      setMember(null);
+      return;
+    }
+    // 刷新会话期间保持成员归属；等新列表到达后再判断成员是否已被移动走。
+    if (mailboxPending || threadLoadState?.threadKey === member.threadKey) return;
+    if (threadMessages.length > 0 && !threadMessages.some((item) => item.id === member.id)) {
+      setMember(null);
+      onSelectMessage(threadMessages[threadMessages.length - 1].id);
+    }
+  }, [member, memberBelongs, mailboxPending, threadLoadState, threadMessages, onSelectMessage]);
+  const activeThread = readingMember ? null : selectedThread;
+  const closeMember = () => {
+    returnFocusId.current = member?.id ?? null;
+    setMember(null);
+    const latest = threadMessages[threadMessages.length - 1];
+    if (latest) onSelectMessage(latest.id);
+  };
+  useLayoutEffect(() => {
+    if (!activeThread || returnFocusId.current == null) return;
+    const row = threadReaderRef.current?.querySelector<HTMLElement>(`[data-message-id="${returnFocusId.current}"]`);
+    row?.focus({ preventScroll: true });
+    returnFocusId.current = null;
+  }, [activeThread, readingMember]);
+  const backNavigation = <NarrowReaderNavigation threadMember={readingMember} onBack={readingMember ? closeMember : onBackToList} />;
   const currentThreadLoadState = threadLoadState?.threadKey === activeThread?.thread_key ? threadLoadState : null;
   const threadUnavailable = Boolean(activeThread && (currentThreadLoadState || threadMessages.length === 0));
   const selected = mailboxPending || threadUnavailable ? null : providedSelected;
@@ -369,6 +422,12 @@ function ReaderPane({
     [selected?.security_warnings, selectedSenderTrusted],
   );
   const readerHtml = inlineImageResolution.html;
+  const handleRepairSelectedCredentials = useCallback(() => {
+    if (onRepairCredentials && selected) onRepairCredentials(selected.account_id);
+  }, [onRepairCredentials, selected]);
+  const handleRetrySelectedBodyFetch = useCallback(() => {
+    if (selected && selected.remote_uid > 0) onFetchBody(false);
+  }, [onFetchBody, selected]);
   const hasRenderableHtml = useMemo(() => Boolean(
     !requiresExplicitRender && bodySelected?.sanitized_html.trim()
       && htmlHasRenderableContent(readerHtml),
@@ -420,7 +479,6 @@ function ReaderPane({
 
   // Thread summaries remember scroll without participating in the single
   // message's "read to the bottom" completion policy.
-  const threadReaderRef = useRef<HTMLElement | null>(null);
   useReaderScrollPosition(
     activeThread ? threadReaderRef : readerRef,
     activeThread ? `thread:${accountScope}:${activeThread.thread_key}`
@@ -445,16 +503,29 @@ function ReaderPane({
     translate: translateMessage,
     toggleTranslation,
   } = useMessageTranslation(requiresExplicitRender ? null : selected, { sourceHtml: readerHtml, onError: onAiError });
+  const translationContent = useMemo(() => (
+    translationState.status === 'success' && translationState.showTranslation
+      ? {
+        format: translationState.format,
+        content: translationState.translation,
+      }
+      : null
+  ), [
+    translationState.format,
+    translationState.showTranslation,
+    translationState.status,
+    translationState.translation,
+  ]);
 
   if (mailboxPending) {
-    return <section className="reader-panel" aria-busy={!mailboxError}><NarrowReaderNavigation onBack={onBackToList} /><article className="reader">
+    return <section className="reader-panel" aria-busy={!mailboxError}>{backNavigation}<article className="reader">
       {mailboxError ? <EmptyMessageBody title="邮件列表加载失败" detail="请在邮件列表中重试，已缓存的邮件仍保留。" /> : <EmailBodySkeleton />}
     </article></section>;
   }
   if (activeThread) {
     return (
       <section className="reader-panel" ref={threadReaderRef} tabIndex={-1} aria-busy={currentThreadLoadState?.status === 'loading'}>
-        <NarrowReaderNavigation onBack={onBackToList} />
+        {backNavigation}
         <article className="reader thread-reader">
           {threadUnavailable ? <ThreadReaderPlaceholder thread={activeThread}
             state={currentThreadLoadState?.status ?? 'empty'} onRetry={onRetryThread && (() => {
@@ -462,13 +533,17 @@ function ReaderPane({
               onRetryThread();
             })} /> : <Suspense fallback={<ThreadReaderPlaceholder thread={activeThread} />}>
             <ThreadReaderList
+              key={activeThread.thread_key} restoreMemberId={returnFocusId.current}
+              restoreVisibleCount={threadVisibleWindowRef.current?.threadKey === activeThread.thread_key
+                ? threadVisibleWindowRef.current.count : undefined}
+              onVisibleCountChange={handleThreadVisibleCountChange}
               activeThread={activeThread}
               threadMessages={threadMessages}
               activeThreadSelected={activeThreadSelected}
               selectedId={selectedId}
               folders={folders}
               labels={labels}
-              onSelectMessage={onSelectMessage}
+              onSelectMessage={handleThreadMemberSelect}
               onRunThreadAction={onRunThreadAction}
               onRequestSnooze={onRequestSnooze}
               onComposeFromMessage={onComposeFromMessage}
@@ -487,7 +562,7 @@ function ReaderPane({
     const summary = selectedSummary?.id === activeSelectedId ? selectedSummary : null;
     if (summary) {
       return <section className="reader-panel">
-        <NarrowReaderNavigation onBack={onBackToList} />
+        {backNavigation}
         <article className="reader">
           <header className="reader-header">
             <ReaderSubject subject={summary.subject} />
@@ -504,7 +579,7 @@ function ReaderPane({
     }
     return (
       <section className="reader-panel">
-        <NarrowReaderNavigation onBack={onBackToList} />
+        {backNavigation}
         {activeSelectedId && !detailFailed ? <article className="reader" aria-busy="true" aria-label="正在加载邮件"><EmailReaderSkeleton /></article>
           : detailFailed ? <article className="reader"><EmptyMessageBody
             role="alert"
@@ -523,7 +598,7 @@ function ReaderPane({
 
   return (
     <section className="reader-panel" ref={readerRef} tabIndex={0} aria-label="邮件阅读区" onScroll={maybeCompleteReading}>
-      <NarrowReaderNavigation onBack={onBackToList} />
+      {backNavigation}
       <article className="reader">
         <ReaderToolbar
           selected={selected}
@@ -637,8 +712,8 @@ function ReaderPane({
 
         {requiresExplicitRender && !activeBodyFetchState ? (
           <EmptyMessageBody
-            title="这封邮件较大，尚未渲染完整内容"
-            detail="邮件完整内容已保存在本地，按需加载可保持界面流畅。"
+            title="邮件内容较长，暂未完整显示"
+            detail="完整内容已保存在本地，按需加载可保持界面流畅。"
             action={<button type="button" className="reader-warning-primary-action" onClick={() => setExpandedBody({ id: selected.id, source: selectedBodySource })}>加载完整邮件</button>}
           />
         ) : <ReaderBodyContent
@@ -655,18 +730,13 @@ function ReaderPane({
           onAllowRemoteImagesOnce={onAllowRemoteImagesOnce}
           onOpenLink={onOpenHttpsLink}
           onComposeNew={onComposeNew}
-          translation={translationState.status === 'success' && translationState.showTranslation
-            ? {
-              format: translationState.format,
-              content: translationState.translation,
-            }
-            : null}
+          translation={translationContent}
           bodyFetchStatus={activeBodyFetchState?.status ?? null}
           bodyFetchError={activeBodyFetchState?.error ?? null}
           bodyErrorKind={activeBodyFetchState?.errorKind}
-          onRepairCredentials={onRepairCredentials ? () => onRepairCredentials(selected.account_id) : undefined}
+          onRepairCredentials={onRepairCredentials ? handleRepairSelectedCredentials : undefined}
           onExportMessage={onExportMessage}
-          onRetryBodyFetch={selected.remote_uid > 0 ? () => onFetchBody(false) : undefined}
+          onRetryBodyFetch={selected.remote_uid > 0 ? handleRetrySelectedBodyFetch : undefined}
         />}
 
         <ReaderTranslationPanel

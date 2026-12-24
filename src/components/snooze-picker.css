@@ -13,7 +13,7 @@
   max-height: calc(100dvh - 32px);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
   border: 0;
   border-radius: var(--ui-radius-panel);
   background: var(--ui-surface);
@@ -214,6 +214,7 @@
 }
 
 .snooze-custom p {
+  overflow-wrap: anywhere;
   margin: -3px 0 0;
   color: var(--ui-danger);
   font-size: 12px;

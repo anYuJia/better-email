@@ -3,7 +3,7 @@ import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 
 const cancelledMessage = '同步状态等待已取消';
-const timeoutMessage = '同步尚未结束，请在任务中心查看进度；本次等待已超时';
+const timeoutMessage = '同步仍在后台进行，请稍后刷新查看；本次等待已超时';
 
 function bounded<T>(operation: () => Promise<T>, milliseconds: number, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -68,13 +68,13 @@ export async function waitForBackgroundTask(
     const task = await bounded(() => readTask(taskId), deadline - performance.now(), options.signal);
     if (options.signal?.aborted) throw new Error(cancelledMessage);
     if (performance.now() >= deadline) throw new Error(timeoutMessage);
-    if (!task || task.id !== taskId) throw new Error('无法确认本次同步任务状态，请查看任务中心');
+    if (!task || task.id !== taskId) throw new Error('无法确认本次同步状态，请稍后重试或刷新邮件列表');
     if (task.status === 'done') return;
     if (task.status === 'failed' || task.status === 'cancelled') {
       throw new Error(task.message || (task.status === 'cancelled' ? '同步已取消' : '同步失败'));
     }
     if (task.status !== 'queued' && task.status !== 'running') {
-      throw new Error('无法确认本次同步任务状态，请查看任务中心');
+      throw new Error('无法确认本次同步状态，请稍后重试或刷新邮件列表');
     }
     await pause(Math.min(pollMs, deadline - performance.now()), options.signal);
   }

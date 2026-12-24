@@ -44,10 +44,10 @@ describe('NotificationSettingsPage', () => {
     expect(screen.getByLabelText('结束')).not.toBeNull();
   });
 
-  it('没有 VIP 联系人时引导用户到通讯录设置', () => {
+  it('没有 VIP 联系人时引导用户到联系人设置', () => {
     renderPage(makePolicy({ vipOnly: true, vipSenders: '' }));
     expect(screen.getByText('还没有 VIP 联系人')).not.toBeNull();
-    expect(screen.getByText(/在「通讯录」中把重要联系人设为 VIP/)).not.toBeNull();
+    expect(screen.getByText(/在「联系人」中将重要联系人设为 VIP/)).not.toBeNull();
   });
 
   it('已有 VIP 联系人时不显示警告', () => {

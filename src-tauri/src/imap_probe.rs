@@ -926,11 +926,11 @@ pub fn append_sent_message(
     secret: &AccountSecret,
     remote_name: &str,
     message_id_header: &str,
-    raw_message: &[u8],
+    raw_message: &crate::smtp::OutboundSpool,
 ) -> Result<RemoteAppendResult, MailError> {
     if raw_message.is_empty() {
         return Err(MailError::Imap(
-            "远端已发送留档缺少原始邮件内容。".to_string(),
+            "服务器的“已发送”文件夹缺少原始邮件内容。".to_string(),
         ));
     }
 
@@ -950,11 +950,17 @@ pub fn append_sent_message(
                 });
             }
 
-            let mut append = session.append(remote_name, raw_message);
-            append.flag(imap::types::Flag::Seen);
-            let appended = append
-                .finish()
-                .map_err(|error| MailError::Imap(format!("IMAP 留档到已发送失败：{error}")))?;
+            let mut raw_reader = raw_message
+                .open_reader()
+                .map_err(|error| MailError::Imap(format!("读取已发送副本暂存内容失败：{error}")))?;
+            let appended = session
+                .append_stream(
+                    remote_name,
+                    &mut raw_reader,
+                    raw_message.len(),
+                    &[imap::types::Flag::Seen],
+                )
+                .map_err(|error| MailError::Imap(format!("保存已发送副本到服务器失败：{error}")))?;
             let remote_uid = single_appended_uid(appended.uids.as_deref())
                 .or_else(|| {
                     find_any_remote_uid_by_message_id(session, message_id_header)
@@ -981,7 +987,7 @@ pub fn replace_draft_message(
     remote_name: &str,
     previous_message_id_header: &str,
     message_id_header: &str,
-    raw_message: &[u8],
+    raw_message: &crate::smtp::OutboundSpool,
 ) -> Result<RemoteAppendResult, MailError> {
     if raw_message.is_empty() {
         return Err(MailError::Imap(
@@ -1024,10 +1030,16 @@ pub fn replace_draft_message(
                     .map_err(|error| MailError::Imap(format!("IMAP 删除旧草稿失败：{error}")))?;
             }
 
-            let mut append = session.append(remote_name, raw_message);
-            append.flag(imap::types::Flag::Draft);
-            let appended = append
-                .finish()
+            let mut raw_reader = raw_message
+                .open_reader()
+                .map_err(|error| MailError::Imap(format!("读取远端草稿暂存内容失败：{error}")))?;
+            let appended = session
+                .append_stream(
+                    remote_name,
+                    &mut raw_reader,
+                    raw_message.len(),
+                    &[imap::types::Flag::Draft],
+                )
                 .map_err(|error| MailError::Imap(format!("IMAP 同步远端草稿失败：{error}")))?;
             let remote_uid = single_appended_uid(appended.uids.as_deref())
                 .or_else(|| {
@@ -1521,7 +1533,7 @@ fn find_any_remote_uid_by_message_id(
     );
     let remote_uids = session
         .uid_search(query)
-        .map_err(|error| MailError::Imap(format!("IMAP 按 Message-ID 检查留档失败：{error}")))?;
+        .map_err(|error| MailError::Imap(format!("按 Message-ID 检查已发送副本失败：{error}")))?;
     Ok(remote_uids.into_iter().max().map(i64::from))
 }
 

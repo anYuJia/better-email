@@ -170,7 +170,7 @@ export default function AccountLoginDialog({
 
     setError('');
     setSubmitting(true);
-    setSubmittingStage('正在连接邮箱...');
+    setSubmittingStage('正在连接邮箱…');
     try {
       await onSubmit(secret, (stage) => {
         if (mountedRef.current) setSubmittingStage(stage);

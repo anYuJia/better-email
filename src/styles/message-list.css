@@ -1099,7 +1099,7 @@
 
 .message-list-item {
   box-sizing: border-box;
-  height: 76px;
+  height: 68px;
   padding: 0;
 }
 
@@ -1119,10 +1119,10 @@
   box-sizing: border-box;
   position: relative;
   height: auto;
-  min-height: 76px;
+  min-height: 68px;
   overflow: hidden;
   margin: 0;
-  padding: 10px 16px 10px 64px;
+  padding: 6px 16px 6px 64px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: 0;
@@ -1136,7 +1136,7 @@
 }
 
 .message-list-shell[data-density="compact"] .message-card {
-  padding-block: 6px;
+  padding-block: 4px;
 }
 
 .app-shell .message-card.is-current::before {

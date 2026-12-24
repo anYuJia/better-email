@@ -48,6 +48,8 @@ describe('quick reply recovery by account and message', () => {
     const { result, rerender, onError } = renderDraft();
     act(() => result.current.setQuickReplyBody('must survive'));
     expect(result.current.quickReplyBody).toBe('must survive');
+    // 写入按输入防抖；页面隐藏/离开前会立即 flush，失败才进入可重试错误态。
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
     expect(result.current.quickReplySaveError).toContain('未能保存');
     expect(onError).toHaveBeenCalled();
     const unload = new Event('beforeunload', { cancelable: true });
@@ -135,6 +137,7 @@ describe('quick reply recovery by account and message', () => {
   it('reflects a separate composer consuming the source, ignoring stale events and preserving unsaved local edits', () => {
     const { result } = renderDraft();
     act(() => result.current.setQuickReplyBody('转入独立窗口'));
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
     const key = storageKey(1, 10);
     const consumed = JSON.stringify({ body: '', revision: 'submitted' });
     localStorage.setItem(key, consumed);
@@ -145,11 +148,36 @@ describe('quick reply recovery by account and message', () => {
     expect(result.current.quickReplyBody).toBe('后续编辑');
     const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
     act(() => result.current.setQuickReplyBody('唯一未保存副本'));
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
     write.mockRestore();
     localStorage.setItem(key, consumed);
     act(() => window.dispatchEvent(new StorageEvent('storage', { key, newValue: consumed })));
     expect(result.current.quickReplyBody).toBe('唯一未保存副本');
     expect(result.current.quickReplySaveError).toContain('未能保存');
+  });
+
+  it('debounces per-keystroke storage writes and flushes the latest text on navigation', () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = renderDraft();
+      const write = vi.spyOn(Storage.prototype, 'setItem');
+      act(() => {
+        result.current.setQuickReplyBody('a');
+        result.current.setQuickReplyBody('ab');
+        result.current.setQuickReplyBody('abc');
+      });
+      expect(write).not.toHaveBeenCalled();
+      act(() => { vi.advanceTimersByTime(349); });
+      expect(write).not.toHaveBeenCalled();
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(localStorage.getItem(storageKey(1, 10))!).body).toBe('abc');
+      act(() => result.current.setQuickReplyBody('abcd'));
+      rerender({ accountId: 1, messageId: 20 });
+      expect(JSON.parse(localStorage.getItem(storageKey(1, 10))!).body).toBe('abcd');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
 });

@@ -120,7 +120,7 @@ export default function AccountSettingsPage({
 
     setAddAccountError('');
     setAddAccountSubmitting(true);
-    setAddAccountStage('正在初始化...');
+    setAddAccountStage('正在初始化…');
     try {
       await onCreateNewAccount(newAccountSecret, (stage) => setAddAccountStage(stage));
       setAddDialogOpen(false);
@@ -333,8 +333,8 @@ export default function AccountSettingsPage({
           </div>
         ) : (
           <SettingsSection
-            title="账户信息"
-            description="添加账号后，每个账号都拥有独立的连接与偏好设置。"
+            title="账号信息"
+            description="添加账号后，每个账号都有独立的连接与偏好设置。"
             actions={addAccountAction}
             className="settings-account-detail-empty"
           >

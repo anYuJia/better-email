@@ -66,6 +66,19 @@ const emptyReplyProps = {
 };
 
 describe('QuickReplySection mobile reveal', () => {
+  it('names the visible outgoing recipient and directs a blind-only reply to the full editor', () => {
+    const sent = { ...selected, folder_role: 'sent' as const, recipients: 'peer@example.com', cc: '', bcc: 'blind@example.com' };
+    const view = render(<QuickReplySection {...emptyReplyProps} selected={sent} quickReplyBody="跟进" />);
+    expect(screen.getByText('peer@example.com').title).toBe('peer@example.com');
+    view.rerender(<QuickReplySection {...emptyReplyProps} selected={{ ...sent, recipients: 'peer@example.com, review@example.com' }} quickReplyBody="跟进" />);
+    expect(screen.getByText(/^2 位收件人/).title).toBe('peer@example.com, review@example.com');
+    view.rerender(<QuickReplySection {...emptyReplyProps} selected={{ ...sent, recipients: '' }} quickReplyBody="跟进" />);
+    expect(screen.getByText('请展开回复并确认收件人')).toBeDefined();
+    expect((screen.getByRole('button', { name: '发送回复' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: '展开回复' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText(/blind@example.com/)).toBeNull();
+  });
+
   it('reveals only the reply surface while accepting input immediately without restarting on typing', () => {
     const { animations } = mobileReveal();
     const change = vi.fn();

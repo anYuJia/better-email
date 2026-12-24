@@ -704,8 +704,9 @@ export function listThreadMessages(args: InvokeArgs) {
   const list = messages
     .filter((message) => messageThreadKey(message) === threadKey)
     .filter((message) => accountId <= 0 || message.account_id === accountId)
-    .sort((left, right) => left.received_at.localeCompare(right.received_at));
-  return list.map((message: any) => {
+    .sort((left, right) => left.received_at.localeCompare(right.received_at) || left.id - right.id);
+  const result = args?.limit == null ? list : list.slice(0, Math.max(1, Math.min(200, Number(args.limit))));
+  return result.map((message: any) => {
     const { body, sanitized_html, ...rest } = message;
     return rest;
   });

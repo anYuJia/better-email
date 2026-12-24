@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import type { Account } from '../../app/types';
 import SettingsFrame from './SettingsFrame';
+import { backFromMobileDestination, installMobileOverlayHistory } from '../../app/mobileOverlayHistory';
 
 describe('SettingsFrame application shell', () => {
   beforeEach(() => {
@@ -114,10 +115,10 @@ describe('SettingsFrame application shell', () => {
     expect(screen.getByText('工具与数据')).not.toBeNull();
     expect(navigation.querySelectorAll('.settings-nav-parent')).toHaveLength(7);
     expect(navigation.querySelectorAll('.settings-nav-subsection.is-open .settings-nav-subitem')).toHaveLength(6);
-    const accountParent = screen.getByRole('button', { name: '邮箱账户设置' });
+    const accountParent = screen.getByRole('button', { name: '邮箱账号设置' });
     expect(accountParent.getAttribute('aria-current')).toBeNull();
     expect(accountParent.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('group', { name: '邮箱账户详细设置' })).not.toBeNull();
+    expect(screen.getByRole('group', { name: '邮箱账号详细设置' })).not.toBeNull();
     expect(screen.getByRole('button', { name: '隐私与安全设置' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('button', { name: '服务器与协议设置' })).not.toBeNull();
     expect(screen.getByRole('button', { name: '发件身份设置' })).not.toBeNull();
@@ -125,7 +126,7 @@ describe('SettingsFrame application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: '服务器与协议设置' }));
     expect(onNavigate).toHaveBeenCalledWith('providers');
     fireEvent.click(accountParent);
-    expect(screen.queryByRole('group', { name: '邮箱账户详细设置' })).toBeNull();
+    expect(screen.queryByRole('group', { name: '邮箱账号详细设置' })).toBeNull();
     expect(accountParent.getAttribute('aria-expanded')).toBe('false');
     expect(onNavigate).toHaveBeenCalledTimes(1);
     expect(onNavigate).not.toHaveBeenCalledWith('accounts');
@@ -135,7 +136,7 @@ describe('SettingsFrame application shell', () => {
     const onNavigate = vi.fn();
     renderFrame({ activeSection: 'general', canSaveAndVerify: true, onNavigate });
     const navigation = screen.getByRole('navigation', { name: '设置分类' });
-    const accountParent = screen.getByRole('button', { name: '邮箱账户设置' });
+    const accountParent = screen.getByRole('button', { name: '邮箱账号设置' });
     expect(accountParent.getAttribute('aria-current')).toBeNull();
     expect(accountParent.getAttribute('aria-expanded')).toBe('false');
     expect(navigation.querySelectorAll('.settings-nav-subsection.is-open .settings-nav-subitem')).toHaveLength(0);
@@ -145,11 +146,11 @@ describe('SettingsFrame application shell', () => {
     fireEvent.click(accountParent);
     expect(navigation.querySelectorAll('.settings-nav-subsection.is-open .settings-nav-subitem')).toHaveLength(6);
     expect(accountParent.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('button', { name: '账户信息设置' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('button', { name: '账号信息设置' }).getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('heading', { name: '通用' })).not.toBeNull();
     expect(onNavigate).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '账户信息设置' }));
+    fireEvent.click(screen.getByRole('button', { name: '账号信息设置' }));
     expect(onNavigate).toHaveBeenCalledWith('accounts');
     fireEvent.click(accountParent);
     expect(navigation.querySelectorAll('.settings-nav-subsection.is-open .settings-nav-subitem')).toHaveLength(0);
@@ -165,7 +166,7 @@ describe('SettingsFrame application shell', () => {
     expect(toolsParent.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('group', { name: '效率工具详细设置' })).not.toBeNull();
     expect(screen.getByRole('button', { name: '模板设置' }).getAttribute('aria-current')).toBe('page');
-    expect(screen.getByRole('button', { name: '通讯录设置' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('button', { name: '联系人设置' }).getAttribute('aria-current')).toBeNull();
     fireEvent.click(toolsParent);
     expect(screen.queryByRole('group', { name: '效率工具详细设置' })).toBeNull();
     expect(toolsParent.getAttribute('aria-expanded')).toBe('false');
@@ -191,20 +192,20 @@ describe('SettingsFrame application shell', () => {
     }
 
     const { container } = render(<InteractiveFrame />);
-    const accountParent = screen.getByRole('button', { name: '邮箱账户设置' });
+    const accountParent = screen.getByRole('button', { name: '邮箱账号设置' });
     const toolsParent = screen.getByRole('button', { name: '效率工具设置' });
 
     expect(accountParent.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('heading', { name: '隐私与安全' })).not.toBeNull();
     fireEvent.click(toolsParent);
-    expect(screen.getByRole('group', { name: '邮箱账户详细设置' })).not.toBeNull();
+    expect(screen.getByRole('group', { name: '邮箱账号详细设置' })).not.toBeNull();
     expect(screen.getByRole('group', { name: '效率工具详细设置' })).not.toBeNull();
     expect(container.querySelectorAll('.settings-nav-subsection.is-open')).toHaveLength(2);
 
     fireEvent.click(accountParent);
     expect(accountParent.getAttribute('aria-current')).toBeNull();
     expect(accountParent.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('group', { name: '邮箱账户详细设置' })).toBeNull();
+    expect(screen.queryByRole('group', { name: '邮箱账号详细设置' })).toBeNull();
     expect(screen.getByRole('group', { name: '效率工具详细设置' })).not.toBeNull();
     expect(container.querySelectorAll('.settings-nav-subsection.is-open')).toHaveLength(1);
 
@@ -217,14 +218,14 @@ describe('SettingsFrame application shell', () => {
 
   it('uses the shared account scope picker in the settings header', () => {
     const { container } = renderFrame({ activeSection: 'privacy' });
-    const scope = screen.getByRole('region', { name: '邮箱范围' });
+    const scope = screen.getByRole('region', { name: '账号范围' });
     expect(scope).not.toBeNull();
     expect(scope.getAttribute('data-account-scope')).toBe('all');
     expect(container.querySelector('.settings-account-tabs')).toBeNull();
     expect(container.querySelector('.settings-page-header .settings-account-context')).not.toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /统一邮箱/ }));
-    expect(screen.getByRole('menu', { name: '邮箱范围选择' })).not.toBeNull();
+    expect(screen.getByRole('menu', { name: '账号范围选择' })).not.toBeNull();
     const unifiedItem = screen.getByRole('menuitemradio', { name: '统一邮箱' });
     const unifiedDescription = document.getElementById(unifiedItem.getAttribute('aria-describedby') ?? '');
     expect(unifiedDescription?.textContent).toContain('所有邮箱账号');
@@ -233,7 +234,7 @@ describe('SettingsFrame application shell', () => {
   it.each(['general', 'about', 'backup', 'tools', 'ai', 'mcp'] as const)(
     'does not imply that global %s preferences belong to the current mailbox', (activeSection) => {
       const { container } = renderFrame({ activeSection, accountScope: 1 });
-      expect(screen.queryByRole('region', { name: '邮箱范围' })).toBeNull();
+      expect(screen.queryByRole('region', { name: '账号范围' })).toBeNull();
       expect(container.querySelector('[data-settings-account-context]')).toBeNull();
       expect(container.querySelector('.settings-shell')?.getAttribute('data-account-scoped')).toBe('false');
     },
@@ -248,8 +249,8 @@ describe('SettingsFrame application shell', () => {
         activeSection, accountScope: 1,
         accounts: [{ id: 1, display_name: '工作邮箱', email: 'work@example.com', provider: 'imap' } as Account],
       });
-      expect(screen.getByRole('region', { name: '邮箱范围' }).getAttribute('data-account-scope')).toBe('1');
-      expect(container.querySelector('[data-settings-account-context]')?.textContent).toBe('当前邮箱范围：工作邮箱 · work@example.com');
+      expect(screen.getByRole('region', { name: '账号范围' }).getAttribute('data-account-scope')).toBe('1');
+      expect(container.querySelector('[data-settings-account-context]')?.textContent).toBe('当前账号范围：工作邮箱 · work@example.com');
       expect(container.querySelector('.settings-shell')?.getAttribute('data-account-scoped')).toBe('true');
     },
   );
@@ -287,6 +288,39 @@ describe('SettingsFrame application shell', () => {
     fireEvent.click(container.querySelector('.settings-mobile-back')!);
     expect(screen.queryByRole('searchbox', { name: '搜索设置' })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('uses system Back to protect account edits, then returns exactly one page after discard', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width') || query.includes('reduced-motion'),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    window.history.replaceState({ betterEmailScreen: 'settings' }, '');
+    window.history.pushState({ betterEmailScreen: 'settings', betterEmailSettingsSection: 'accounts' }, '');
+    const releaseHistory = installMobileOverlayHistory();
+    function EditableAccount() {
+      const [dirty, setDirty] = useState(true);
+      return <SettingsFrame title="设置" activeSection="accounts" isDirty={dirty}
+        onNavigate={vi.fn()} onTestConnection={vi.fn()} onSave={vi.fn()}
+        onDiscardChanges={() => setDirty(false)} onClose={backFromMobileDestination}>
+        <input aria-label="账号名称" defaultValue="编辑中" />
+      </SettingsFrame>;
+    }
+    const frame = render(<EditableAccount />);
+    try {
+      act(() => window.history.back());
+      await screen.findByRole('alertdialog', { name: '放弃未保存的修改' });
+      expect(window.history.state.betterEmailSettingsSection).toBe('accounts');
+      act(() => window.history.back());
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: '账号名称' }).value).toBe('编辑中');
+      act(() => window.history.back());
+      fireEvent.click(await screen.findByRole('button', { name: '放弃修改' }));
+      await waitFor(() => expect(window.history.state).toEqual({ betterEmailScreen: 'settings' }));
+    } finally {
+      frame.unmount();
+      releaseHistory();
+    }
   });
 
   it('keeps composition Escape inside search and clears desktop results without closing Settings', () => {
@@ -332,7 +366,7 @@ describe('SettingsFrame application shell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /统一邮箱/ }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: /账号二/ }));
-    expect(screen.getByRole('alertdialog', { name: '切换邮箱范围前处理未保存修改' })).not.toBeNull();
+    expect(screen.getByRole('alertdialog', { name: '切换账号范围前处理未保存修改' })).not.toBeNull();
     expect(onScopeChange).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: '放弃并切换' }));
@@ -342,12 +376,12 @@ describe('SettingsFrame application shell', () => {
 
   it('keeps the account hub reachable when no account exists', () => {
     renderFrame({ activeSection: 'accounts', canSaveAndVerify: false });
-    const accountParent = screen.getByRole('button', { name: '邮箱账户设置' }) as HTMLButtonElement;
+    const accountParent = screen.getByRole('button', { name: '邮箱账号设置' }) as HTMLButtonElement;
     expect(accountParent.disabled).toBe(false);
     expect(accountParent.getAttribute('aria-current')).toBeNull();
     fireEvent.click(accountParent);
-    expect((screen.getByRole('button', { name: '账户信息设置' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByRole('button', { name: '账户信息设置' }).getAttribute('aria-current')).toBe('page');
+    expect((screen.getByRole('button', { name: '账号信息设置' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole('button', { name: '账号信息设置' }).getAttribute('aria-current')).toBe('page');
     expect((screen.getByRole('button', { name: '服务器与协议设置' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -422,7 +456,7 @@ describe('SettingsFrame application shell', () => {
     const onNavigate = vi.fn();
     const { container } = renderFrame({ activeSection: 'providers', onClose, onNavigate });
     const mobileBack = container.querySelector<HTMLButtonElement>('.settings-mobile-back');
-    expect(mobileBack?.getAttribute('aria-label')).toBe('返回账户信息');
+    expect(mobileBack?.getAttribute('aria-label')).toBe('返回账号信息');
     fireEvent.click(mobileBack!);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onNavigate).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { Account, AccountCreateInput, AccountScope } from '../../../app/types';
 import type { SettingsAccountValues } from '../accountScopeTypes';
 import AccountSettingsPage from './AccountSettingsPage';
@@ -72,11 +72,13 @@ function renderPage({
   accountScope = accounts[0].id,
   accountSwitchDisabled = false,
   onAccountFormChange = vi.fn(),
+  onRemoveAccount = async () => undefined,
 }: {
   accountForm?: Account | null;
   accountScope?: AccountScope;
   accountSwitchDisabled?: boolean;
   onAccountFormChange?: (account: Account) => void;
+  onRemoveAccount?: (deleteSecret: boolean) => Promise<void>;
 } = {}) {
   const result = render(
     <AccountSettingsPage
@@ -92,7 +94,7 @@ function renderPage({
       onNewAccountFormChange={() => undefined}
       onApplyNewAccountPreset={() => undefined}
       onCreateNewAccount={async () => undefined}
-      onRemoveAccount={async () => undefined}
+      onRemoveAccount={onRemoveAccount}
       onSaveAccountSettings={async () => undefined}
       onNavigate={() => undefined}
     />,
@@ -135,5 +137,27 @@ describe('AccountSettingsPage account-first layout', () => {
 
     expect(container.querySelector('.settings-account-row-actions')).toBeNull();
     expect((screen.getByRole('button', { name: /移除账号/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('keeps a pending removal open and lets the user retry with the original confirmation', async () => {
+    let reject!: (reason: Error) => void;
+    const remove = vi.fn().mockImplementationOnce(() => new Promise<void>((_, fail) => { reject = fail; }))
+      .mockResolvedValue(undefined);
+    renderPage({ onRemoveAccount: remove });
+    fireEvent.click(screen.getByRole('button', { name: '移除账号' }));
+    const dialog = screen.getByRole('dialog');
+    const confirmation = within(dialog).getByRole<HTMLInputElement>('textbox', { name: /输入邮箱地址/ });
+    fireEvent.change(confirmation, { target: { value: accounts[0].email } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '永久移除' }));
+    expect(within(dialog).getByRole<HTMLButtonElement>('button', { name: '关闭' }).disabled).toBe(true);
+    fireEvent.keyDown(confirmation, { key: 'Escape' });
+    fireEvent.click(dialog.parentElement!);
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    await act(async () => reject(new Error('移除失败')));
+    expect(within(dialog).getByRole('alert').textContent).toContain('移除失败');
+    expect(confirmation.value).toBe(accounts[0].email);
+    await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: '永久移除' })));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(remove).toHaveBeenCalledTimes(2);
   });
 });

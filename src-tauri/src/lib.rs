@@ -344,9 +344,12 @@ fn hide_splashscreen(
         return Err("只有主窗口可以结束启动切换。".to_string());
     }
     if let Some(splash) = app.get_webview_window("splashscreen") {
-        splash
-            .hide()
-            .map_err(|error| format!("无法隐藏启动窗口：{error}"))?;
+        // 启动画面完成后必须释放原生 WebView，而不是长期保留隐藏的渲染进程。
+        if let Err(error) = splash.destroy() {
+            splash.hide().map_err(|hide_error| {
+                format!("无法关闭启动窗口：{error}；隐藏也失败：{hide_error}")
+            })?;
+        }
     }
     let _ = window.set_focus();
     state.record("splash_window_hidden");

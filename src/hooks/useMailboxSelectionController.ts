@@ -92,7 +92,7 @@ export default function useMailboxSelectionController({
   const [selectedDetail, setSelectedDetail] = useState<Message | null>(null);
   const [detailLoadState, setDetailLoadState] = useState<MessageDetailLoadState>({ status: 'idle' });
   const [detailRetryRevision, setDetailRetryRevision] = useState(0);
-  const messageDetailCacheRef = useRef(new MessageDetailLRU(5));
+  const messageDetailCacheRef = useRef(new MessageDetailLRU(2));
   const selectedIdRef = useRef<number | null>(null);
   const selectedDetailRef = useRef<Message | null>(null);
   const detailContextKeyRef = useRef(mailboxContextKey);

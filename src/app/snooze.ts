@@ -42,8 +42,8 @@ export function buildSnoozeOptions(now = new Date()): SnoozeOption[] {
   }
 
   const tomorrow = atLocalTime(addDays(now, 1), 9);
-  const daysUntilSaturday = ((6 - now.getDay() + 7) % 7) || 7;
-  const weekend = atLocalTime(addDays(now, daysUntilSaturday), 9);
+  const saturday = atLocalTime(addDays(now, (6 - now.getDay() + 7) % 7), 9);
+  const weekend = saturday > now ? saturday : addDays(saturday, 7);
   const daysUntilMonday = ((1 - now.getDay() + 7) % 7) || 7;
   const nextWeek = atLocalTime(addDays(now, daysUntilMonday), 9);
 
@@ -62,7 +62,7 @@ export function buildSnoozeOptions(now = new Date()): SnoozeOption[] {
     },
     {
       id: 'weekend',
-      label: '本周末',
+      label: now.getDay() === 0 || weekend.getTime() !== saturday.getTime() ? '下周末' : '本周末',
       detail: dateDetail(weekend, now),
       date: weekend,
     },

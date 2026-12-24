@@ -64,7 +64,7 @@ function MailboxName({ mailbox }: { mailbox: ImapMailboxState }) {
   return (
     <span
       className="settings-mailbox-name"
-      title={displayName === mailbox.remote_name ? undefined : `服务器目录：${mailbox.remote_name}`}
+      title={displayName === mailbox.remote_name ? undefined : `服务器文件夹：${mailbox.remote_name}`}
     >
       {displayName}
     </span>
@@ -91,7 +91,7 @@ export default function SyncOperationsSettings({
         accounts={accounts}
         onSelectAccount={onAccountFormChange}
         title="请先添加邮箱账号"
-        description="同步设置需要绑定邮箱账号。请从下方选择账号或使用顶部的邮箱范围选择器继续。"
+        description="同步设置需要绑定邮箱账号。请从下方选择账号，或使用顶部的账号切换器继续。"
       />
     );
   }
@@ -186,11 +186,11 @@ export default function SyncOperationsSettings({
       {accountScope === 'all' ? (
         <SettingsSection
           title="文件夹映射"
-          description="文件夹属于具体邮箱账号，不能在统一范围编辑。"
+          description="文件夹属于具体邮箱账号，请先切换到单个账号后再编辑。"
           dataSection="sync-mailboxes"
         >
           <SettingsEmptyState>
-            请使用顶部的邮箱范围选择器选择具体账号后查看和管理远端文件夹。
+            请先选择具体邮箱账号，再查看和管理服务器文件夹。
           </SettingsEmptyState>
         </SettingsSection>
       ) : (
@@ -214,7 +214,7 @@ export default function SyncOperationsSettings({
                 <section className="settings-mailbox-group" aria-labelledby="settings-system-mailboxes-title">
                   <header className="settings-mailbox-group-header">
                     <strong id="settings-system-mailboxes-title">系统文件夹</strong>
-                    <small>收件箱、已发送等目录由 Better Email 自动匹配。</small>
+                    <small>收件箱、已发送等文件夹由 Better Email 自动识别并匹配。</small>
                   </header>
                   <div className="settings-mailbox-list">
                     {systemMailboxes.map((mailbox) => (
@@ -237,8 +237,8 @@ export default function SyncOperationsSettings({
                     <strong id="settings-custom-mailboxes-title">其他文件夹</strong>
                     <small>
                       {customFolders.length > 0
-                        ? '选择对应的本地文件夹；不需要的目录可以保持不同步。'
-                        : '需要同步的目录可直接创建对应的本地文件夹。'}
+                        ? '选择对应的本地文件夹；不需要的文件夹可以保持不同步。'
+                        : '需要同步的服务器文件夹可直接创建对应的本地文件夹。'}
                     </small>
                   </header>
                   <div className="settings-mailbox-list">

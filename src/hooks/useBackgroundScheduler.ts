@@ -50,6 +50,7 @@ export default function useBackgroundScheduler({
     let cancelled = false;
 
     const checkSnoozedMessages = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
         const result = await invoke<{ released_count: number }>(IPC.ReleaseDueSnoozedMessages, {
           now: new Date().toISOString(),

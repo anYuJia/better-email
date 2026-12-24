@@ -452,8 +452,8 @@ export function useDetailsMenu(
       menu.removeEventListener('wheel', handleWheel);
     };
     menuCleanupRef.current = cleanup;
-    return cleanup;
     attachedMenuRef.current = { menu, floating, align, manageFocus };
+    return cleanup;
     // 故意不写依赖数组：部分调用方会条件渲染 <details>，ref 变化本身不会
     // 触发 effect。每次渲染只做廉价的节点/配置比较，只有真正变化才绑定。
   });

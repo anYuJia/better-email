@@ -27,7 +27,6 @@ import { flowInfo, flowWarn } from '../app/logger';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { replyRecipients } from '../app/replyRecipients';
-import { invalidDraftRecipientMessage, splitRecipientTokens } from '../components/composer/recipientAddresses';
 import type { QuickReplySnapshot } from './useQuickReplyDraft';
 
 const DIRECT_SEND_PROGRESS_POLL_INTERVAL_MS = 1000;
@@ -99,7 +98,17 @@ export default function useComposerSend({
   const [submissionKind, setSubmissionKind] = useState<'save' | 'send' | 'queue' | 'quick-reply' | null>(null);
   const [sendIssue, setSendIssue] = useState<ComposerSendIssue | null>(null);
   const uncertainSendRef = useRef(false);
-  const uncertainQuickRepliesRef = useRef(new Set<string>());
+  const [quickReplyIssues, setQuickReplyIssues] = useState<ReadonlyMap<string, ComposerSendIssue>>(() => new Map());
+  const quickReplyIssuesRef = useRef(quickReplyIssues);
+  const updateQuickReplyIssue = useCallback((key: string, issue?: ComposerSendIssue) => {
+    const current = quickReplyIssuesRef.current;
+    if (!issue && !current.has(key)) return;
+    const next = new Map(current);
+    if (issue) next.set(key, issue);
+    else next.delete(key);
+    quickReplyIssuesRef.current = next;
+    setQuickReplyIssues(next);
+  }, []);
   const stopActivePollingRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopActivePollingRef.current?.(), []);
   const resetSendIssue = useCallback(() => {
@@ -329,11 +338,6 @@ export default function useComposerSend({
 
   const sendDraft = useCallback(async () => {
     const { draft, revision } = getDraftSnapshot();
-    const invalidRecipient = invalidDraftRecipientMessage(draft);
-    if (invalidRecipient) {
-      setStatus(invalidRecipient);
-      return;
-    }
     if (!draft.to.trim()) {
       setStatus('请先填写收件人');
       return;
@@ -345,7 +349,7 @@ export default function useComposerSend({
     await beforeSubmitDraft?.(draftInputForCurrentAccount(draft));
     composerFlowLog('sendDraft start', {
       accountId: input.account_id,
-      toCount: splitRecipientTokens(input.to).length,
+      toCount: input.to.split(/[;,，；]/).filter((item) => item.trim()).length,
       subjectLength: subject.length,
       attachments: input.attachments.length,
       undoDelaySeconds: sendUndoDelaySeconds,
@@ -429,8 +433,9 @@ export default function useComposerSend({
       setStatus('邮件已切换，快速回复未提交。请确认当前邮件后重试。');
       return;
     }
-    if (uncertainQuickRepliesRef.current.has(snapshot.key)) {
-      setStatus('这封邮件的快速回复发送结果未确认，请先在发件箱核对并处理，不要直接重发。');
+    const previousIssue = quickReplyIssuesRef.current.get(snapshot.key);
+    if (previousIssue?.kind === 'uncertain') {
+      setStatus(previousIssue.message);
       return;
     }
     const body = snapshot.body.trim();
@@ -438,6 +443,16 @@ export default function useComposerSend({
       setStatus('请先填写快速回复正文');
       return;
     }
+    updateQuickReplyIssue(snapshot.key);
+    const reportIssue = (errorMessage: string, phase: 'send' | 'queue') => {
+      const uncertain = phase === 'send' && errorMessage.includes('[SEND_OUTCOME_UNKNOWN]');
+      const reason = errorMessage.replace(/^Error:\s*/i, '').trim();
+      const issue: ComposerSendIssue = uncertain
+        ? { kind: 'uncertain', message: '发送结果未确认，正文已保留。请先核对已发送文件夹，再在发件箱确认结果。' }
+        : { kind: 'failed', message: `快速回复${phase === 'queue' ? '排队' : '发送'}失败，正文已保留，可重试。${reason}` };
+      updateQuickReplyIssue(snapshot.key, issue);
+      setStatus(issue.message);
+    };
     const subject = prefixedSubject(message.subject, 'Re');
     const { to, cc, label, needsAddress } = replyRecipients(message);
     if (needsAddress) {
@@ -485,11 +500,7 @@ export default function useComposerSend({
         onFailure: async (errorMessage) => {
           // Keep the reply body available for correction or retry, and keep
           // the reader in place even when no visible outbox folder exists.
-          const uncertain = errorMessage.includes('[SEND_OUTCOME_UNKNOWN]');
-          if (uncertain) uncertainQuickRepliesRef.current.add(snapshot.key);
-          setStatus(uncertain
-            ? '快速回复的发送结果未确认，正文已保留。请先核对已发送文件夹，并在发件箱确认结果；不要直接重发。'
-            : `快速回复发送失败：${errorMessage}`);
+          reportIssue(errorMessage, 'send');
           composerFlowWarn('sendQuickReply failed', {
             accountId: message.account_id,
             error: errorMessage,
@@ -527,22 +538,17 @@ export default function useComposerSend({
     } catch (error) {
       const errorMessage = String(error);
       // Queue creation failed, so the user's text must remain editable.
-      setStatus(`快速回复排队失败：${errorMessage}`);
+      reportIssue(errorMessage, 'queue');
       composerFlowWarn('sendQuickReply queue failed', {
         accountId: message.account_id,
         error: errorMessage,
         targetRole: 'current',
       });
     }
-  }, [getQuickReplySnapshot, clearSubmittedQuickReply, sendUndoDelaySeconds, setStatus, showToast, refreshContacts, setOutbox, setPendingSendUndo, runDirectSendWithProgress]);
+  }, [getQuickReplySnapshot, clearSubmittedQuickReply, sendUndoDelaySeconds, setStatus, showToast, refreshContacts, setOutbox, setPendingSendUndo, runDirectSendWithProgress, updateQuickReplyIssue]);
 
   const queueDraft = useCallback(async () => {
     const { draft, revision } = getDraftSnapshot();
-    const invalidRecipient = invalidDraftRecipientMessage(draft);
-    if (invalidRecipient) {
-      setStatus(invalidRecipient);
-      return;
-    }
     if (!draft.to.trim()) {
       setStatus('请先填写收件人');
       return;
@@ -647,6 +653,7 @@ export default function useComposerSend({
     isSubmitting: submissionKind !== null,
     submissionKind,
     sendIssue,
+    quickReplyIssues,
     resetSendIssue,
     saveDraft: guardedSaveDraft,
     sendDraft: guardedSendDraft,

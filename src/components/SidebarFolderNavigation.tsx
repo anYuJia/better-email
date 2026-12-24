@@ -7,7 +7,7 @@ import {
   Pin,
   PinOff,
   Trash2,
-} from 'lucide-react';
+} from './icons';
 import {
   favoriteFolderKeysStorageKey,
   folderIconForRole,
@@ -150,7 +150,7 @@ function FolderItems({
         onDragLeave={(event) => onDragLeaveFolder(event, folder)}
         onDrop={(event) => onDropOnFolder(event, folder)}
         onContextMenu={(event) => onOpenContextMenu(event, folder)}
-      >
+ >
         {renamingFolderId === folder.id ? (
           <form
             className="folder-rename"
@@ -158,12 +158,12 @@ function FolderItems({
               event.preventDefault();
               onRenameFolder(folder);
             }}
-          >
+ >
             <input
               value={renamingFolderName}
               onChange={(event) => onRenamingFolderNameChange(event.target.value)}
               autoFocus
-            />
+ />
             <button type="submit">保存</button>
             <button type="button" onClick={onCancelRename}>取消</button>
           </form>
@@ -174,7 +174,7 @@ function FolderItems({
               className="folder-main"
               aria-current={folder.id === folderId ? 'page' : undefined}
               onClick={() => onSelectFolder(folder.id)}
-            >
+ >
               <span className="folder-name">
                 {folderIconForRole(folder.role)}
                 <span className="folder-label">{displayNameForFolder(folder)}</span>
@@ -188,8 +188,8 @@ function FolderItems({
                   title="更多文件夹操作"
                   aria-label={`${folder.name} 更多操作`}
                   onClick={(event) => onOpenContextMenu(event, folder)}
-                >
-                  <MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
+ >
+                  <MoreHorizontal size={18}  aria-hidden="true" />
                 </button>
               </span>
             )}
@@ -314,13 +314,13 @@ export default function SidebarFolderNavigation({
           {
             id: 'open-folder',
             label: '打开文件夹',
-            icon: <FolderOpen size={15} />,
+            icon: <FolderOpen size={16} />,
             onSelect: () => onSelectFolder(folder.id),
           },
           {
             id: 'mark-folder-read',
             label: '全部标为已读',
-            icon: <MailOpen size={15} />,
+            icon: <MailOpen size={16} />,
             disabled: folder.unread_count <= 0,
             onSelect: () => onMarkFolderRead(folder),
           },
@@ -328,7 +328,7 @@ export default function SidebarFolderNavigation({
             ? [{
                 id: 'empty-trash',
                 label: '清空废纸篓',
-                icon: <Trash2 size={15} />,
+                icon: <Trash2 size={16} />,
                 danger: true,
                 separatorBefore: true,
                 onSelect: onEmptyTrash,
@@ -338,7 +338,7 @@ export default function SidebarFolderNavigation({
             ? [{
                 id: isFavorite ? 'unfavorite-folder' : 'favorite-folder',
                 label: isFavorite ? '从常用邮箱移除' : '固定到常用邮箱',
-                icon: isFavorite ? <PinOff size={15} /> : <Pin size={15} />,
+                icon: isFavorite ? <PinOff size={16} /> : <Pin size={16} />,
                 separatorBefore: true,
                 onSelect: () => toggleFavoriteFolder(folder),
               }]
@@ -348,14 +348,14 @@ export default function SidebarFolderNavigation({
                 {
                   id: 'rename-folder',
                   label: '重命名',
-                  icon: <Pencil size={15} />,
+                  icon: <Pencil size={16} />,
                   separatorBefore: true,
                   onSelect: () => onStartRename(folder),
                 },
                 {
                   id: 'delete-folder',
                   label: '删除文件夹',
-                  icon: <Trash2 size={15} />,
+                  icon: <Trash2 size={16} />,
                   danger: true,
                   onSelect: () => onDeleteFolder(folder),
                 },

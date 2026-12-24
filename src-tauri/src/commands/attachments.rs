@@ -1148,8 +1148,9 @@ pub async fn reveal_attachment_in_finder(
         }
         #[cfg(target_os = "windows")]
         {
+            let win_path = path.to_string_lossy().replace('/', "\\");
             std::process::Command::new("explorer")
-                .arg(format!("/select,{}", path.to_string_lossy()))
+                .arg(format!("/select,{}", win_path))
                 .spawn()
                 .map_err(crate::db::MailError::Io)?;
         }
@@ -1164,7 +1165,17 @@ pub async fn reveal_attachment_in_finder(
                 .map_err(|error| crate::db::MailError::Imap(format!("无法定位附件：{error}")))?;
         }
 
-        Ok(format!("已在 Finder 中显示：{}", attachment.filename))
+        #[cfg(target_os = "macos")]
+        let target_name = "Finder";
+        #[cfg(target_os = "windows")]
+        let target_name = "文件资源管理器";
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        let target_name = "文件管理器";
+
+        Ok(format!(
+            "已在 {target_name} 中显示：{}",
+            attachment.filename
+        ))
     })
     .await
 }
@@ -1203,11 +1214,15 @@ pub async fn copy_attachment_file_to_clipboard(
 
         #[cfg(target_os = "windows")]
         {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+            let win_path = path.to_string_lossy().replace('/', "\\");
             let script = format!(
                 "Set-Clipboard -LiteralPath {}",
-                powershell_single_quote(&path.to_string_lossy())
+                powershell_single_quote(&win_path)
             );
             let output = std::process::Command::new("powershell")
+                .creation_flags(CREATE_NO_WINDOW)
                 .arg("-NoProfile")
                 .arg("-NonInteractive")
                 .arg("-Command")

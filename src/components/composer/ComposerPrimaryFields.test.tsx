@@ -469,3 +469,31 @@ describe('ComposerPrimaryFields', () => {
     }
   });
 });
+
+it('keeps populated CC and BCC visible even when desktop disclosure is closed', () => {
+  const { view, rerender } = renderFields(draft({ cc: 'copy@example.com', bcc: 'blind@example.com' }));
+  rerender(cloneElement(view, { ccOpen: false, bccOpen: false }));
+  expect(screen.getByRole('combobox', { name: '抄送' })).toBeTruthy();
+  expect(screen.getByRole('combobox', { name: '密送' })).toBeTruthy();
+  for (const name of ['抄送', '密送']) {
+    const button = screen.getByRole<HTMLButtonElement>('button', { name });
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  }
+});
+
+it('only collapses empty recipient fields in the mobile composer', () => {
+  const { view, unmount } = renderFields(draft({ bcc: 'blind@example.com' }));
+  unmount();
+  function Harness() {
+    const [ccOpen, setCcOpen] = useState(true);
+    return cloneElement(view, { mobile: true, ccOpen, bccOpen: true, onToggleCc: () => setCcOpen(open => !open) });
+  }
+  render(<Harness />);
+  fireEvent.click(screen.getByRole('button', { name: '收起抄送' }));
+  expect(screen.queryByRole('combobox', { name: '抄送' })).toBeNull();
+  expect(screen.getByRole('combobox', { name: '密送' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '展开抄送' }));
+  expect(screen.getByRole('combobox', { name: '抄送' })).toBeTruthy();
+  expect(screen.getByRole('combobox', { name: '密送' })).toBeTruthy();
+});

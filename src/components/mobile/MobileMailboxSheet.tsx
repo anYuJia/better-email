@@ -6,12 +6,12 @@ import {
   Settings,
   UserRound,
   X,
-} from 'lucide-react';
+} from '../icons';
 import type { Account, AccountScope, Folder } from '../../app/types';
 import { folderIconForRole } from '../../app/appConfig';
 import { useRef } from 'react';
-import useSurfaceMotion from '../../hooks/useSurfaceMotion';
 import useModalAccessibility from '../../hooks/useModalAccessibility';
+import useSurfaceMotion from '../../hooks/useSurfaceMotion';
 
 type MobileMailboxSheetProps = {
   active?: boolean;
@@ -52,13 +52,15 @@ export default function MobileMailboxSheet({
   onOpenSettings,
 }: MobileMailboxSheetProps) {
   const backdropRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  useSurfaceMotion(backdropRef, active, { axis: 'none' });
+  useModalAccessibility({ open: active, dialogRef, backdropRef, initialFocusRef: closeButtonRef, onEscape: onClose });
+  useSurfaceMotion(scrimRef, active, { axis: 'none' });
   useSurfaceMotion(dialogRef, active, { axis: 'x', distance: -12 });
-  useModalAccessibility({ open: active, ownsNavigation: true, dialogRef, backdropRef, initialFocusRef: closeButtonRef, onEscape: onClose });
   return (
     <div ref={backdropRef} className="mobile-sheet-backdrop" role="presentation" onClick={onClose}>
+      <div ref={scrimRef} className="mobile-sheet-scrim" aria-hidden="true" />
       <aside
         ref={dialogRef}
         tabIndex={-1}
@@ -67,14 +69,14 @@ export default function MobileMailboxSheet({
         aria-modal={active ? true : undefined}
         aria-labelledby="mobile-mailbox-title"
         onClick={(event) => event.stopPropagation()}
-      >
+ >
         <header className="mobile-sheet-header">
           <div>
             <span>Better Email</span>
             <h1 id="mobile-mailbox-title">邮箱</h1>
           </div>
           <button ref={closeButtonRef} type="button" className="mobile-header-icon" aria-label="关闭邮箱导航" onClick={onClose}>
-            <X size={20} strokeWidth={1.75} aria-hidden="true" />
+            <X size={20}  aria-hidden="true" />
           </button>
         </header>
 
@@ -90,13 +92,13 @@ export default function MobileMailboxSheet({
                   onAccountScopeChange('all');
                   onClose();
                 }}
-              >
-                <span className="mobile-mailbox-row-icon"><UserRound size={20} strokeWidth={1.75} aria-hidden="true" /></span>
+ >
+                <span className="mobile-mailbox-row-icon"><UserRound size={20}  aria-hidden="true" /></span>
                 <span className="mobile-mailbox-row-copy">
                   <strong>所有账号</strong>
                   <small>{accounts.length ? `${accounts.length} 个账号` : '尚未添加账号'}</small>
                 </span>
-                {accountScope === 'all' && <span className="mobile-mailbox-check" aria-label="当前"><Check size={16} strokeWidth={1.75} aria-hidden="true" /></span>}
+                {accountScope === 'all' && <span className="mobile-mailbox-check" aria-label="当前"><Check size={18}  aria-hidden="true" /></span>}
               </button>
               {accounts.map((account) => (
                 <button
@@ -108,15 +110,15 @@ export default function MobileMailboxSheet({
                     onAccountScopeChange(String(account.id));
                     onClose();
                   }}
-                >
+ >
                   <span className="mobile-mailbox-avatar" aria-hidden="true">
                     {(account.display_name || account.email || '?').slice(0, 1).toUpperCase()}
                   </span>
                   <span className="mobile-mailbox-row-copy">
                     <strong>{account.display_name || account.email}</strong>
-                    <small>{account.email}</small>
+                    <small className="mobile-mailbox-account-address">{account.email}</small>
                   </span>
-                  {accountScope === account.id && <span className="mobile-mailbox-check" aria-label="当前"><Check size={16} strokeWidth={1.75} aria-hidden="true" /></span>}
+                  {accountScope === account.id && <span className="mobile-mailbox-check" aria-label="当前"><Check size={18}  aria-hidden="true" /></span>}
                 </button>
               ))}
             </div>
@@ -135,19 +137,19 @@ export default function MobileMailboxSheet({
                     onSelectFolder(folder.id);
                     onClose();
                   }}
-                >
+ >
                   <span className="mobile-mailbox-row-icon">{folderIconForRole(folder.role)}</span>
                   <span className="mobile-mailbox-row-copy">
                     <strong>{folderLabel(folder)}</strong>
                     {folder.name !== folderLabel(folder) && <small>{folder.name}</small>}
                   </span>
                   {folder.unread_count > 0 && <span className="mobile-mailbox-count">{folder.unread_count}</span>}
-                  <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <ChevronRight size={20}  aria-hidden="true" />
                 </button>
               ))}
               {folders.length === 0 && (
                 <div className="mobile-mailbox-empty">
-                  <FolderOpen size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <FolderOpen size={20}  aria-hidden="true" />
                   <span>暂无邮箱文件夹</span>
                 </div>
               )}
@@ -159,22 +161,19 @@ export default function MobileMailboxSheet({
           <button
             type="button"
             onClick={() => {
-              // Finish the drawer's own Back before mounting a composer that
-              // needs its own entry over the restored mailbox.
-              if (window.history.state?.betterEmailScreen === 'mailbox') {
-                window.addEventListener('popstate', onCompose, { once: true });
-                onClose();
-              } else {
-                onClose();
-                onCompose();
-              }
+              onClose();
+              onCompose();
             }}
-          >
-            <PenLine size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+            <PenLine size={20}  aria-hidden="true" />
             写邮件
           </button>
-          <button type="button" onClick={onOpenSettings}>
-            <Settings size={20} strokeWidth={1.75} aria-hidden="true" />
+          {/* Settings pushes its own destination above this drawer. */}
+          <button
+            type="button"
+            onClick={onOpenSettings}
+ >
+            <Settings size={20}  aria-hidden="true" />
             设置
           </button>
         </footer>

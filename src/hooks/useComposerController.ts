@@ -10,9 +10,7 @@ import {
 } from '../app/crossAccountRisk';
 import type {
   Account,
-  AccountScope,
   Contact,
-  ComposerAutosave,
   DraftInput,
   Folder,
   FolderRole,
@@ -32,7 +30,7 @@ import useQuickReplyDraft from './useQuickReplyDraft';
 import useComposerTemplates from './useComposerTemplates';
 import useComposerAttachments from './useComposerAttachments';
 import { pendingAttachmentRecovery } from '../app/attachmentImports';
-import { canonicalRecipientEmails, invalidDraftRecipientMessage, splitRecipientTokens, parseRecipientToken } from '../components/composer/recipientAddresses';
+import { canonicalRecipientEmails, parseRecipientInput, parseRecipientToken } from '../components/composer/recipientAddresses';
 
 
 type LoadMetaResult = {
@@ -49,7 +47,6 @@ export type OpenComposerOptions = {
 
 type UseComposerControllerOptions = {
   account: Account | null;
-  mailboxScope?: AccountScope;
   accounts: Account[];
   identities: MailIdentity[];
   selectedId: number | null;
@@ -66,7 +63,6 @@ type UseComposerControllerOptions = {
   refreshContacts?: () => Promise<unknown>;
   focusMailboxRole: (role: FolderRole, targetAccountId: number | null, statusMessage: string) => Promise<void>;
   openExternalComposer?: (nextDraft?: DraftInput, options?: OpenComposerOptions) => void;
-  onOpenError?: (message: string) => void;
   setSendProgress?: (progress: number | null) => void;
   setSendProgressMessage?: (message: string | null) => void;
   setAttachmentProgress?: (progress: number | null) => void;
@@ -75,7 +71,6 @@ type UseComposerControllerOptions = {
 
 export default function useComposerController({
   account,
-  mailboxScope,
   accounts,
   identities,
   selectedId,
@@ -90,7 +85,6 @@ export default function useComposerController({
   refreshContacts,
   focusMailboxRole,
   openExternalComposer,
-  onOpenError,
   setSendProgress,
   setSendProgressMessage,
   setAttachmentProgress,
@@ -104,7 +98,7 @@ export default function useComposerController({
   const submissionInFlight = useRef(false);
   const composerActionRef = useRef(0);
   const composeSelectionRef = useRef('');
-  composeSelectionRef.current = `${mailboxScope ?? ''}:${quickReplyAccountId ?? ''}:${selectedId ?? ''}`;
+  composeSelectionRef.current = `${account?.id ?? ''}:${quickReplyAccountId ?? ''}:${selectedId ?? ''}`;
   const captureComposeRequestGuard = useCallback(() => {
     const action = composerActionRef.current;
     const revision = draftRevisionRef.current;
@@ -143,9 +137,6 @@ export default function useComposerController({
   const [composerCloseConfirmOpen, setComposerCloseConfirmOpen] = useState(false);
   const [composerContextAccountId, setComposerContextAccountId] = useState<number | null>(null);
   const [sendRiskConfirm, setSendRiskConfirm] = useState<CrossAccountRiskItem[] | null>(null);
-  // The mailbox owning an editing session stays stable if its From identity changes.
-  const [recoveryOwner, setRecoveryOwner] = useState<number | null>(null);
-  const [recoveryId, setRecoveryId] = useState('');
   const fallbackRecoveryAccount = account?.id || accounts[0]?.id || 0;
   const recoveryDraft = useMemo(() => ({
     ...draft, account_id: draft.account_id || fallbackRecoveryAccount,
@@ -248,14 +239,15 @@ export default function useComposerController({
     canImport: () => !submissionInFlight.current,
     getCurrentAttachments: () => draftRef.current.attachments,
   });
-  const { composerAutosave, setComposerAutosave, clearComposerAutosave, retryComposerAutosave, ensureComposerRecovery, readRecovery } =
+  const { composerAutosave, setComposerAutosave, clearComposerAutosave, retryComposerAutosave, ensureComposerRecovery } =
     useComposerRecovery(recoveryDraft, isRichComposer, isComposerOpen, setStatus,
-      pendingAttachmentRecovery(attachmentImports, draft.attachments), recoveryOwner ?? recoveryDraft.account_id, recoveryId);
+      pendingAttachmentRecovery(attachmentImports, draft.attachments));
 
   const {
     isSubmitting,
     submissionKind,
     sendIssue,
+    quickReplyIssues,
     resetSendIssue,
     saveDraft,
     sendDraft,
@@ -300,63 +292,28 @@ export default function useComposerController({
       return true;
     }
     const shouldReplaceDraft = !isComposerOpen || options.replaceExisting === true;
-    const show = (checkpoint?: ComposerAutosave | null) => {
-      if (shouldReplaceDraft) {
-        resetAttachmentImports();
-        resetSendIssue();
-        setComposerContextAccountId(nextDraft?.draft_id ? nextDraft.account_id : null);
-        setRichComposer(true);
-        setSendProgress?.(null);
-        setSendProgressMessage?.(null);
-        setAttachmentProgress?.(null);
-        const initial = checkpoint?.draft ?? nextDraft;
-        if (initial) {
-          setDraft(initial.account_id || !fallbackRecoveryAccount ? initial : { ...initial, account_id: fallbackRecoveryAccount });
-          setRecoveryOwner(checkpoint?.recovery_account_id ?? (initial.account_id || fallbackRecoveryAccount || null));
-          // Explicit contact/reply/new requests may coexist with another unfinished letter.
-          setRecoveryId(checkpoint ? (checkpoint.recovery_id ?? '') : (initial.draft_id ? '' : crypto.randomUUID()));
-        }
-        if (options.restoreAutosave && !checkpoint && !nextDraft?.draft_id) setStatus('已打开新邮件');
-        if (checkpoint) {
-          restoreAttachmentImports(checkpoint.pending_attachments);
-          setStatus(`已从恢复点还原邮件：${formatDate(checkpoint.saved_at)}`);
-        }
+    if (shouldReplaceDraft) {
+      resetAttachmentImports();
+      resetSendIssue();
+      setComposerContextAccountId(null);
+      setRichComposer(true);
+      setSendProgress?.(null);
+      setSendProgressMessage?.(null);
+      setAttachmentProgress?.(null);
+      if (nextDraft) {
+        setDraft(nextDraft);
+      } else if (options.restoreAutosave && isDraftEmpty(draft) && composerAutosave) {
+        setDraft(composerAutosave.draft);
+        restoreAttachmentImports(composerAutosave.pending_attachments);
+        setStatus(`已从恢复点还原邮件：${formatDate(composerAutosave.saved_at)}`);
       }
-      setSendRiskConfirm(null);
-      setComposerMinimized(false);
-      setComposerOpen(true);
-      setComposerFocusRequest((current) => current + 1);
-    };
-    const prior = isComposerOpen && shouldReplaceDraft ? getDraftSnapshot().draft : null;
-    const needsCheckpoint = prior && (!isDraftEmpty(prior) || getAttachmentSendBlockReason());
-    if (needsCheckpoint || (shouldReplaceDraft && options.restoreAutosave)) {
-      const isCurrent = captureComposeRequestGuard();
-      const prepare = async () => {
-        try {
-          if (needsCheckpoint) await ensureComposerRecovery({ ...prior, account_id: prior.account_id || fallbackRecoveryAccount });
-          if (!isCurrent()) return false;
-          const checkpoint = options.restoreAutosave
-            ? await readRecovery(nextDraft?.account_id || null, nextDraft?.draft_id ?? null)
-            : null;
-          if (!isCurrent()) return false;
-          show(checkpoint);
-          return true;
-        } catch (error) {
-          if (isCurrent()) {
-            const message = `无法打开写信窗口，本机暂存未完成：${String(error)}`;
-            setStatus(message);
-            if (!isComposerOpen) onOpenError?.(message);
-          }
-          return false;
-        }
-      };
-      return prepare();
     }
-    show();
+    setSendRiskConfirm(null);
+    setComposerMinimized(false);
+    setComposerOpen(true);
+    setComposerFocusRequest((current) => current + 1);
     return true;
-  }, [isComposerOpen, openExternalComposer, setStatus, setSendProgress, setSendProgressMessage, setAttachmentProgress,
-    resetAttachmentImports, restoreAttachmentImports, resetSendIssue, readRecovery, fallbackRecoveryAccount, setDraft,
-    captureComposeRequestGuard, getDraftSnapshot, getAttachmentSendBlockReason, ensureComposerRecovery, onOpenError]);
+  }, [draft, composerAutosave, isComposerOpen, openExternalComposer, setStatus, setSendProgress, setSendProgressMessage, setAttachmentProgress, resetAttachmentImports, restoreAttachmentImports, resetSendIssue]);
   const {
     composeFromMessage: openReplyComposer,
     editDraftMessage,
@@ -409,13 +366,7 @@ export default function useComposerController({
   );
 
   const requestSend = useCallback(async () => {
-    const snapshot = getDraftSnapshot().draft;
-    const invalidRecipient = invalidDraftRecipientMessage(snapshot);
-    if (invalidRecipient) {
-      setStatus(invalidRecipient);
-      return;
-    }
-    const risks = analyzeCrossAccountRisks(snapshot, accounts, {
+    const risks = analyzeCrossAccountRisks(getDraftSnapshot().draft, accounts, {
       originalMessageAccountId: composerContextAccountId,
       contextAccountId: null,
     });
@@ -424,7 +375,7 @@ export default function useComposerController({
       return;
     }
     await sendDraft();
-  }, [getDraftSnapshot, accounts, composerContextAccountId, sendDraft, setStatus]);
+  }, [getDraftSnapshot, accounts, composerContextAccountId, sendDraft]);
 
   const confirmSendRisk = useCallback(async () => {
     setSendRiskConfirm(null);
@@ -565,7 +516,7 @@ export default function useComposerController({
     const skippedIds: number[] = [];
     const fieldLabel = field === 'to' ? '收件人' : field === 'cc' ? '抄送' : '密送';
     const used = canonicalRecipientEmails(draft.to, draft.cc, draft.bcc);
-    const currentFieldTokens = splitRecipientTokens(draft[field]);
+    const currentFieldTokens = parseRecipientInput(draft[field]).valid.map((token) => token.email);
     for (const contact of contactsToAdd) {
       const primary = parseRecipientToken(contact.email);
       const aliases = [contact.email, ...(contact.aliases ?? [])]
@@ -602,6 +553,7 @@ export default function useComposerController({
     quickReplyBody,
     setQuickReplyBody,
     quickReplySaveError,
+    quickReplySendIssue: quickReplyIssues.get(getQuickReplySnapshot().key) ?? null,
     retryQuickReplySave,
     isSubmitting,
     submissionKind,

@@ -1,13 +1,16 @@
 import { anchoredScrollTop } from './messageListAnchor';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import {
+  Inbox,
+  RefreshCw,
+  Search,
+} from './icons';
 import type {
   FilterMode,
   MessageSummary,
 } from '../app/types';
 import type { LocalDateTimeRange } from '../mailUtils';
 import MessageListCard from './MessageListCard';
-import useCompactMessageList from '../hooks/useCompactMessageList';
 import usePullToRefresh from '../hooks/usePullToRefresh';
 import useVirtualRowMeasurements from '../hooks/useVirtualRowMeasurements';
 import MessageSelectionControls from './MessageSelectionControls';
@@ -15,11 +18,10 @@ import { installScrollbarThumbDrag } from '../hooks/scrollbarThumbDrag';
 import {
   GROUP_HEADER_HEIGHT,
   LIST_FOOTER_HEIGHT,
-  COMPACT_MESSAGE_ROW_HEIGHT,
   MOBILE_MESSAGE_ROW_HEIGHT,
   MOBILE_GROUP_HEADER_HEIGHT,
   MESSAGE_ROW_HEIGHT,
-  calculateMessageWindow,
+  calculateVisibleRange,
 } from './messageListLayout';
 
 const SCROLL_SAVE_DEBOUNCE_MS = 220;
@@ -45,6 +47,7 @@ type MessageListViewProps = {
   selectionMode?: boolean;
   selectionControlsInToolbar?: boolean;
   showAccountSource?: boolean;
+  alwaysShowAccountSource?: boolean;
   accountSourceLabels?: ReadonlyMap<number, string>;
   groups: MessageGroup[];
   messages: MessageSummary[];
@@ -80,6 +83,7 @@ export default function MessageListView({
   selectionMode = false,
   selectionControlsInToolbar = false,
   showAccountSource = false,
+  alwaysShowAccountSource = false,
   accountSourceLabels,
   groups,
   messages,
@@ -110,17 +114,18 @@ export default function MessageListView({
   loadMoreStatus,
 }: MessageListViewProps) {
   const showAccountSourceLabel = useMemo(() => {
-    if (!showAccountSource || hasMoreMessages || messages.length === 0) return showAccountSource;
+    if (!showAccountSource || alwaysShowAccountSource || hasMoreMessages || messages.length === 0) return showAccountSource;
     const first = messages[0];
     const email = first.account_email.trim().toLocaleLowerCase();
-    // Only a complete result can establish a single source. A partial page or
-    // missing identity must not imply that the remaining results share it.
+ // Only a complete result can establish a single source. A partial page or
+ // missing identity must not imply that the remaining results share it.
     return !(Number.isInteger(first.account_id) && first.account_id > 0 && email
       && messages.every((message) => message.account_id === first.account_id
         && message.account_email.trim().toLocaleLowerCase() === email));
-  }, [showAccountSource, hasMoreMessages, messages]);
+  }, [showAccountSource, alwaysShowAccountSource, hasMoreMessages, messages]);
   const listRef = useRef<HTMLDivElement | null>(null);
   const footerRef = useRef<HTMLDivElement | null>(null);
+  const focusedRowRef = useRef<{ messageId: number; position: number; listStateKey: string } | null>(null);
   const restoredViewKeyRef = useRef<string | null>(null);
   const latestScrollTopRef = useRef(initialScrollTop);
   const scrollSaveTimerRef = useRef<number | null>(null);
@@ -148,10 +153,7 @@ export default function MessageListView({
     listStateKey: string;
     previousMessageIds: ReadonlySet<number>;
   } | null>(null);
-  const compactPreference = useCompactMessageList();
-  const compact = !isMobileViewport && compactPreference;
-  const desktopRowHeight = compact ? COMPACT_MESSAGE_ROW_HEIGHT : MESSAGE_ROW_HEIGHT;
-  const messageRowHeight = isMobileViewport ? MOBILE_MESSAGE_ROW_HEIGHT : desktopRowHeight;
+  const messageRowHeight = isMobileViewport ? MOBILE_MESSAGE_ROW_HEIGHT : MESSAGE_ROW_HEIGHT;
   const groupHeaderHeight = isMobileViewport ? MOBILE_GROUP_HEADER_HEIGHT : GROUP_HEADER_HEIGHT;
   const heightCacheContextRef = useRef({ listStateKey, messageRowHeight });
 
@@ -336,7 +338,7 @@ export default function MessageListView({
   );
   const toggleMessageGroup = useCallback((messageIds: number[], checked: boolean) => {
     if (onToggleMessageGroup) {
-      // The group id is attached by the virtual header item at call time.
+ // The group id is attached by the virtual header item at call time.
       return;
     }
     messageIds.forEach((messageId) => onToggleMessageSelection(messageId, checked));
@@ -380,10 +382,11 @@ export default function MessageListView({
   }, [flatItems, heightCacheVersion, messageRowHeight, groupHeaderHeight]);
 
   const [visibleRange, setVisibleRange] = useState(() =>
-    calculateMessageWindow(layout, latestScrollTopRef.current, viewportHeight)
+    calculateVisibleRange(layout, latestScrollTopRef.current, viewportHeight)
   );
 
   const visibleRangeRef = useRef(visibleRange);
+  visibleRangeRef.current = visibleRange;
 
   const previousLayout = useRef({ rows: flatItems, layout });
   const measuredWidthRef = useRef(0);
@@ -395,18 +398,15 @@ export default function MessageListView({
   const viewportHeightRef = useRef(viewportHeight);
   viewportHeightRef.current = viewportHeight;
 
-  const updateVisibleRange = useCallback((scrollTop: number) => {
-    const next = calculateMessageWindow(layoutRef.current, scrollTop, viewportHeightRef.current);
-    const previous = visibleRangeRef.current;
-    if (next.startIdx === previous.startIdx && next.endIdx === previous.endIdx
-      && next.firstOnscreen === previous.firstOnscreen && next.lastOnscreen === previous.lastOnscreen) return;
-    visibleRangeRef.current = next;
-    setVisibleRange(next);
-  }, []);
-
+ // Synchronize visibleRange when layout or viewportHeight changes (layout effect, not render phase)
   useLayoutEffect(() => {
-    updateVisibleRange(latestScrollTopRef.current);
-  }, [layout, viewportHeight, updateVisibleRange]);
+    const nextRange = calculateVisibleRange(layout, latestScrollTopRef.current, viewportHeight);
+    setVisibleRange((current) => (
+      nextRange.startIdx === current.startIdx && nextRange.endIdx === current.endIdx
+        ? current
+        : nextRange
+    ));
+  }, [layout, viewportHeight]);
 
   useLayoutEffect(() => {
     const listElement = listRef.current;
@@ -423,7 +423,8 @@ export default function MessageListView({
     previousLayout.current = { rows: flatItems, layout };
     listElement.scrollTop = requestedScrollTop;
     latestScrollTopRef.current = requestedScrollTop;
-    updateVisibleRange(requestedScrollTop);
+    const nextRange = calculateVisibleRange(layout, requestedScrollTop, viewportHeight);
+    setVisibleRange((current) => nextRange.startIdx === current.startIdx && nextRange.endIdx === current.endIdx ? current : nextRange);
     restoredViewKeyRef.current = listStateKey;
     if (isNewView) {
       listStateKeyRef.current = listStateKey;
@@ -431,10 +432,10 @@ export default function MessageListView({
     } else if (newMessageExceededRef.current) {
       baselineMessageIdsRef.current = new Set(messages.map((m) => m.id));
     }
-  }, [listStateKey, initialScrollTop, flatItems, itemIndexByKey, layout, viewportHeight, visibilityVersion, updateVisibleRange]);
+  }, [listStateKey, initialScrollTop, flatItems, itemIndexByKey, layout, viewportHeight, visibilityVersion]);
 
-  // Absorb newly added ids after their appearance animation has finished, so
-  // the is-new highlight is not replayed when virtualized cards remount.
+ // Absorb newly added ids after their appearance animation has finished, so
+ // the is-new highlight is not replayed when virtualized cards remount.
   useLayoutEffect(() => {
     if (newIds.size === 0) return undefined;
     const absorb = () => {
@@ -457,8 +458,8 @@ export default function MessageListView({
         for (const entry of [{ target: listElement }]) {
           const height = entry.target.clientHeight;
           const width = entry.target.clientWidth;
-          // Mobile keeps the inbox mounted behind its reader. display:none
-          // reports zero geometry; it is not a real density/width change.
+ // Mobile keeps the inbox mounted behind its reader. display:none
+ // reports zero geometry; it is not a real density/width change.
           if (height <= 0 || width <= 0) {
             wasHiddenRef.current = true;
             continue;
@@ -501,7 +502,13 @@ export default function MessageListView({
     rafIdRef.current = requestAnimationFrame(() => {
       rafIdRef.current = null;
       revealScrollbar(nextScrollTop);
-      updateVisibleRange(nextScrollTop);
+      const nextRange = calculateVisibleRange(layoutRef.current, nextScrollTop, viewportHeightRef.current);
+      if (
+        nextRange.startIdx !== visibleRangeRef.current.startIdx ||
+        nextRange.endIdx !== visibleRangeRef.current.endIdx
+      ) {
+        setVisibleRange(nextRange);
+      }
     });
 
     if (scrollSaveTimerRef.current !== null) {
@@ -532,6 +539,29 @@ export default function MessageListView({
     () => new Map(messages.map((message, index) => [message.id, index + 1])),
     [messages],
   );
+  useLayoutEffect(() => {
+    const row = focusedRowRef.current;
+    if (!row) return;
+    if (mobile || row.listStateKey !== listStateKey) {
+      focusedRowRef.current = null;
+      return;
+    }
+    const position = messagePositionById.get(row.messageId);
+    if (position !== undefined) {
+      row.position = position;
+      return;
+    }
+
+    focusedRowRef.current = null;
+    const list = listRef.current;
+    if (!list || list.closest('[hidden], [inert]') || document.activeElement !== document.body) return;
+    const neighborId = messages[Math.min(row.position, messages.length) - 1]?.id;
+    const neighbor = neighborId === undefined ? null
+      : list.querySelector<HTMLButtonElement>(`[data-message-id="${neighborId}"] .message-card-main`);
+    if (neighbor) neighbor.focus();
+    else list.focus({ preventScroll: true });
+  }, [listStateKey, messagePositionById, messages, mobile]);
+
   const selectedMessageIdsRef = React.useRef(selectedMessageIds);
   selectedMessageIdsRef.current = selectedMessageIds;
   const draggingMessageSet = useMemo(
@@ -539,9 +569,9 @@ export default function MessageListView({
     [draggingMessageIds],
   );
 
-  const { startIdx, endIdx, firstOnscreen, lastOnscreen } = visibleRange;
   const visibleItems = useMemo(() => {
     const items = [];
+    const { startIdx, endIdx } = visibleRange;
     for (let i = startIdx; i <= endIdx && i < flatItems.length; i++) {
       items.push({
         index: i,
@@ -557,7 +587,7 @@ export default function MessageListView({
       });
     }
     return items;
-  }, [flatItems, layout, startIdx, endIdx]);
+  }, [flatItems, layout, visibleRange]);
 
   const loadMoreFocusTarget = useMemo(() => {
     if (!loadMoreFocusRequest || loadMoreFocusRequest.listStateKey !== listStateKey) {
@@ -573,17 +603,6 @@ export default function MessageListView({
   }, []);
 
   const visibleRows = useMemo(() => visibleItems.map(({ item }) => item), [visibleItems]);
-  // Keep one keyboard entry in the viewport even after the current mail has
-  // scrolled out of the virtual window. Focusing that entry need not open it.
-  let tabStopId: number | null = null;
-  for (const { item, index } of visibleItems) {
-    if (item.type !== 'message' || index < firstOnscreen || index > lastOnscreen) continue;
-    tabStopId ??= item.message.id;
-    if (item.message.id === selectedId) {
-      tabStopId = selectedId;
-      break;
-    }
-  }
   const handleRowHeightsChanged = useCallback(() => setHeightCacheVersion((current) => current + 1), []);
   useVirtualRowMeasurements({
     rows: visibleRows,
@@ -605,8 +624,8 @@ export default function MessageListView({
     }
 
     if (!loadMoreFocusTarget) {
-      // Keep the request alive across partial/concurrent renders. The target
-      // is resolved by message identity when the transitioned rows commit.
+ // Keep the request alive across partial/concurrent renders. The target
+ // is resolved by message identity when the transitioned rows commit.
       return;
     }
 
@@ -623,7 +642,7 @@ export default function MessageListView({
     const nextScrollTop = Math.max(0, layout[targetItemIndex]?.top ?? 0);
     listElement.scrollTop = nextScrollTop;
     latestScrollTopRef.current = nextScrollTop;
-    updateVisibleRange(nextScrollTop);
+    setVisibleRange(calculateVisibleRange(layout, nextScrollTop, viewportHeight));
   }, [
     flatItems,
     layout,
@@ -631,13 +650,12 @@ export default function MessageListView({
     loadMoreFocusRequest,
     loadMoreFocusTarget,
     viewportHeight,
-    updateVisibleRange,
     visibleItems,
   ]);
 
   const showFooter = messages.length > 1 || hasMoreMessages || Boolean(loadMoreStatus);
   return (
-    <div className="message-list-shell" data-density={compact ? 'compact' : 'standard'}>
+    <div className="message-list-shell">
       <div
         className="message-list"
         ref={listRef}
@@ -646,25 +664,37 @@ export default function MessageListView({
         aria-busy={Boolean(loadMoreStatus) || pullRefreshing}
         tabIndex={-1}
         data-local-scrollbar="true"
+        onFocusCapture={(event) => {
+          const card = event.target.closest<HTMLElement>('.message-card');
+          const messageId = Number(card?.dataset.messageId);
+          const position = messagePositionById.get(messageId);
+          focusedRowRef.current = !mobile && position !== undefined
+            ? { messageId, position, listStateKey }
+            : null;
+        }}
+        onBlurCapture={(event) => {
+ // Removing the focused DOM node can blur it without a new target.
+          if (event.relatedTarget) focusedRowRef.current = null;
+        }}
         onScroll={handleListScroll}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchCancel}
-      >
+ >
         {isMobileViewport && (pullDistance > 0 || pullRefreshing) && (
           <div
             className="mobile-pull-indicator"
             style={{ height: `${pullDistance}px`, opacity: Math.min(1, pullDistance / 35) }}
             aria-hidden="true"
-          >
+ >
             <RefreshCw
-              size={17}
+              size={18}
               className={pullRefreshing ? 'animate-spin' : ''}
               style={{
                 transform: pullRefreshing ? undefined : `rotate(${pullDistance * 4.5}deg)`,
               }}
-            />
+ />
             <span>{pullRefreshing ? '正在同步…' : pullDistance >= 50 ? '释放立即刷新' : '下拉刷新'}</span>
           </div>
         )}
@@ -688,7 +718,7 @@ export default function MessageListView({
             onToggleAllVisible={onToggleAllVisible}
             onToggleMessageSelection={onToggleMessageSelection}
             onSelectMessageDateRange={onSelectMessageDateRange}
-          />
+ />
         )}
         <div
           className="message-list-viewport-wrapper"
@@ -697,13 +727,13 @@ export default function MessageListView({
             height: totalHeight + (showFooter ? LIST_FOOTER_HEIGHT : 0),
             width: '100%',
           }}
-        >
+ >
           <div
             className="message-list-items"
             role="list"
             aria-label="邮件项目"
             style={{ position: 'relative', height: totalHeight, width: '100%' }}
-          >
+ >
           {visibleItems.map(({ index, item, style }) => {
             const itemKey = item.key;
             if (item.type === 'header') {
@@ -725,7 +755,7 @@ export default function MessageListView({
                       itemNodeRefs.current.delete(itemKey);
                     }
                   }}
-                >
+ >
                   <label className="message-date-header-selection">
                     <input
                       ref={(element) => {
@@ -744,7 +774,7 @@ export default function MessageListView({
                           toggleMessageGroup(item.messageIds, event.target.checked);
                         }
                       }}
-                    />
+ />
                     <span>{item.label}</span>
                   </label>
                   <em>{item.count} 封</em>
@@ -768,16 +798,14 @@ export default function MessageListView({
                       itemNodeRefs.current.delete(itemKey);
                     }
                   }}
-                >
+ >
                   <MessageListCard
-                    rowHeight={messageRowHeight}
                     mobile={mobile}
                     showAccountSource={showAccountSource}
                     showAccountSourceLabel={showAccountSourceLabel}
                     accountSourceLabels={accountSourceLabels}
                     message={message}
                     isCurrentMessage={message.id === selectedId}
-                    isTabStop={message.id === tabStopId}
                     isSelected={selectedMessageSet.has(message.id)}
                     isDragging={draggingMessageSet.has(message.id)}
                     isNew={newIds.has(message.id)}
@@ -791,7 +819,7 @@ export default function MessageListView({
                     onCloseMessageMenu={onCloseMessageMenu}
                     onSetDraggingMessageIds={onSetDraggingMessageIds}
                     onFocusClaimed={handleLoadMoreFocusClaimed}
-                  />
+ />
                 </div>
               );
             }
@@ -812,7 +840,7 @@ export default function MessageListView({
               justifyContent: 'center',
               fontSize: '12px',
             }}
-          >
+ >
             <span>
               已显示 {messages.length} 封
               {hasMoreMessages ? (
@@ -847,7 +875,7 @@ export default function MessageListView({
                           settleWithoutNewRows,
                         );
                       }}
-                    >
+ >
                       加载更多
                     </button>
                   </>
@@ -862,17 +890,18 @@ export default function MessageListView({
       {messages.length === 0 && (
         <div className="empty-state mailbox-empty-state">
           <div className="empty-state-mark">
-            <Search size={22} />
+            {query.trim() || filter !== 'all' ? <Search size={20} /> : <Inbox size={20} />}
           </div>
           <strong>
             {query.trim() || filter !== 'all' ? '未找到匹配邮件' : '暂无邮件'}
           </strong>
           <span>
             {query.trim() && onExpandSearch
-              ? '当前搜索范围内没有匹配邮件，可以扩大范围继续查找。'
-              : query.trim() || filter !== 'all'
+              ? '当前范围内没有匹配邮件，可以扩大范围，或刷新后再查找。'
+              : query.trim() ? '仅搜索已同步到本机的邮件，可以刷新邮箱后重试。'
+              : filter !== 'all'
               ? '可以清空搜索/筛选，或切回“全部”查看当前邮箱。'
-              : '该文件夹下暂无邮件。'}
+              : '新邮件会显示在这里。'}
           </span>
           <div className="empty-state-actions">
             {query.trim() && onExpandSearch && (
@@ -900,7 +929,7 @@ export default function MessageListView({
         style={{
           width: `${SCROLLBAR_SIZE_PX}px`,
         }}
-      />
+ />
     </div>
   );
 }

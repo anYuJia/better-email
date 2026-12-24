@@ -1,4 +1,7 @@
-import { RotateCcw, X } from 'lucide-react';
+import {
+  RotateCcw,
+  X,
+} from './icons';
 import type { UndoAction } from '../app/types';
 import type { SendUndoDelaySeconds } from '../app/appConfig';
 
@@ -27,7 +30,7 @@ export default function UndoSnackbarStack({
       {undoAction && (
         <section className="undo-snackbar" role="status" aria-live="polite" aria-atomic="true">
           <span className="undo-snackbar-icon" aria-hidden="true">
-            <RotateCcw size={16} />
+            <RotateCcw size={18} />
           </span>
           <div className="undo-snackbar-copy">
             <strong>{undoAction.title}</strong>
@@ -37,18 +40,12 @@ export default function UndoSnackbarStack({
             type="button"
             className="undo-snackbar-action"
             aria-label={`撤销${undoAction.title}`}
-            onClick={() => {
-              // The undo button disappears immediately. Put focus back in the
-              // desktop list so its restored current row can claim it.
-              const list = document.querySelector<HTMLElement>('.message-list-panel:not(.mobile-message-list-panel) .message-list');
-              (list?.querySelector<HTMLElement>('.message-card-main[aria-current="true"]') ?? list)?.focus({ preventScroll: true });
-              onUndoAction();
-            }}
-          >
+            onClick={onUndoAction}
+ >
             撤销
           </button>
           <button type="button" className="undo-close" aria-label="关闭撤销提示" onClick={onDismissAction}>
-            <X size={15} />
+            <X size={16} />
           </button>
         </section>
       )}

@@ -78,7 +78,7 @@ export default function useRecentContactSync({
           if (active) setStatus(`首次联系人同步失败：${String(error)}`);
         } finally {
           scanBusyRef.current = false;
-          if (active) setScanBusy(false);
+          setScanBusy(false);
         }
       })
       .catch((error) => {

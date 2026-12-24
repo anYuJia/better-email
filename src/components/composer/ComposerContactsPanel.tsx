@@ -1,4 +1,4 @@
-import { useMemo, useState, type RefObject } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -8,7 +8,7 @@ import {
   Settings2,
   UserRound,
   X,
-} from 'lucide-react';
+} from '../icons';
 import type { Contact, DraftInput } from '../../app/types';
 import { parseRecipientInput } from './recipientAddresses';
 import './contact-scan.css';
@@ -112,6 +112,8 @@ export default function ComposerContactsPanel({
   onOpenContactsSettings,
   onScanRecentContacts,
 }: ComposerContactsPanelProps) {
+  const localPanelRef = useRef<HTMLElement>(null);
+  const contactsPanelRef = panelRef ?? localPanelRef;
   const [view, setView] = useState<ContactView>('recent');
   const [query, setQuery] = useState('');
   const [scanBusy, setScanBusy] = useState(false);
@@ -144,7 +146,7 @@ export default function ComposerContactsPanel({
   const emptyDescription = query ? '试试搜索其他姓名或邮箱' : '可以先到联系人设置中添加';
 
   return (
-    <aside ref={panelRef} id="composer-contacts-panel" className="composer-contacts-panel" aria-label="联系人" role={modal ? 'dialog' : undefined} aria-modal={modal || undefined}>
+    <aside ref={contactsPanelRef} tabIndex={-1} id="composer-contacts-panel" className="composer-contacts-panel" aria-label="联系人" role={modal ? 'dialog' : undefined} aria-modal={modal || undefined}>
       <div className="composer-contacts-header">
         <div className="composer-contacts-heading">
           <strong>联系人</strong>
@@ -157,6 +159,9 @@ export default function ComposerContactsPanel({
             aria-label="扫描同步最近联系人"
             disabled={scanBusy}
             onClick={async () => {
+ // The scan button becomes disabled. Keep the panel as a focus
+ // return target while the user chooses whether to wait.
+              contactsPanelRef.current?.focus({ preventScroll: true });
               setScanBusy(true);
               try {
                 await onScanRecentContacts();
@@ -164,15 +169,15 @@ export default function ComposerContactsPanel({
                 setScanBusy(false);
               }
             }}
-          >
-            <RefreshCw size={16} aria-hidden="true" className={scanBusy ? 'is-spinning' : ''} />
+ >
+            <RefreshCw size={18} aria-hidden="true" className={scanBusy ? 'ui-spinner' : ''} />
             <span>{scanBusy ? '正在扫描…' : '同步'}</span>
           </button>
         ) : null}
         <div className="composer-contacts-heading-actions">
           {onOpenContactsSettings ? (
             <button type="button" aria-label="管理联系人" title="管理联系人" onClick={onOpenContactsSettings}>
-              <Settings2 size={16} aria-hidden="true" />
+              <Settings2 size={18} aria-hidden="true" />
             </button>
           ) : null}
           {showClose && (
@@ -182,7 +187,7 @@ export default function ComposerContactsPanel({
               aria-label={modal ? '返回写信' : '关闭联系人面板'}
               title={modal ? '返回写信' : '关闭联系人面板'}
               onClick={onClose}
-            >
+ >
               {modal ? <ArrowLeft size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}
             </button>
           )}
@@ -198,10 +203,10 @@ export default function ComposerContactsPanel({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="搜索姓名或邮箱"
-          />
+ />
           {query && (
             <button type="button" aria-label="清除联系人搜索" onClick={() => setQuery('')}>
-              <X size={16} aria-hidden="true" />
+              <X size={18} aria-hidden="true" />
             </button>
           )}
         </label>
@@ -213,7 +218,7 @@ export default function ComposerContactsPanel({
             aria-selected={view === 'recent'}
             className={view === 'recent' ? 'is-active' : ''}
             onClick={() => setView('recent')}
-          >
+ >
             最近联系人
           </button>
           <button
@@ -222,7 +227,7 @@ export default function ComposerContactsPanel({
             aria-selected={view === 'frequent'}
             className={view === 'frequent' ? 'is-active' : ''}
             onClick={() => setView('frequent')}
-          >
+ >
             常用联系人
             {frequentCount > 0 && <span>{frequentCount}</span>}
           </button>
@@ -249,7 +254,7 @@ export default function ComposerContactsPanel({
                   addContact(contact);
                 }
               }}
-            >
+ >
               <span className={`composer-contact-avatar tone-${avatarTone(contact)}`} aria-hidden="true">
                 {avatarLabel ?? <UserRound size={18} />}
               </span>
@@ -259,7 +264,7 @@ export default function ComposerContactsPanel({
               </span>
               {addedTo ? (
                 <span className="composer-contact-add is-added">
-                  <Check size={16} aria-hidden="true" />已添加
+                  <Check size={18} aria-hidden="true" />已添加
                 </span>
               ) : (
                 <button
@@ -271,8 +276,8 @@ export default function ComposerContactsPanel({
                     event.stopPropagation();
                     addContact(contact);
                   }}
-                >
-                  <Plus size={16} aria-hidden="true" />添加
+ >
+                  <Plus size={18} aria-hidden="true" />添加
                 </button>
               )}
             </article>

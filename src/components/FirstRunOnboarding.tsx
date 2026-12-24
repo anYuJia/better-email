@@ -1,4 +1,3 @@
-import { generalSettingsLabels } from './settings/generalSettingsLabels';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -8,7 +7,7 @@ import {
   Mailbox,
   RotateCcw,
   Send,
-} from 'lucide-react';
+} from './icons';
 import type { Account } from '../app/types';
 import {
   sendUndoDelayOptions,
@@ -23,7 +22,7 @@ import useContactImportManager from '../hooks/useContactImportManager';
 import './first-run-onboarding.css';
 
 type FirstRunOnboardingProps = {
-  /** 引导必须显式绑定账号 ID：保存回调不得因账号切换误改另一个账号。 */
+ /** 引导必须显式绑定账号 ID：保存回调不得因账号切换误改另一个账号。 */
   accountId: number;
   account: Account;
   sendUndoDelaySeconds: SendUndoDelaySeconds;
@@ -40,7 +39,7 @@ const stepOrder: StepId[] = ['attachments', 'send-delay', 'security', 'contacts'
 
 const stepTitles: Record<StepId, string> = {
   attachments: '新邮件附件自动下载',
-  'send-delay': generalSettingsLabels.sendDelay,
+  'send-delay': '延迟发送',
   security: '邮件安全与内容显示',
   contacts: '导入联系人',
 };
@@ -72,7 +71,7 @@ function StepToggle({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-      />
+ />
     </label>
   );
 }
@@ -105,8 +104,8 @@ export default function FirstRunOnboarding({
   const importButtonRef = useRef<HTMLButtonElement | null>(null);
   const portalOwnerId = useId();
 
-  // 引导期间底层应用 inert：快捷键、写邮件、切换账号、设置均不能穿透。
-  // 真实 WindowChrome（Windows/Linux 关闭按钮）保持可点。
+ // 引导期间底层应用 inert：快捷键、写邮件、切换账号、设置均不能穿透。
+ // 真实 WindowChrome（Windows/Linux 关闭按钮）保持可点。
   useEffect(() => {
     const overlay = dialogRef.current?.parentElement;
     const parent = overlay?.parentElement;
@@ -144,7 +143,7 @@ export default function FirstRunOnboarding({
     };
   }, []);
 
-  // 焦点管理：进入时聚焦首可交互元素；Tab 焦点陷阱；Escape 不能绕过引导。
+ // 焦点管理：进入时聚焦首可交互元素；Tab 焦点陷阱；Escape 不能绕过引导。
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
@@ -174,7 +173,7 @@ export default function FirstRunOnboarding({
     firstFocusable?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        // 明确要求：Escape 不得跳过或完成引导。
+ // 明确要求：Escape 不得跳过或完成引导。
         event.preventDefault();
         event.stopPropagation();
         return;
@@ -225,10 +224,10 @@ export default function FirstRunOnboarding({
   });
   const [importDialogOpen, setImportDialogOpen] = useState(false);
 
-  // Contact import is a body portal above the onboarding. While it is open,
-  // the onboarding itself becomes the inactive layer, not merely a visual
-  // backdrop. This keeps Tab and screen readers inside the second-level
-  // dialog, then restores the exact prior accessibility state on close.
+ // Contact import is a body portal above the onboarding. While it is open,
+ // the onboarding itself becomes the inactive layer, not merely a visual
+ // backdrop. This keeps Tab and screen readers inside the second-level
+ // dialog, then restores the exact prior accessibility state on close.
   useEffect(() => {
     if (!importDialogOpen) return undefined;
     const onboarding = dialogRef.current;
@@ -254,13 +253,13 @@ export default function FirstRunOnboarding({
   const step = stepOrder[stepIndex];
   const isLastStep = stepIndex === stepOrder.length - 1;
 
-  // 保存失败：显示错误 + 重试入口，并在失败时回滚本地开关状态。
+ // 保存失败：显示错误 + 重试入口，并在失败时回滚本地开关状态。
   const applyAccountPatch = async (
     patch: Partial<Account>,
     rollback: () => void,
     applyOptimistic: () => void,
   ) => {
-    // 显式绑定引导账号 ID：传入账号与绑定 ID 不一致时拒绝保存，绝不误改其他账号。
+ // 显式绑定引导账号 ID：传入账号与绑定 ID 不一致时拒绝保存，绝不误改其他账号。
     if (account.id !== accountId) {
       const message = `引导绑定账号（ID ${accountId}）与当前账号（ID ${account.id}）不一致，已阻止保存。`;
       setSaveError(message);
@@ -273,7 +272,7 @@ export default function FirstRunOnboarding({
     setFailedSave(null);
     try {
       await onAccountSettingsChange(patch);
-      // 保存成功：本地开关状态与已持久化值保持一致（重试成功后恢复新值）。
+ // 保存成功：本地开关状态与已持久化值保持一致（重试成功后恢复新值）。
       applyOptimistic();
     } catch (error) {
       const message = (error instanceof Error ? error.message : String(error))
@@ -336,9 +335,9 @@ export default function FirstRunOnboarding({
     );
   };
 
-  // 完成引导（最后一步或跳过全部）：onComplete/onSkipAll 可能触发 IPC 失败。
-  // 失败时必须显示可读错误并提供重试，引导不得悄悄消失，
-  // 当前步骤与用户已选择的设置必须原样保留。
+ // 完成引导（最后一步或跳过全部）：onComplete/onSkipAll 可能触发 IPC 失败。
+ // 失败时必须显示可读错误并提供重试，引导不得悄悄消失，
+ // 当前步骤与用户已选择的设置必须原样保留。
   const [failedCompletion, setFailedCompletion] = useState<(() => Promise<void>) | null>(null);
   const runCompletion = async (finish: () => Promise<void>) => {
     if (completing) return;
@@ -397,7 +396,7 @@ export default function FirstRunOnboarding({
         role="dialog"
         aria-modal="true"
         aria-labelledby="first-run-onboarding-title"
-      >
+ >
         <header className="first-run-onboarding-header">
           <span className="first-run-onboarding-mark">
             <Mailbox size={20} />
@@ -417,7 +416,7 @@ export default function FirstRunOnboarding({
                 index < stepIndex ? 'done' : '',
                 index === stepIndex ? 'active' : '',
               ].filter(Boolean).join(' ')}
-            />
+ />
           ))}
         </div>
 
@@ -429,7 +428,7 @@ export default function FirstRunOnboarding({
 
           {saveError && (
             <div className="onboarding-save-error" role="alert">
-              <AlertCircle size={15} aria-hidden="true" />
+              <AlertCircle size={16} aria-hidden="true" />
               <span>
                 <strong>保存失败</strong>
                 <small>{saveError}</small>
@@ -439,8 +438,8 @@ export default function FirstRunOnboarding({
                 className="onboarding-error-retry"
                 onClick={retryFailedSave}
                 disabled={saving}
-              >
-                <RotateCcw size={13} />
+ >
+                <RotateCcw size={16} />
                 重试
               </button>
             </div>
@@ -448,7 +447,7 @@ export default function FirstRunOnboarding({
 
           {completionError && (
             <div className="onboarding-save-error" role="alert">
-              <AlertCircle size={15} aria-hidden="true" />
+              <AlertCircle size={16} aria-hidden="true" />
               <span>
                 <strong>完成首次引导失败</strong>
                 <small>{completionError}</small>
@@ -458,8 +457,8 @@ export default function FirstRunOnboarding({
                 className="onboarding-error-retry"
                 onClick={retryCompletion}
                 disabled={completing}
-              >
-                <RotateCcw size={13} />
+ >
+                <RotateCcw size={16} />
                 重试
               </button>
             </div>
@@ -477,7 +476,7 @@ export default function FirstRunOnboarding({
                 checked={autoDownload}
                 disabled={saving}
                 onChange={handleAutoDownloadChange}
-              />
+ />
             </div>
           )}
 
@@ -500,7 +499,7 @@ export default function FirstRunOnboarding({
                     label: option.label,
                   }))}
                   onChange={(value) => handleSendDelayChange(Number(value) as SendUndoDelaySeconds)}
-                />
+ />
               </div>
             </div>
           )}
@@ -514,21 +513,21 @@ export default function FirstRunOnboarding({
                 checked={hideRemoteImages}
                 disabled={saving}
                 onChange={handleHideRemoteImagesChange}
-              />
+ />
               <StepToggle
                 label="隐藏邮件中的链接"
                 description="正文链接默认显示为「已隐藏链接」，需要时再手动查看并打开。"
                 checked={hideLinks}
                 disabled={saving}
                 onChange={handleHideLinksChange}
-              />
+ />
               <StepToggle
                 label="提示来自其他邮箱 / 外部发件人的邮件"
                 description="开启后，发件人域名与本账号不同的邮件会显示外部来信提示。"
                 checked={warnExternal}
                 disabled={saving}
                 onChange={handleWarnExternalChange}
-              />
+ />
             </div>
           )}
 
@@ -545,11 +544,11 @@ export default function FirstRunOnboarding({
                   className="onboarding-import-button"
                   disabled={previewing || importFinished}
                   onClick={handleOpenImport}
-                >
-                  {previewing ? <LoaderCircle className="spinning" size={15} /> : <FileUp size={15} />}
+ >
+                  {previewing ? <LoaderCircle className="spinning" size={16} /> : <FileUp size={16} />}
                   {importFinished ? `已导入 ${commitResult.created + commitResult.merged} 位联系人` : '导入联系人（上传文件）'}
                 </button>
-                {importFinished && <span className="onboarding-import-ok"><Check size={13} /> 完成</span>}
+                {importFinished && <span className="onboarding-import-ok"><Check size={16} /> 完成</span>}
               </div>
             </div>
           )}
@@ -559,23 +558,13 @@ export default function FirstRunOnboarding({
           <button type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
             跳过全部
           </button>
-          {stepIndex > 0 && (
-            <button
-              type="button"
-              className="onboarding-previous"
-              disabled={saving || completing || importing || previewing}
-              onClick={() => setStepIndex((current) => current - 1)}
-            >
-              上一步
-            </button>
-          )}
           <button
             type="button"
             className="onboarding-primary"
             disabled={saving || completing || (step === 'contacts' && importing)}
             onClick={goNext}
-          >
-            {completing ? <LoaderCircle className="spinning" size={15} /> : isLastStep ? <Check size={15} /> : <Send size={15} />}
+ >
+            {completing ? <LoaderCircle className="spinning" size={16} /> : isLastStep ? <Check size={16} /> : <Send size={16} />}
             {isLastStep ? (importFinished ? '完成，进入应用' : '跳过，进入应用') : '下一步'}
           </button>
         </footer>
@@ -596,7 +585,7 @@ export default function FirstRunOnboarding({
             onPickFile={() => { void startImport(); }}
             onConfirm={() => { void commitImport(); }}
             onCancel={handleCloseImport}
-          />
+ />
         )}
       </section>
     </div>

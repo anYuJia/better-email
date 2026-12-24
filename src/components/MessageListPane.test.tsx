@@ -48,6 +48,35 @@ async function settle(request: ReturnType<typeof deferred>, result = [message]) 
   await act(async () => { request.resolve(result); await request.promise; });
 }
 
+describe('bulk feedback and search context', () => {
+  it('makes desktop progress and retry actions available without relying on toast', () => {
+    const retry = vi.fn(), refresh = vi.fn();
+    const input = { ...props(), mobile: false, listMode: 'messages' as const,
+      selectedMessageIds: [message.id], selectedMessages: [message], bulkActionProgress: '正在归档 1 封邮件…' };
+    const view = render(<MessageListPane {...input} />);
+    expect(screen.getByRole('status').textContent).toContain('正在归档');
+    expect((screen.getByRole('button', { name: /执行：归档/ }) as HTMLButtonElement).disabled).toBe(true);
+    view.rerender(<MessageListPane {...input} bulkActionProgress={null} bulkActionIssue="有 1 封失败"
+      onRetryBulkAction={retry} onRefreshBulkResult={refresh} />);
+    fireEvent.click(screen.getByRole('button', { name: '只重试失败项' }));
+    fireEvent.click(screen.getByRole('button', { name: '重试刷新' }));
+    expect(retry).toHaveBeenCalledOnce();
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('shows independent expand and refresh paths for an empty conversation search', () => {
+    const input = { ...props(), mobile: false, threads: [], appliedQuery: '合同',
+      searchResultScope: 'work@example.com', onExpandSearch: vi.fn() };
+    render(<MessageListPane {...input} />);
+    expect(screen.getByRole('heading', { name: '搜索结果 · work@example.com' })).toBeDefined();
+    expect(screen.getByText('未找到匹配会话')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: '在全部账号中搜索' }));
+    fireEvent.click(screen.getByRole('button', { name: '刷新邮箱' }));
+    expect(input.onExpandSearch).toHaveBeenCalledOnce();
+    expect(input.onRefresh).toHaveBeenCalledOnce();
+  });
+});
+
 describe('thread menu request ownership', () => {
   it('uses the read-only membership loader for desktop menus without navigating the reader', async () => {
     const request = deferred();

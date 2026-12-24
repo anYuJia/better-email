@@ -1,4 +1,9 @@
-import { AlertCircle, FileUp, RotateCw, X } from 'lucide-react';
+import {
+  AlertCircle,
+  FileUp,
+  RotateCw,
+  X,
+} from '../icons';
 import { useEffect, useId, useLayoutEffect, useRef, type FocusEvent } from 'react';
 import type { AttachmentImportItem } from '../../app/attachmentImports';
 import type { ComposerSendIssue } from '../../hooks/useComposerSend';
@@ -49,8 +54,8 @@ export default function ComposerTransferStatus({ imports, sendIssue, disabled, o
     const anchor = focusAnchor.current;
     if (!anchor || anchor.element.isConnected) return;
     focusAnchor.current = null;
-    // Only repair focus lost with this row; async completion must never pull
-    // focus back from another field or another compose window.
+ // Only repair focus lost with this row; async completion must never pull
+ // focus back from another field or another compose window.
     if (document.activeElement && document.activeElement !== document.body) return;
     const section = sectionRef.current;
     const rows = Array.from(section?.querySelectorAll<HTMLElement>('[data-import-id]') ?? []);
@@ -80,7 +85,7 @@ export default function ComposerTransferStatus({ imports, sendIssue, disabled, o
             {pending.map((item, index) => (
               <li key={item.id} data-import-id={item.id} data-import-state={item.status} tabIndex={-1}
                 aria-labelledby={`${labelId}-filename-${index}`} aria-describedby={`${labelId}-detail-${index}`}>
-                {item.status === 'failed' ? <AlertCircle size={16} aria-hidden="true" /> : <FileUp size={16} aria-hidden="true" />}
+                {item.status === 'failed' ? <AlertCircle size={18} aria-hidden="true" /> : <FileUp size={18} aria-hidden="true" />}
                 <div className="composer-transfer-copy">
                   <span className="composer-transfer-filename" id={`${labelId}-filename-${index}`}>{item.filename}</span>
                   <small id={`${labelId}-detail-${index}`}>{item.sizeBytes === null ? '' : `${formatBytes(item.sizeBytes)} · `}
@@ -94,10 +99,10 @@ export default function ComposerTransferStatus({ imports, sendIssue, disabled, o
                   <div className="composer-transfer-actions">
                     <button type="button" disabled={disabled || !onRetry} onClick={() => onRetry?.(item.id)} aria-label={`重试添加 ${item.filename}`}
                       aria-describedby={`${labelId}-detail-${index}`}>
-                      <RotateCw size={16} aria-hidden="true" />重试
+                      <RotateCw size={18} aria-hidden="true" />重试
                     </button>
                     <button type="button" disabled={disabled || !onDismiss} onClick={() => onDismiss?.(item.id)} aria-label={`移除失败附件 ${item.filename}`}>
-                      <X size={16} aria-hidden="true" />移除
+                      <X size={18} aria-hidden="true" />移除
                     </button>
                   </div>
                 )}
@@ -108,7 +113,7 @@ export default function ComposerTransferStatus({ imports, sendIssue, disabled, o
       )}
       {sendIssue && (
         <div className="composer-delivery-issue" role="alert" data-send-outcome={sendIssue.kind}>
-          <AlertCircle size={16} aria-hidden="true" />
+          <AlertCircle size={18} aria-hidden="true" />
           <div>
             <strong>{sendIssue.kind === 'uncertain' ? '请先核对发送结果' : '邮件尚未发出'}</strong>
             <p>{sendIssue.message}</p>

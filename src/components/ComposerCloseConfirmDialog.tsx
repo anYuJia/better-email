@@ -1,4 +1,7 @@
-import { Mail, X } from 'lucide-react';
+import {
+  Mail,
+  X,
+} from './icons';
 import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import useModalAccessibility from '../hooks/useModalAccessibility';
 import type { ComposerSaveResult } from '../app/types';
@@ -64,7 +67,7 @@ export default function ComposerCloseConfirmDialog({
           onClose();
         }
       }}
-    >
+ >
       <section
         ref={dialogRef}
         className="dialog-card composer-close-dialog"
@@ -74,14 +77,14 @@ export default function ComposerCloseConfirmDialog({
         aria-describedby={descriptionId}
         aria-busy={pending || undefined}
         tabIndex={-1}
-      >
+ >
         <header>
           <span className="dialog-card-mark dialog-card-mark-info" aria-hidden="true">
-            <Mail size={17} />
+            <Mail size={18} />
           </span>
           <span className="dialog-card-heading">
             <strong id={titleId}>保存这封邮件？</strong>
-            <small>要在草稿箱中保留本次编辑吗？</small>
+            <small>当前内容还未保存到草稿箱</small>
           </span>
           <button
             className="dialog-card-close"
@@ -90,12 +93,12 @@ export default function ComposerCloseConfirmDialog({
             aria-label="关闭确认"
             disabled={pending}
             onClick={handleClose}
-          >
-            <X size={16} />
+ >
+            <X size={18} />
           </button>
         </header>
         <p id={descriptionId} className="composer-close-dialog-description">
-          保存后可在草稿箱继续编辑。舍弃将清除本次编辑的本机暂存。
+          保存后可随时从草稿箱继续编辑。恢复点仅用于意外关闭，不能代替草稿。
         </p>
         {error && (
           <div className="confirm-dialog-error" role="alert">
@@ -109,7 +112,7 @@ export default function ComposerCloseConfirmDialog({
             type="button"
             disabled={pending}
             onClick={handleClose}
-          >
+ >
             继续编辑
           </button>
           <button
@@ -117,7 +120,7 @@ export default function ComposerCloseConfirmDialog({
             type="button"
             disabled={pending}
             onClick={onDiscard}
-          >
+ >
             舍弃并关闭
           </button>
           <button
@@ -125,8 +128,8 @@ export default function ComposerCloseConfirmDialog({
             type="button"
             disabled={pending}
             onClick={() => { void handleSaveDraft(); }}
-          >
-            {pending ? '正在保存…' : '保存到草稿箱并关闭'}
+ >
+            {pending ? '正在保存…' : '保存并关闭'}
           </button>
         </footer>
       </section>

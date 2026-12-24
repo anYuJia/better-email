@@ -34,18 +34,6 @@
   color: var(--ui-text);
 }
 
-@media (max-width: 720px) {
-  .dialog-backdrop {
-    top: var(--mobile-viewport-top, 0px);
-    bottom: auto;
-    height: var(--mobile-viewport-height, 100dvh);
-  }
-
-  .dialog-card {
-    max-height: min(100%, 640px);
-  }
-}
-
 .dialog-card > header {
   display: flex;
   align-items: center;
@@ -235,6 +223,12 @@
   margin: 0;
 }
 
+.confirm-dialog-error {
+  color: var(--ui-danger);
+  font-size: var(--ui-font-size-secondary);
+  overflow-wrap: anywhere;
+}
+
 .dialog-card > footer {
   display: flex;
   align-items: center;
@@ -365,18 +359,10 @@
 }
 
 .composer-close-dialog > .composer-close-dialog-actions {
-  flex-wrap: wrap;
   gap: var(--ui-space-2);
   margin-top: 0;
   padding-top: var(--ui-space-4);
   border-top: 1px solid var(--ui-border);
-}
-
-.composer-close-dialog-actions .dialog-button {
-  flex: 0 0 auto;
-  max-width: 100%;
-  white-space: normal;
-  line-height: 1.3;
 }
 
 .dialog-button:disabled {
@@ -420,7 +406,7 @@
     width: 100%;
   }
 
-  .composer-close-dialog .dialog-button-primary {
+  .composer-close-dialog .dialog-button-secondary {
     grid-column: 1 / -1;
   }
 }

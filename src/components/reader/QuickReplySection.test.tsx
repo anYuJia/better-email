@@ -65,6 +65,16 @@ const emptyReplyProps = {
   onComposeFromMessage: vi.fn(), onSendQuickReply: vi.fn(),
 };
 
+it('keeps the text editable and exposes the confirmation state beside the reply', () => {
+  render(<QuickReplySection {...emptyReplyProps} quickReplyBody="保留的回复"
+    sendIssue={{ kind: 'uncertain', message: '发送结果未确认，正文已保留。' }} />);
+  const editor = screen.getByRole('textbox', { name: '输入回复' }) as HTMLTextAreaElement;
+  expect(editor.value).toBe('保留的回复');
+  expect(editor.readOnly).toBe(false);
+  expect(editor.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id);
+  expect(screen.getByRole('button', { name: '等待确认' })).toHaveProperty('disabled', true);
+});
+
 describe('QuickReplySection mobile reveal', () => {
   it('names the visible outgoing recipient and directs a blind-only reply to the full editor', () => {
     const sent = { ...selected, folder_role: 'sent' as const, recipients: 'peer@example.com', cc: '', bcc: 'blind@example.com' };

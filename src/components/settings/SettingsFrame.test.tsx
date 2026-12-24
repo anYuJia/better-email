@@ -28,6 +28,7 @@ describe('SettingsFrame application shell', () => {
     onClose = () => undefined,
     activeSection = 'general',
     canSaveAndVerify = false,
+    canSave,
     isDirty = false,
     isTestingConnection = false,
     connectionTestFeedback = null,
@@ -47,6 +48,7 @@ describe('SettingsFrame application shell', () => {
     onClose?: () => void;
     activeSection?: Parameters<typeof SettingsFrame>[0]['activeSection'];
     canSaveAndVerify?: boolean;
+    canSave?: boolean;
     isDirty?: boolean;
     isTestingConnection?: boolean;
     connectionTestFeedback?: { tone: 'success' | 'error'; message: string } | null;
@@ -73,6 +75,7 @@ describe('SettingsFrame application shell', () => {
           onTestConnection={onTestConnection}
           onSave={onSave}
           canSaveAndVerify={canSaveAndVerify}
+          canSave={canSave}
           isDirty={isDirty}
           isTestingConnection={isTestingConnection}
           connectionTestFeedback={connectionTestFeedback}
@@ -250,7 +253,7 @@ describe('SettingsFrame application shell', () => {
         accounts: [{ id: 1, display_name: '工作邮箱', email: 'work@example.com', provider: 'imap' } as Account],
       });
       expect(screen.getByRole('region', { name: '账号范围' }).getAttribute('data-account-scope')).toBe('1');
-      expect(container.querySelector('[data-settings-account-context]')?.textContent).toBe('当前账号范围：工作邮箱 · work@example.com');
+      expect(container.querySelector('[data-settings-account-context]')?.textContent).toBe('仅此账号：工作邮箱 · work@example.com');
       expect(container.querySelector('.settings-shell')?.getAttribute('data-account-scoped')).toBe('true');
     },
   );
@@ -487,14 +490,35 @@ describe('SettingsFrame application shell', () => {
     const onSave = vi.fn();
     renderFrame({
       activeSection: 'providers',
+      accountScope: 1,
       canSaveAndVerify: true,
       isDirty: true,
       onSave,
     });
-    const save = screen.getByRole('button', { name: '保存账号设置' });
+    const save = screen.getByRole('button', { name: '保存此账号' });
     fireEvent.click(save);
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: '测试连接' })).not.toBeNull();
+  });
+
+  it('distinguishes bulk edits to existing accounts from app preferences and account-only sections', () => {
+    const accounts = [{ id: 1, display_name: '工作邮箱', email: 'work@example.com', provider: 'imap' } as Account];
+    const onSave = vi.fn();
+    const { container, unmount } = renderFrame({ activeSection: 'sync', accountScope: 'all', accounts, isDirty: true, canSave: true, onSave });
+    expect(container.querySelector('[data-settings-account-context="batch"]')?.textContent)
+      .toContain('不会设置新账号的默认值');
+    fireEvent.click(screen.getByRole('button', { name: '应用到所有账号' }));
+    expect(onSave).toHaveBeenCalledOnce();
+    unmount();
+
+    const general = renderFrame({ activeSection: 'general', accounts, accountScope: 1 });
+    expect(general.container.querySelector('[data-settings-global-context]')?.textContent)
+      .toBe('应用偏好：与所选账号无关');
+    general.unmount();
+
+    const readOnly = renderFrame({ activeSection: 'providers', accounts, accountScope: 'all' });
+    expect(readOnly.container.querySelector('[data-settings-account-context="overview"]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: '应用到所有账号' })).toBeNull();
   });
 
   it('offers connection testing on connection pages', () => {

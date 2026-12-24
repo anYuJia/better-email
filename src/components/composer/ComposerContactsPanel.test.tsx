@@ -287,6 +287,7 @@ describe('ComposerContactsPanel', () => {
     const button = screen.getByRole('button', { name: '扫描同步最近联系人' });
     fireEvent.click(button);
     expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('complementary', { name: '联系人' }));
     expect(screen.getByText('正在扫描…')).not.toBeNull();
     fireEvent.click(button);
     expect(onScanRecentContacts).toHaveBeenCalledTimes(1);

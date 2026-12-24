@@ -1,4 +1,6 @@
-import { PenLine } from 'lucide-react';
+import {
+  PenLine,
+} from '../icons';
 
 type MobileBottomNavProps = {
   onCompose: () => void;
@@ -15,7 +17,7 @@ export default function MobileBottomNav({ onCompose, onComposeIntent }: MobileBo
     <div className="mobile-bottom-nav" role="group" aria-label="邮件快捷操作">
       <button type="button" className="mobile-bottom-compose" aria-label="写邮件" onClick={onCompose} onPointerDown={onComposeIntent} onFocus={onComposeIntent}>
         <span className="mobile-bottom-compose-icon">
-          <PenLine size={20} strokeWidth={1.75} aria-hidden="true" />
+          <PenLine size={20}  aria-hidden="true" />
         </span>
         <span>写邮件</span>
       </button>

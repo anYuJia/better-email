@@ -1,7 +1,9 @@
-import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronRight } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+} from './icons';
 import { useWheelContainment } from '../hooks/useWheelContainment';
 import { focusMenuItem, focusPastMenu } from '../app/menuFocus';
 import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter } from '../app/transientMenuMotion';
@@ -25,7 +27,7 @@ export type ContextMenuItem = {
 };
 
 export type ContextMenuProps = {
-  /** Logical command target; keep stable across rerenders/reopening. */
+ /** Logical command target; keep stable across rerenders/reopening. */
   targetKey?: string | number;
   x: number;
   y: number;
@@ -48,8 +50,8 @@ function positionSubmenuForBranch(branch: HTMLElement) {
   const submenu = branch.querySelector<HTMLElement>(':scope > .context-submenu');
   const trigger = branch.querySelector<HTMLElement>(':scope > button');
   if (!submenu || !trigger) return;
-  // A transformed ancestor changes the containing block of a fixed flyout.
-  // Settle the parent before measuring a submenu opened during its entrance.
+ // A transformed ancestor changes the containing block of a fixed flyout.
+ // Settle the parent before measuring a submenu opened during its entrance.
   finishMenuEnter(branch.closest<HTMLElement>('.context-menu-surface, [data-floating-menu-panel="true"]'));
 
   const margin = 8;
@@ -116,9 +118,9 @@ function MenuItems({
   }
 
   function positionSubmenu(event: React.PointerEvent<HTMLDivElement>) {
-    // On phones the submenu expands inline after an explicit tap. Opening it
-    // on pointer-enter moves the target between pointer movement and press,
-    // which can accidentally activate a newly inserted child command.
+ // On phones the submenu expands inline after an explicit tap. Opening it
+ // on pointer-enter moves the target between pointer movement and press,
+ // which can accidentally activate a newly inserted child command.
     if (usesInlineSubmenu()) return;
     cancelScheduledClose();
     const id = event.currentTarget.querySelector(':scope > button')?.getAttribute('data-context-item');
@@ -129,8 +131,8 @@ function MenuItems({
   function scheduleSubmenuClose(itemId: string) {
     if (usesInlineSubmenu()) return;
     cancelScheduledClose();
-    // Leave enough time to cross the small visual gap between two fixed
-    // surfaces. Entering the submenu cancels this timer through the branch.
+ // Leave enough time to cross the small visual gap between two fixed
+ // surfaces. Entering the submenu cancels this timer through the branch.
     closeTimerRef.current = window.setTimeout(() => {
       setOpenBranch((current) => current?.id === itemId && current.input === 'pointer' ? null : current);
       closeTimerRef.current = null;
@@ -172,7 +174,7 @@ function MenuItems({
             focusMenuItem(trigger);
           }
         } : undefined}
-      >
+ >
         <button
           type="button"
           role={item.selectionRole === 'radio'
@@ -194,10 +196,10 @@ function MenuItems({
           title={item.tooltip}
           onClick={(event) => {
             if (item.children?.length) {
-              // A branch is a disclosure, not a command. Prevent the click
-              // from reaching an owning <details> menu: WebKit can otherwise
-              // toggle the ancestor after a native top-layer popover has
-              // moved the panel out of its normal paint tree.
+ // A branch is a disclosure, not a command. Prevent the click
+ // from reaching an owning <details> menu: WebKit can otherwise
+ // toggle the ancestor after a native top-layer popover has
+ // moved the panel out of its normal paint tree.
               event.preventDefault();
               event.stopPropagation();
               const branch = event.currentTarget.parentElement;
@@ -211,10 +213,10 @@ function MenuItems({
             item.onSelect();
             onClose();
           }}
-        >
+ >
           {reserveLeadingSlot && (
             <span className="context-menu-icon" aria-hidden="true">
-              {item.checked ? <Check size={14} /> : item.icon}
+              {item.checked ? <Check size={16} /> : item.icon}
             </span>
           )}
           <span className="context-menu-copy">
@@ -222,7 +224,7 @@ function MenuItems({
             {item.detail && <small id={detailId}>{item.detail}</small>}
           </span>
           {item.shortcut && <kbd>{item.shortcut}</kbd>}
-          {item.children?.length ? <ChevronRight className="context-menu-chevron" size={14} /> : null}
+          {item.children?.length ? <ChevronRight className="context-menu-chevron" size={16} /> : null}
         </button>
         {item.children?.length ? (
           <div id={submenuId} className="context-submenu" role="menu" aria-label={item.label}>
@@ -277,7 +279,7 @@ export function ContextMenuItems({
       role="menu"
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
-    >
+ >
       <MenuItems items={items} onClose={onClose} />
     </div>
   );
@@ -329,15 +331,15 @@ function ContextMenuSurface({
   note,
   active,
 }: ContextMenuProps & { active: boolean }) {
-  // A moved anchor also starts a new branch context: fixed flyout coordinates
-  // from the previous anchor cannot be reused. Keep the outer motion DOM.
+ // A moved anchor also starts a new branch context: fixed flyout coordinates
+ // from the previous anchor cannot be reused. Keep the outer motion DOM.
   const contentKey = JSON.stringify([targetKey ?? null, x, y]);
   const menuRef = useRef<HTMLDivElement>(null);
   useWheelContainment(menuRef, active);
   const [position, setPosition] = useState({ x, y });
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const motionOwnerRef = useRef<object | null>(null);
-  // Tab 关闭时浏览器已把焦点移到下一个自然目标，不能再把焦点拉回触发元素。
+ // Tab 关闭时浏览器已把焦点移到下一个自然目标，不能再把焦点拉回触发元素。
   const skipFocusRestoreRef = useRef(false);
   const dismissedRef = useRef(false);
   const dismiss = useCallback(() => {
@@ -374,8 +376,8 @@ function ContextMenuSurface({
         x: Math.max(margin, Math.min(x, window.innerWidth - width - margin)),
         y: Math.max(margin, Math.min(y, window.innerHeight - height - margin)),
       };
-      // Set the final position before starting the animation or measuring its
-      // origin; React keeps the declarative style in sync in the next render.
+ // Set the final position before starting the animation or measuring its
+ // origin; React keeps the declarative style in sync in the next render.
       menu.style.left = `${nextPosition.x}px`;
       menu.style.top = `${nextPosition.y}px`;
       setPosition(nextPosition);
@@ -391,9 +393,9 @@ function ContextMenuSurface({
     enterMenu(menu, motionOwnerRef.current,
       Math.max(0, Math.min(x - bounds.left, bounds.width)),
       Math.max(0, Math.min(y - bounds.top, bounds.height)), y <= bounds.top + bounds.height / 2);
-    // Mobile submenus expand inside the parent surface. Re-clamp after that
-    // disclosure changes the menu height, otherwise the new lower actions
-    // can extend past the viewport with no remaining internal scroll range.
+ // Mobile submenus expand inside the parent surface. Re-clamp after that
+ // disclosure changes the menu height, otherwise the new lower actions
+ // can extend past the viewport with no remaining internal scroll range.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updatePosition);
     observer?.observe(menu);
     return () => { observer?.disconnect(); };
@@ -409,9 +411,9 @@ function ContextMenuSurface({
 
   useEffect(() => {
     if (!active) return undefined;
-    // 记录打开菜单前的焦点（右键目标或触发按钮），关闭时按规则恢复。
-    // 不用“只执行一次”标记：React StrictMode 会先执行一次
-    // setup/cleanup 探测。如果跳过第二次 setup，菜单将保留在背景焦点。
+ // 记录打开菜单前的焦点（右键目标或触发按钮），关闭时按规则恢复。
+ // 不用“只执行一次”标记：React StrictMode 会先执行一次
+ // setup/cleanup 探测。如果跳过第二次 setup，菜单将保留在背景焦点。
     skipFocusRestoreRef.current = false;
     if (document.activeElement instanceof HTMLElement && !menuRef.current?.contains(document.activeElement)) {
       previousFocusRef.current = document.activeElement;
@@ -424,20 +426,19 @@ function ContextMenuSurface({
     return () => {
       if (skipFocusRestoreRef.current) return;
       const target = previousFocusRef.current;
-      // 触发元素可能已被卸载：安全降级为不恢复。
+ // 触发元素可能已被卸载：安全降级为不恢复。
       if (target && target.isConnected && typeof target.focus === 'function') {
         try {
           target.focus({ preventScroll: true });
         } catch {
-          // 忽略不可聚焦的恢复目标。
+ // 忽略不可聚焦的恢复目标。
         }
       }
     };
   }, [active, contentKey]);
 
   useEffect(() => {
-    if (!active || !menuRef.current) return undefined;
-    const releaseBack = registerMobileOverlay(menuRef.current, dismiss);
+    if (!active) return undefined;
     function handlePointerDown(event: PointerEvent) {
       if (dismissedRef.current) return;
       const target = event.target as Node;
@@ -477,12 +478,11 @@ function ContextMenuSurface({
     }
 
     document.addEventListener('pointerdown', handlePointerDown, true);
-    // 菜单是当前顶层交互：在捕获阶段先于应用级快捷键处理 Escape。
+ // 菜单是当前顶层交互：在捕获阶段先于应用级快捷键处理 Escape。
     window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('resize', handleViewportChange);
     window.addEventListener('scroll', handleViewportChange, true);
     return () => {
-      releaseBack();
       document.removeEventListener('pointerdown', handlePointerDown, true);
       window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('resize', handleViewportChange);
@@ -502,7 +502,7 @@ function ContextMenuSurface({
       aria-hidden={!active || undefined}
       {...(!active ? { inert: '' } : {})}
       onContextMenu={(event) => event.preventDefault()}
-    >
+ >
       <ContextMenuContent
         key={contentKey}
         items={items}
@@ -511,7 +511,7 @@ function ContextMenuSurface({
         title={title}
         detail={detail}
         note={note}
-      />
+ />
     </div>,
     document.body,
   );

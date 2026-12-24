@@ -1,12 +1,13 @@
-import { generalSettingsLabels } from './generalSettingsLabels';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import {
+  Monitor,
+  Moon,
+  Sun,
+} from '../icons';
 import type { KeyboardEvent } from 'react';
 import {
   SettingsRow,
-  SettingsSwitch,
   SettingsSection,
 } from './shared';
-import useCompactMessageList, { setCompactMessageList } from '../../hooks/useCompactMessageList';
 import type { ThemeMode } from '../../hooks/useThemeMode';
 
 type AppearanceSettingsProps = {
@@ -22,19 +23,19 @@ const themeOptions: Array<{
 }> = [
   {
     value: 'system',
-    label: generalSettingsLabels.themeModes.system,
+    label: '系统',
     description: '跟随操作系统自动切换亮色与暗色',
     icon: Monitor,
   },
   {
     value: 'light',
-    label: generalSettingsLabels.themeModes.light,
+    label: '浅色',
     description: '始终使用浅色界面',
     icon: Sun,
   },
   {
     value: 'dark',
-    label: generalSettingsLabels.themeModes.dark,
+    label: '深色',
     description: '始终使用深色界面',
     icon: Moon,
   },
@@ -44,7 +45,6 @@ export default function AppearanceSettings({
   themeMode,
   onThemeModeChange,
 }: AppearanceSettingsProps) {
-  const compact = useCompactMessageList();
   const selectedOption = themeOptions.find((option) => option.value === themeMode) ?? themeOptions[0];
 
   const handleOptionKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -84,7 +84,7 @@ export default function AppearanceSettings({
       dataSection="appearance"
     >
       <SettingsRow
-        title={generalSettingsLabels.theme}
+        title="界面主题"
         description={selectedOption.description}
         control={(
           <div
@@ -109,20 +109,13 @@ export default function AppearanceSettings({
                   title={option.description}
                   onClick={() => onThemeModeChange(option.value)}
                 >
-                  <Icon size={14} aria-hidden="true" />
+                  <Icon size={16} aria-hidden="true" />
                   <span>{option.label}</span>
                 </button>
               );
             })}
           </div>
         )}
-      />
-      <SettingsSwitch
-        dataSection="list-density"
-        label="紧凑邮件列表"
-        description="缩小桌面邮件行距，一屏显示更多邮件。"
-        checked={compact}
-        onChange={setCompactMessageList}
       />
     </SettingsSection>
   );

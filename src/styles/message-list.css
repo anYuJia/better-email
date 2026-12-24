@@ -324,6 +324,14 @@
   background: var(--quiet-row-hover);
 }
 
+.search-scope-menu > summary > .search-scope-value {
+  display: block;
+  max-inline-size: min(14ch, 22vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .search-scope-menu > summary svg {
   color: var(--ui-text-tertiary);
 }
@@ -420,10 +428,6 @@
   font-weight: 500;
 }
 
-.search-suggestion-options {
-  display: grid;
-}
-
 .search-quick-chips {
   display: flex;
   flex-wrap: wrap;
@@ -447,15 +451,10 @@
   transition: var(--ui-transition-fast);
 }
 
-.search-suggestion-panel button.search-quick-chip:hover {
+.search-suggestion-panel button.search-quick-chip:hover,
+.search-suggestion-panel button.search-quick-chip:focus-visible {
   background: var(--quiet-row-hover);
   border-color: var(--ui-border-strong);
-}
-
-.search-suggestion-panel button.search-quick-chip.active,
-.search-suggestion-panel button.search-quick-chip:focus-visible {
-  background: var(--quiet-row-selected);
-  border-color: var(--ui-accent);
 }
 
 .search-chip-label {
@@ -1099,7 +1098,7 @@
 
 .message-list-item {
   box-sizing: border-box;
-  height: 68px;
+  height: 76px;
   padding: 0;
 }
 
@@ -1119,10 +1118,10 @@
   box-sizing: border-box;
   position: relative;
   height: auto;
-  min-height: 68px;
+  min-height: 76px;
   overflow: hidden;
   margin: 0;
-  padding: 6px 16px 6px 64px;
+  padding: 10px 16px 10px 64px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: 0;
@@ -1133,10 +1132,6 @@
   width: 100%;
   max-width: 100%;
   align-content: center;
-}
-
-.message-list-shell[data-density="compact"] .message-card {
-  padding-block: 4px;
 }
 
 .app-shell .message-card.is-current::before {
@@ -1573,6 +1568,56 @@
 
 .message-account-source:only-child {
   max-width: 100%;
+}
+
+.message-bottomline:has(> .message-account-source.is-address) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.message-account-source.is-address {
+  max-width: none;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
+}
+
+/* Desktop scan order: subject first in weight, sender second, preview last.
+ * The avatar shrinks inside its existing slot, never shifting the checkbox. */
+@media (min-width: 721px) {
+  .message-card .message-avatar.avatar-initial {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    font-size: var(--ui-font-size-meta);
+  }
+
+  .app-shell .message-card .sender,
+  .app-shell .thread-card .thread-sender {
+    color: var(--ui-text-secondary);
+    font-size: var(--ui-font-size-secondary);
+    font-weight: 500;
+  }
+
+  .app-shell .message-card .sender.unread,
+  .app-shell .thread-card .thread-sender.is-unread {
+    color: var(--ui-text);
+  }
+
+  .app-shell .message-card .subject,
+  .app-shell .thread-card .thread-subject {
+    color: var(--ui-text);
+    font-size: var(--ui-font-size-body);
+    font-weight: 500;
+  }
+
+  .app-shell .message-card .subject.unread,
+  .app-shell .thread-card .thread-subject.is-unread {
+    font-weight: 650;
+  }
 }
 
 /* Truncation contract — shared by sender/subject/preview. */
@@ -2221,6 +2266,73 @@
   gap: 10px;
 }
 
+.list-summary-copy {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.list-summary .list-folder-title > .list-heading-search-scope {
+  color: inherit;
+  font: inherit;
+}
+
+.list-mailbox-scope {
+  display: none;
+  margin: 1px 0 2px;
+  color: var(--ui-text-secondary);
+  font-size: var(--ui-font-size-meta);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The sidebar supplies mailbox identity in the full workspace. When it
+ * becomes a drawer or is collapsed manually, keep that context with the
+ * list, not in the separate global-search controls. */
+.app-shell.sidebar-collapsed .list-mailbox-scope {
+  display: block;
+}
+
+.app-shell.sidebar-collapsed .list-heading-search-scope {
+  display: none;
+}
+
+@media (max-width: 1040px) {
+  .app-shell .list-summary:has(.list-mailbox-scope) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "heading filter" "scope count";
+    column-gap: 8px;
+    row-gap: 1px;
+  }
+
+  .list-summary-copy:has(.list-mailbox-scope) {
+    display: contents;
+  }
+
+  .list-folder-title {
+    grid-area: heading;
+  }
+
+  .list-summary .list-active-filter {
+    grid-area: filter;
+    justify-self: end;
+  }
+
+  .list-summary .list-mailbox-scope {
+    grid-area: scope;
+    display: block;
+  }
+
+  .app-shell .list-summary:has(.list-mailbox-scope) .list-result-count {
+    grid-area: count;
+    max-width: none;
+  }
+
+  .list-summary .list-folder-title > .list-heading-search-scope {
+    display: none;
+  }
+}
+
 .app-shell .list-summary .list-result-count {
   flex: 0 0 auto;
   max-width: 45%;
@@ -2446,9 +2558,9 @@
 
 @container mail-list-toolbar (max-width: 420px) {
   .list-control-menus .compact-dropdown:has(.compact-dropdown-trigger-icon) > summary {
-    width: 32px;
-    min-width: 32px;
-    padding: 0;
+    min-width: 42px;
+    padding-inline: 5px;
+    gap: 3px;
     justify-content: center;
   }
 
@@ -2456,11 +2568,21 @@
     display: inline-flex;
   }
 
-  .list-control-menus .compact-dropdown:has(.compact-dropdown-trigger-icon) > summary > :is(.compact-dropdown-label, strong, svg) {
+  .list-control-menus .compact-dropdown-trigger-icon > svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .list-control-menus .compact-dropdown:has(.compact-dropdown-trigger-icon) > summary > :is(strong, svg) {
     display: none;
   }
 
-  .list-control-menus .compact-dropdown.is-filtered > summary {
+  .list-control-menus .compact-dropdown > summary > .compact-dropdown-label {
+    display: inline;
+  }
+
+  .list-control-menus .compact-dropdown.is-filtered > summary,
+  .list-control-menus .compact-dropdown.is-filtered > summary > .compact-dropdown-label {
     color: var(--ui-text-accent);
   }
 
@@ -2468,10 +2590,8 @@
     color: inherit;
   }
 
-  .list-control-menus .compact-dropdown.sort-menu.is-custom-sort > summary {
-    width: auto;
-    gap: 4px;
-    padding-inline: 8px;
+  .list-control-menus .compact-dropdown.sort-menu.is-custom-sort > summary > .compact-dropdown-label {
+    display: none;
   }
 
   .list-control-menus .compact-dropdown.sort-menu.is-custom-sort > summary > strong {
@@ -2661,10 +2781,10 @@
  * viewport that happens to surround them. */
 @container message-list (max-width: 400px) {
   .app-shell .list-control-actions {
-    /* Normal text fits one row; enlarged text may wrap the mode and menu
-       groups as a unit so each control keeps its readable label. */
-    flex-wrap: wrap;
-    gap: 3px;
+    /* Keep one row at every text scale so replacing the mode tabs with the
+       selection toolbar never moves the first message. */
+    flex-wrap: nowrap;
+    gap: 2px;
   }
 
   .app-shell .list-control-menus {
@@ -2680,6 +2800,18 @@
     padding-inline: 2px;
     gap: 2px;
     font-size: var(--ui-font-size-aux);
+  }
+
+  /* In a narrow pane the menus keep their icon and accessible name; the
+     readable label stays in the menu itself. */
+  .list-control-menus .compact-dropdown > summary > .compact-dropdown-label {
+    display: none;
+  }
+
+  .list-control-menus .compact-dropdown:has(.compact-dropdown-trigger-icon) > summary {
+    min-width: 36px;
+    padding-inline: 3px;
+    gap: 0;
   }
 }
 
@@ -3151,6 +3283,19 @@
   overflow-wrap: anywhere;
 }
 .message-list-refresh-error button { min-height: var(--ui-control-height-touch); }
+
+.bulk-action-progress {
+  flex: 0 0 auto;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  color: var(--ui-text-secondary);
+  border-bottom: 1px solid var(--ui-border);
+  font-size: var(--ui-font-size-meta);
+}
+
+.bulk-toolbar summary[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: wait;
+}
 
 .message-list { overflow-anchor: none; }
 

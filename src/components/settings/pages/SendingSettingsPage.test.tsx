@@ -17,6 +17,7 @@ describe('SendingSettingsPage', () => {
 
     expect(screen.queryByText('发送')).toBeNull();
     expect(screen.getByText('撤销发送')).not.toBeNull();
+    expect(screen.getByText(/时间到后才发出/)).not.toBeNull();
     expect(screen.getByRole('combobox', { name: '撤销发送延迟' })).not.toBeNull();
     expect(screen.queryByRole('checkbox', { name: /跨邮箱发送提醒/ })).toBeNull();
   });

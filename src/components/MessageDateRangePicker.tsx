@@ -1,6 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from './icons';
 import useModalAccessibility from '../hooks/useModalAccessibility';
 import { resolveLocalDateTimeRange, type LocalDateTimeRange } from '../mailUtils';
 
@@ -100,6 +107,7 @@ function CalendarSelect({
       setOpen(false);
     };
     const closeFromEscape = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
@@ -194,9 +202,9 @@ function CalendarSelect({
         aria-activedescendant={activeOptionId}
         onClick={() => setOpen((current) => !current)}
         onKeyDown={handleKeyDown}
-      >
+ >
         <span>{format(value)}</span>
-        <ChevronDown size={12} aria-hidden="true" />
+        <ChevronDown size={16} aria-hidden="true" />
       </button>
       {open && (
         <div id={listboxId} className="message-date-range-calendar-options" role="listbox" aria-label={label}>
@@ -214,7 +222,7 @@ function CalendarSelect({
                 setOpen(false);
                 triggerRef.current?.focus({ preventScroll: true });
               }}
-            >
+ >
               {format(option)}
             </button>
           ))}
@@ -242,7 +250,7 @@ function CalendarPane({
     <section className="message-date-range-calendar" aria-label={`${label}日期日历`}>
       <div className="message-date-range-calendar-header">
         <button type="button" aria-label={`${label}上一个月`} onClick={() => onChangeMonth(shiftMonth(value, -1))}>
-          <ChevronLeft size={16} aria-hidden="true" />
+          <ChevronLeft size={18} aria-hidden="true" />
         </button>
         <div className="message-date-range-calendar-selects">
           <CalendarSelect
@@ -251,17 +259,17 @@ function CalendarPane({
             options={YEAR_OPTIONS}
             format={(year) => `${year}年`}
             onChange={(year) => onChangeMonth({ year, month: value.month })}
-          />
+ />
           <CalendarSelect
             label={`${label}月份`}
             value={value.month}
             options={Array.from({ length: 12 }, (_, month) => month)}
             format={(month) => `${month + 1}月`}
             onChange={(month) => onChangeMonth({ year: value.year, month })}
-          />
+ />
         </div>
         <button type="button" aria-label={`${label}下一个月`} onClick={() => onChangeMonth(shiftMonth(value, 1))}>
-          <ChevronRight size={16} aria-hidden="true" />
+          <ChevronRight size={18} aria-hidden="true" />
         </button>
       </div>
       <div className="message-date-range-weekdays" aria-hidden="true">
@@ -276,7 +284,7 @@ function CalendarPane({
             aria-label={`${label}${dateKey(date)}`}
             aria-pressed={dateKey(date) === selectedDate}
             onClick={() => onSelectDate(dateKey(date))}
-          >
+ >
             {date.getDate()}
           </button>
         ) : <span className="message-date-range-day-empty" key={`empty-${index}`} aria-hidden="true" />)}
@@ -366,15 +374,15 @@ export default function MessageDateRangePicker({ onConfirm, disabled = false, ic
         aria-expanded={open}
         disabled={disabled}
         onClick={() => { setError(''); setOpen((current) => !current); }}
-      >
-        <CalendarDays size={14} aria-hidden="true" />
+ >
+        <CalendarDays size={16} aria-hidden="true" />
         {!iconOnly && <span>日期选择</span>}
       </button>
       {open && createPortal((
         <div className="message-date-range-backdrop" ref={backdropRef} onMouseDown={(event) => { if (event.target === event.currentTarget) closePicker(); }}>
           <section className="message-date-range-modal" role="dialog" aria-modal="true" aria-label="按日期选择邮件" ref={dialogRef}>
             <header className="message-date-range-modal-header">
-              <button ref={closeButtonRef} type="button" aria-label="关闭日期选择" onClick={closePicker}><X size={17} aria-hidden="true" /></button>
+              <button ref={closeButtonRef} type="button" aria-label="关闭日期选择" onClick={closePicker}><X size={18} aria-hidden="true" /></button>
               <h2>按日期选择邮件</h2>
               <span aria-hidden="true" />
             </header>
@@ -403,7 +411,7 @@ export default function MessageDateRangePicker({ onConfirm, disabled = false, ic
             {error && <p className="message-date-range-error" role="alert">{error}</p>}
             <footer className="message-date-range-actions">
               <button type="button" onClick={closePicker}>取消</button>
-              <button type="button" className="message-date-range-confirm" onClick={confirm}><Check size={14} aria-hidden="true" />确定</button>
+              <button type="button" className="message-date-range-confirm" onClick={confirm}><Check size={16} aria-hidden="true" />确定</button>
             </footer>
           </section>
         </div>

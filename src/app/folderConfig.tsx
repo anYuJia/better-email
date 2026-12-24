@@ -1,5 +1,13 @@
 import React from 'react';
-import { Archive, Clock, Edit3, Inbox, Mail, Send, Trash2 } from 'lucide-react';
+import {
+  Archive,
+  Clock,
+  Edit3,
+  Inbox,
+  Mail,
+  Send,
+  Trash2,
+} from '../components/icons';
 import type {
   Folder,
   FolderRole,
@@ -16,7 +24,7 @@ export function folderPreferenceKey(folder: Folder): string {
 }
 
 export function isMovableMessageFolder(folder: Folder): boolean {
-  return !folder.is_virtual && folder.role !== 'snoozed';
+  return !folder.is_virtual && !['snoozed', 'drafts', 'outbox'].includes(folder.role);
 }
 
 export function movableFoldersForMessage(folders: Folder[], message?: MessageSummary | null): Folder[] {
@@ -40,15 +48,15 @@ export function movableFoldersForBulk(folders: Folder[], selectedMessages: Messa
 }
 
 export const folderIcon: Record<SystemFolderRole, React.ReactNode> = {
-  inbox: <Inbox size={17} />,
-  sent: <Send size={17} />,
-  drafts: <Edit3 size={17} />,
-  outbox: <Send size={17} />,
-  archive: <Archive size={17} />,
-  trash: <Trash2 size={17} />,
-  spam: <Mail size={17} />,
-  snoozed: <Clock size={17} />,
-  custom: <Mail size={17} />,
+  inbox: <Inbox size={18} />,
+  sent: <Send size={18} />,
+  drafts: <Edit3 size={18} />,
+  outbox: <Send size={18} />,
+  archive: <Archive size={18} />,
+  trash: <Trash2 size={18} />,
+  spam: <Mail size={18} />,
+  snoozed: <Clock size={18} />,
+  custom: <Mail size={18} />,
 };
 
 export function folderIconForRole(role: FolderRole): React.ReactNode {

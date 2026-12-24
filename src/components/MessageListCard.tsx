@@ -1,5 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { MoreHorizontal, Paperclip, Star } from 'lucide-react';
+import {
+  MoreHorizontal,
+  Paperclip,
+  Star,
+} from './icons';
 import type { MessageSummary } from '../app/types';
 import { formatDate, formatListDate, mailboxListPreview } from '../mailUtils';
 import { writeMessageDragPayload } from './messageDrag';
@@ -9,13 +13,11 @@ import { MESSAGE_ROW_HEIGHT, MOBILE_MESSAGE_ROW_HEIGHT } from './messageListLayo
 
 type MessageListCardProps = {
   mobile?: boolean;
-  rowHeight?: number;
   showAccountSource?: boolean;
   showAccountSourceLabel?: boolean;
   accountSourceLabels?: ReadonlyMap<number, string>;
   message: MessageSummary;
   isCurrentMessage: boolean;
-  isTabStop?: boolean;
   isSelected: boolean;
   isDragging: boolean;
   isNew: boolean;
@@ -33,13 +35,11 @@ type MessageListCardProps = {
 
 export default React.memo(function MessageListCard({
   mobile = false,
-  rowHeight = mobile ? MOBILE_MESSAGE_ROW_HEIGHT : MESSAGE_ROW_HEIGHT,
   showAccountSource = false,
   showAccountSourceLabel = showAccountSource,
   accountSourceLabels,
   message,
   isCurrentMessage,
-  isTabStop = isCurrentMessage,
   isSelected,
   isDragging,
   isNew,
@@ -76,18 +76,12 @@ export default React.memo(function MessageListCard({
     };
   }, [message.account_email, message.labels, message.sender_email, message.sender_name, message.subject]);
   const metadataLabels = metadataLabelState.labels;
-  const sender = message.sender_name.trim() || message.sender_email.trim() || '未知发件人';
-  const subject = message.subject.trim() || '无主题';
-  const actionTarget = `${subject}，${sender}`;
   const cardLabel = [
-    `${mobile && isSelectionMode ? '选择邮件' : '查看邮件'}：${sender}，${formatDate(message.received_at)}，`,
-    subject,
+    `${mobile && isSelectionMode ? '选择邮件' : '查看邮件'}：${message.sender_name || '未知发件人'}，${formatDate(message.received_at)}，`,
+    message.subject || '无主题',
     accountSource ? `，来源邮箱：${accountSource}` : '',
     message.is_read ? '' : '，未读',
-    message.is_starred ? '，星标' : '',
-    message.attachment_count > 0 ? `，${message.attachment_count} 个附件` : message.has_attachments ? '，有附件' : '',
-    mobile && isSelectionMode ? `，${isSelected ? '已选择' : '未选择'}` : '',
-    mobile ? '' : `。按回车打开，按空格${isSelected ? '取消选择' : '选择'}`,
+    mobile && isSelectionMode ? `，${isSelected ? '已选择' : '未选择'}` : `。按回车打开，按空格${isSelected ? '取消选择' : '选择'}`,
   ].join('');
 
   function activateMessage() {
@@ -96,24 +90,24 @@ export default React.memo(function MessageListCard({
   }
 
   function openMessageMenuAt(x: number, y: number) {
+ // Opening a menu is not a selection or reading action.
     onOpenMessageMenu(message, x, y, isSelected && hasBulkSelection);
   }
 
-  // J/K and Arrow navigation update the current message outside this row.
-  // If keyboard focus was already in the list, follow that state change so
-  // the visible focus ring and the reader selection never diverge.
+ // J/K and Arrow navigation update the current message outside this row.
+ // If keyboard focus was already in the list, follow that state change so
+ // the visible focus ring and the reader selection never diverge.
   useEffect(() => {
     if (!isCurrentMessage || !mainButtonRef.current) return;
     const activeElement = document.activeElement;
     if (!(activeElement instanceof HTMLElement) || !activeElement.closest('.message-list')) return;
     if (activeElement === mainButtonRef.current) return;
     mainButtonRef.current.focus({ preventScroll: true });
-    mainButtonRef.current.scrollIntoView?.({ block: 'nearest' });
   }, [isCurrentMessage]);
 
-  // A newly virtualized row claims focus only after its real button has been
-  // committed. This avoids timing guesses in the parent list while keeping
-  // the handoff synchronous with the row becoming interactive.
+ // A newly virtualized row claims focus only after its real button has been
+ // committed. This avoids timing guesses in the parent list while keeping
+ // the handoff synchronous with the row becoming interactive.
   useLayoutEffect(() => {
     const trigger = mainButtonRef.current;
     if (!claimFocus || !trigger) return;
@@ -139,7 +133,7 @@ export default React.memo(function MessageListCard({
       ].filter(Boolean).join(' ')}
       data-message-id={message.id}
       data-folder-role={message.folder_role}
-      style={{ minHeight: rowHeight }}
+      style={{ minHeight: mobile ? MOBILE_MESSAGE_ROW_HEIGHT : MESSAGE_ROW_HEIGHT }}
       draggable={!mobile}
       onClick={activateMessage}
       onTouchStart={longPress.onTouchStart}
@@ -166,7 +160,7 @@ export default React.memo(function MessageListCard({
         event.preventDefault();
         openMessageMenuAt(event.clientX, event.clientY);
       }}
-    >
+ >
       <button
         ref={mainButtonRef}
         type="button"
@@ -174,7 +168,7 @@ export default React.memo(function MessageListCard({
         aria-label={cardLabel}
         aria-current={isCurrentMessage && !mobile ? 'true' : undefined}
         aria-keyshortcuts="Enter Space Shift+F10"
-        tabIndex={isTabStop ? 0 : -1}
+        tabIndex={isCurrentMessage ? 0 : -1}
         onKeyDown={(event) => {
           if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu') {
             event.preventDefault();
@@ -195,22 +189,21 @@ export default React.memo(function MessageListCard({
           event.stopPropagation();
           activateMessage();
         }}
-      />
+ />
       {mobile && !isSelectionMode && (
         <button
           type="button"
           className="message-mobile-menu-button"
-          tabIndex={isTabStop ? 0 : -1}
           data-no-long-press="true"
-          aria-label={`打开邮件操作：${actionTarget}`}
+          aria-label={`打开邮件操作：${message.subject || '无主题'}`}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
             const bounds = event.currentTarget.getBoundingClientRect();
             openMessageMenuAt(bounds.left, bounds.bottom + 4);
           }}
-        >
-          <MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />
+ >
+          <MoreHorizontal size={20}  aria-hidden="true" />
         </button>
       )}
       {!message.is_read && <span className="message-unread-dot" aria-hidden="true" />}
@@ -219,28 +212,28 @@ export default React.memo(function MessageListCard({
           email={message.sender_email}
           name={message.sender_name}
           className="message-avatar"
-        />
+ />
       </span>
       <label className="message-select" onClick={(event) => event.stopPropagation()}>
         <input
-          aria-label={`选择 ${actionTarget}`}
+          aria-label={`选择 ${message.subject || '无主题'}`}
           checked={isSelected}
           type="checkbox"
-          tabIndex={isSelectionMode && (!mobile || isTabStop) ? 0 : -1}
+          tabIndex={isSelectionMode ? 0 : -1}
           onChange={(event) => onToggleMessageSelection(message.id, event.target.checked)}
-        />
+ />
       </label>
       <div className="message-topline">
-        <span className={message.is_read ? 'sender' : 'sender unread'}>{sender}</span>
+        <span className={message.is_read ? 'sender' : 'sender unread'}>{message.sender_name}</span>
         <time dateTime={message.received_at} title={formatDate(message.received_at)}>{formatListDate(message.received_at)}</time>
       </div>
       <div className="message-subject-line">
         <span className={message.is_read ? 'subject' : 'subject unread'}>
-          {message.is_starred && <span className="message-star-glyph" role="img" aria-label="星标"><Star size={14} strokeWidth={1.75} fill="currentColor" aria-hidden="true" /></span>}{message.subject || '(无主题)'}
+          {message.is_starred && <span className="message-star-glyph" role="img" aria-label="星标"><Star size={16}  fill="currentColor" aria-hidden="true" /></span>}{message.subject || '(无主题)'}
         </span>
         {message.attachment_count > 0 && (
           <span className="message-attachment" title={`${message.attachment_count} 个附件`}>
-            <Paperclip size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Paperclip size={16}  aria-hidden="true" />
             {message.attachment_count}
           </span>
         )}
@@ -258,7 +251,7 @@ export default React.memo(function MessageListCard({
           </div>
         )}
         {accountSource && showAccountSourceLabel && (
-          <span className="message-account-source" title={`来源邮箱：${accountSource}`}>
+          <span className={`message-account-source${accountSourceShort === accountSource ? ' is-address' : ''}`} title={`来源邮箱：${accountSource}`}>
             {accountSourceShort}
           </span>
         )}

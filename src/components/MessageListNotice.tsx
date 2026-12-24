@@ -10,9 +10,6 @@ type Props = {
   openSection: ComponentProps<typeof AccountLoginRecovery>['openSection'];
   onRepairCredentials: ComponentProps<typeof AccountLoginRecovery>['onRepairCredentials'];
   repairError: ComponentProps<typeof AccountLoginRecovery>['repairError'];
-  refreshError: string | null | undefined;
-  isBackgroundSyncRunning: boolean;
-  onRefreshRetry: () => void;
   deleteRefreshError: string | null | undefined;
   onDeleteRefreshRetry: () => void;
 };
@@ -27,9 +24,6 @@ function MessageListNotice({
   openSection,
   onRepairCredentials,
   repairError,
-  refreshError,
-  isBackgroundSyncRunning,
-  onRefreshRetry,
   deleteRefreshError,
   onDeleteRefreshRetry,
 }: Props) {
@@ -45,10 +39,6 @@ function MessageListNotice({
         onRepairCredentials={onRepairCredentials}
         repairError={repairError}
       />
-      {refreshError && <div className="message-list-refresh-error" role="status">
-        <span>同步未完成 · {refreshError}</span>
-        <button type="button" disabled={isBackgroundSyncRunning} onClick={onRefreshRetry}>重试同步</button>
-      </div>}
       {deleteRefreshError && <div className="message-list-refresh-error" role="alert">
         <span>{deleteRefreshError}</span>
         <button type="button" onClick={onDeleteRefreshRetry}>重试刷新</button>

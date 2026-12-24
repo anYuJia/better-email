@@ -25,7 +25,6 @@
   flex: 0 0 auto;
   margin-top: 1px;
   color: var(--ui-accent);
-  animation: contact-sync-loading-spin .8s linear infinite;
 }
 
 .contact-sync-loading-dialog strong {
@@ -60,19 +59,11 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-control);
   cursor: pointer;
-  transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+  transition: var(--ui-transition-fast-color-background-border);
 }
 
 .contact-sync-dismiss-button:hover {
   color: var(--ui-text);
   border-color: var(--ui-border-strong);
   background: var(--ui-surface-hover);
-}
-
-@keyframes contact-sync-loading-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .contact-sync-loading-dialog > svg { animation: none; }
 }

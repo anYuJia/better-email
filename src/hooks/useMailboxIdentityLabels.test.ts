@@ -48,6 +48,6 @@ describe('useMailboxIdentityLabels', () => {
     });
     view.rerender({ entries: [{ ...accounts[0], display_name: '项目组' }, { id: 2, display_name: '项目组', email: 'team@example.com' }] });
     expect([...view.result.current.accountSourceLabels]).toEqual([[1, 'work@example.com'], [2, 'team@example.com']]);
-    expect(view.result.current.mobileAccountScopeLabel).toBe('项目组');
+    expect(view.result.current.mobileAccountScopeLabel).toBe('work@example.com');
   });
 });

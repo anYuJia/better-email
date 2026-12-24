@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Copy, Minus, PanelLeft, PanelLeftClose, RefreshCw, Square, X } from 'lucide-react';
+import {
+  Copy,
+  Minus,
+  PanelLeft,
+  PanelLeftClose,
+  RefreshCw,
+  Square,
+  X,
+} from './icons';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { logError } from '../app/logger';
@@ -50,7 +58,7 @@ type AppTitlebarProps = Omit<GlobalSearchProps, 'shortcutLabel'> & {
   onRefresh: () => void;
   isSidebarCollapsed?: boolean;
   onToggleSidebarCollapse?: () => void;
-  /** Used only by component tests; production platform comes from Rust. */
+ /** Used only by component tests; production platform comes from Rust. */
   testPlatform?: DesktopPlatform;
 };
 
@@ -105,7 +113,7 @@ function TitlebarDragRegion({ platform, onToggleMaximize, className = '' }: Drag
         if (platform === 'windows') onToggleMaximize();
       }}
       role="presentation"
-    />
+ />
   );
 }
 
@@ -114,6 +122,7 @@ export default function AppTitlebar({
   query,
   appliedQuery,
   searchScope,
+  searchAccountEmail,
   messages,
   onSearchSubmit,
   onQueryChange,
@@ -202,6 +211,7 @@ export default function AppTitlebar({
   };
 
   const shortcutLabel = platform === 'macos' ? '⌘K' : platform === 'windows' ? 'Ctrl K' : '⌘/Ctrl K';
+  const sidebarShortcut = platform === 'windows' ? 'Ctrl B' : platform === 'macos' ? '⌘B' : '⌘/Ctrl B';
   const isNativeTitlebar = platform !== 'web';
 
   return (
@@ -209,7 +219,7 @@ export default function AppTitlebar({
       className={`app-titlebar window-chrome app-titlebar-${platform} window-chrome-${platform}`}
       data-window-chrome
       role="banner"
-    >
+ >
       <div className="app-titlebar-grid">
         <div className="titlebar-left">
           {isNativeTitlebar && (
@@ -219,15 +229,15 @@ export default function AppTitlebar({
             <button
               type="button"
               className="titlebar-sidebar-toggle"
-              title={isSidebarCollapsed ? '展开侧边栏 (⌘B)' : '折叠侧边栏 (⌘B)'}
+              title={isSidebarCollapsed ? `展开侧边栏 (${sidebarShortcut})` : `折叠侧边栏 (${sidebarShortcut})`}
               aria-label={isSidebarCollapsed ? '展开侧边栏' : '折叠侧边栏'}
               aria-pressed={isSidebarCollapsed}
               onClick={onToggleSidebarCollapse}
-            >
+ >
               {isSidebarCollapsed ? (
-                <PanelLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+                <PanelLeft size={18}  aria-hidden="true" />
               ) : (
-                <PanelLeftClose size={16} strokeWidth={1.75} aria-hidden="true" />
+                <PanelLeftClose size={18}  aria-hidden="true" />
               )}
             </button>
           )}
@@ -239,6 +249,7 @@ export default function AppTitlebar({
             query={query}
             appliedQuery={appliedQuery}
             searchScope={searchScope}
+            searchAccountEmail={searchAccountEmail}
             messages={messages}
             shortcutLabel={shortcutLabel}
             onSearchSubmit={onSearchSubmit}
@@ -246,7 +257,7 @@ export default function AppTitlebar({
             onSearchScopeChange={onSearchScopeChange}
             onClearSearch={onClearSearch}
             onApplySearchShortcut={onApplySearchShortcut}
-          />
+ />
         </div>
 
         <div className="titlebar-right">
@@ -261,8 +272,8 @@ export default function AppTitlebar({
             title={isRefreshing ? (refreshNotice || '正在同步邮件') : '刷新邮件'}
             disabled={isRefreshing}
             onClick={onRefresh}
-          >
-            <RefreshCw size={15} aria-hidden="true" className={isRefreshing ? 'animate-spin' : ''} />
+ >
+            <RefreshCw size={16} aria-hidden="true" className={isRefreshing ? 'animate-spin' : ''} />
           </button>
           {isRefreshing && (
             <span className="titlebar-sync-status" role="status" aria-live="polite">
@@ -280,8 +291,8 @@ export default function AppTitlebar({
                   void getCurrentTauriWindow().then((tauriWindow) => tauriWindow.minimize())
                     .catch((error) => logError('Failed to minimize native window', error));
                 }}
-              >
-                <Minus size={15} strokeWidth={1.7} aria-hidden="true" />
+ >
+                <Minus size={16}  aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -289,10 +300,10 @@ export default function AppTitlebar({
                 aria-label={isMaximized ? '还原' : '最大化'}
                 title={isMaximized ? '还原' : '最大化'}
                 onClick={() => { void toggleMaximize(); }}
-              >
+ >
                 {isMaximized
-                  ? <Copy size={13} strokeWidth={1.7} aria-hidden="true" />
-                  : <Square size={13} strokeWidth={1.7} aria-hidden="true" />}
+                  ? <Copy size={16}  aria-hidden="true" />
+                  : <Square size={16}  aria-hidden="true" />}
               </button>
               <button
                 type="button"
@@ -303,8 +314,8 @@ export default function AppTitlebar({
                   void getCurrentTauriWindow().then((tauriWindow) => tauriWindow.close())
                     .catch((error) => logError('Failed to close native window', error));
                 }}
-              >
-                <X size={15} strokeWidth={1.7} aria-hidden="true" />
+ >
+                <X size={16}  aria-hidden="true" />
               </button>
             </div>
           )}

@@ -1,5 +1,8 @@
 import React from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+} from './icons';
 import { useDetailsMenu } from '../hooks/useDetailsMenu';
 import { focusMenuItem } from '../app/menuFocus';
 
@@ -101,8 +104,8 @@ export default function CompactDropdown<Value extends string>({
       closeMenu();
       return;
     }
-    // The shared menu owns Tab: dismiss without stealing focus, then resume
-    // next to the trigger even when the panel is in the browser top layer.
+ // The shared menu owns Tab: dismiss without stealing focus, then resume
+ // next to the trigger even when the panel is in the browser top layer.
   };
 
   return (
@@ -115,24 +118,24 @@ export default function CompactDropdown<Value extends string>({
         setIsOpen(nextOpen);
         if (!nextOpen) openingIndexRef.current = null;
       }}
-    >
+ >
       <summary
         role="button"
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onKeyDown={handleSummaryKeyDown}
-      >
+ >
         {triggerIcon && <span className="compact-dropdown-trigger-icon" aria-hidden="true">{triggerIcon}</span>}
         <span className="compact-dropdown-label">{label}</span>
         <strong>{currentLabel}</strong>
-        <ChevronDown size={14} aria-hidden="true" />
+        <ChevronDown size={16} aria-hidden="true" />
       </summary>
       <div
         role="menu"
         aria-label={`${label}选项`}
         data-floating-menu-panel="true"
-      >
+ >
         {options.map((option, index) => {
           const selected = option.id === value;
           return (
@@ -150,9 +153,9 @@ export default function CompactDropdown<Value extends string>({
                 if (!selected) onChange(option.id);
                 closeMenu();
               }}
-            >
+ >
               <span className="compact-dropdown-check" aria-hidden="true">
-                {selected && <Check size={14} strokeWidth={2} />}
+                {selected && <Check size={16} />}
               </span>
               <span>{option.label}</span>
             </button>

@@ -1,4 +1,3 @@
-import { generalSettingsLabels } from '../generalSettingsLabels';
 import { vipSenderEntries } from '../../../app/appConfig';
 import type { NotificationPolicy } from '../../../mailUtils';
 import {
@@ -21,12 +20,13 @@ export default function NotificationSettingsPage({
 
   return (
     <SettingsSection
-      title={generalSettingsLabels.notifications}
+      title="通知"
       description="只保留真正需要打断你的提醒。"
       dataSection="notifications"
     >
       <SettingsSwitch
-        label={generalSettingsLabels.vip}
+        label="只提醒 VIP"
+        searchControl="vip-only"
         description="开启后，非 VIP 联系人的新邮件不发提醒。"
         checked={notificationPolicy.vipOnly}
         onChange={(checked) => onNotificationPolicyChange({
@@ -41,7 +41,8 @@ export default function NotificationSettingsPage({
       )}
 
       <SettingsSwitch
-        label={generalSettingsLabels.quiet}
+        label="免打扰"
+        searchControl="quiet-hours"
         description="该时段内仅 VIP 联系人的邮件会发出提醒。"
         checked={quietHoursOn}
         onChange={(checked) => onNotificationPolicyChange({

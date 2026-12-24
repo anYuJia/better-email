@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import useSurfaceMotion from '../../hooks/useSurfaceMotion';
+import { menuSurfaceDeactivatedEvent } from '../../app/transientMenuMotion';
 
 type Props = {
   active: boolean;
@@ -45,6 +46,7 @@ export default function MobileScreenSurface({ active, persistent = false, kind, 
         savedFocusRef.current = document.activeElement;
       }
       surface.setAttribute('inert', '');
+      if (wasActiveRef.current) surface.dispatchEvent(new Event(menuSurfaceDeactivatedEvent, { bubbles: true }));
     } else {
       surface.removeAttribute('inert');
       needsFocusRef.current = !wasActiveRef.current && kind !== 'mailbox';

@@ -28,6 +28,14 @@ const baseProps: ComponentProps<typeof MobileInboxHeader> = {
 };
 
 describe('MobileInboxHeader filter menu', () => {
+  it('identifies the selected account in search, and retains it after search closes', () => {
+    const view = render(<MobileInboxHeader {...baseProps} searchOpen searchScope="account" searchAccountEmail="work@example.com" />);
+    expect(screen.getByLabelText('搜索范围：work@example.com').textContent).toContain('work@example.com');
+    view.rerender(<MobileInboxHeader {...baseProps} appliedQuery="合同" accountScopeLabel="work@example.com" />);
+    expect(screen.getByText('搜索结果')).toBeDefined();
+    expect(screen.getByText('work@example.com · 12 封')).toBeDefined();
+  });
+
   it('shows actual background upload progress and waiting for confirmation', () => {
     const view = render(<MobileInboxHeader {...baseProps} sendStatus="第 1/2 封 · 邮件上传 42% · 4 MB / 10 MB" />);
     expect(screen.getByRole('progressbar', { name: '邮件上传进度' }).getAttribute('value')).toBe('42');
@@ -130,6 +138,13 @@ function MobileSearchHarness() {
 }
 
 describe('MobileInboxHeader search focus', () => {
+  it('restores focus when navigation closes search without using the header button', () => {
+    const view = render(<MobileInboxHeader {...baseProps} searchOpen />);
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+    view.rerender(<MobileInboxHeader {...baseProps} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '搜索邮件' }));
+  });
+
   it('shows and changes the active search scope on the mobile search screen', () => {
     const onSearchScopeChange = vi.fn();
     render(<MobileInboxHeader {...baseProps} searchOpen onSearchScopeChange={onSearchScopeChange} />);

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import type { MessageSummary } from '../../app/types';
 import { senderAvatarTone } from '../../app/messageDetailUtils';
 import Avatar from '../Avatar';
@@ -36,7 +35,7 @@ export default function SenderIdentity({ message, onComposeNew }: SenderIdentity
     const suffix = remainingCount > 0 ? ` 等 ${remainingCount} 人` : '';
     return `${label} ${visibleAddresses.join(', ')}${suffix}`;
   }).join('，');
-  const [detailView, setDetailView] = useState<'recipients' | 'message' | null>(null);
+  const [recipientDetailsOpen, setRecipientDetailsOpen] = useState(false);
 
   return (
     <>
@@ -73,10 +72,10 @@ export default function SenderIdentity({ message, onComposeNew }: SenderIdentity
                 type="button"
                 className="reader-recipient-expand"
                 aria-haspopup="dialog"
-                aria-expanded={detailView === 'recipients'}
+                aria-expanded={recipientDetailsOpen}
                 onClick={(event) => {
                   event.stopPropagation();
-                  setDetailView('recipients');
+                  setRecipientDetailsOpen(true);
                 }}
               >
                 展开
@@ -102,20 +101,12 @@ export default function SenderIdentity({ message, onComposeNew }: SenderIdentity
               )}
             </div>
           ) : null}
-          {hasDistinctName && senderEmail && <small className="reader-mobile-sender-address">{senderEmail}</small>}
         </span>
-        <button type="button" className="reader-identity-details" aria-haspopup="dialog"
-          aria-label="查看邮件详情" aria-expanded={detailView === 'message'}
-          onClick={() => setDetailView('message')}>
-          详情<ChevronDown size={16} aria-hidden="true" />
-        </button>
       </div>
-      {detailView && (
+      {recipientDetailsOpen && (
         <RecipientDetailsDialog
           groups={recipientGroups}
-          message={detailView === 'message' ? message : undefined}
-          onComposeNew={onComposeNew}
-          onClose={() => setDetailView(null)}
+          onClose={() => setRecipientDetailsOpen(false)}
         />
       )}
     </>

@@ -4,7 +4,7 @@ import {
   PlugZap,
   Save,
   ShieldAlert,
-} from 'lucide-react';
+} from '../icons';
 import useAiService from '../../hooks/useAiService';
 import { secretDraftLabel } from '../../app/aiServiceConfig';
 import AiSettingsLoadNotice from './AiSettingsLoadNotice';
@@ -48,9 +48,9 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
   const handleEnabledChange = (enabled: boolean) => {
     const previousValue = config.enabled;
     patchConfig({ enabled });
-    // The feature gate is shared with the mail reader, which may live in a
-    // different native window. Persist this switch immediately so the reader
-    // cannot observe the old disabled value while this page shows it enabled.
+ // The feature gate is shared with the mail reader, which may live in a
+ // different native window. Persist this switch immediately so the reader
+ // cannot observe the old disabled value while this page shows it enabled.
     saveConfig({ enabled }, { persistedOnly: true }).catch(() => {
       patchConfig({ enabled: previousValue });
     });
@@ -66,14 +66,14 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
           {connectorEnabled ? '已启用' : '未启用'}
         </SettingsBadge>}
         dataSection="ai"
-      >
+ >
         <SettingsSwitch
           label="启用 AI 功能"
           description="使用时，邮件内容可能会发送到你配置的外部 AI 服务；开关会立即保存。"
           checked={connectorEnabled}
           disabled={busy}
           onChange={handleEnabledChange}
-        />
+ />
       </SettingsSection>
 
       <div className={`settings-ai-config-area${connectorEnabled ? '' : ' is-dimmed'}`}>
@@ -81,7 +81,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
           title="服务与模型"
           description="配置兼容 OpenAI API 的服务与模型。"
           dataSection="ai-llm-provider"
-        >
+ >
           <SettingsField label="接入方式" labelMode="static">
             <span className="settings-ai-provider-value">OpenAI 兼容 API</span>
           </SettingsField>
@@ -94,7 +94,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
               value={providerEndpoint}
               disabled={busy}
               onChange={(event) => patchConfig({ endpoint: event.target.value })}
-            />
+ />
           </SettingsField>
 
           <SettingsField label="API Key / Token">
@@ -107,19 +107,19 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
                 disabled={busy}
                 onChange={(event) => patchConfig({ apiKey: event.target.value })}
                 autoComplete="off"
-              />
+ />
               {providerHasApiKey && !config.apiKey ? (
                 <button
                   type="button"
                   className="settings-text-button"
                   disabled={busy}
                   onClick={() => patchConfig({ clearApiKey: true, hasApiKey: false })}
-                >
+ >
                   清除已保存密钥
                 </button>
               ) : (
                 <span className="settings-ai-key-hint">
-                  <KeyRound size={12} aria-hidden="true" />
+                  <KeyRound size={16} aria-hidden="true" />
                   {secretDraftLabel(providerHasApiKey === true, config.apiKey, config.clearApiKey === true)}
                 </span>
               )}
@@ -134,7 +134,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
               value={config.defaultModel}
               disabled={busy}
               onChange={(event) => patchConfig({ defaultModel: event.target.value })}
-            />
+ />
           </SettingsField>
 
           <SettingsNotice tone="warning" title="外部服务隐私" icon={ShieldAlert}>
@@ -146,7 +146,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
             checked={config.privacyAcknowledged}
             disabled={busy}
             onChange={(checked) => patchConfig({ privacyAcknowledged: checked })}
-          />
+ />
 
           <AnimatedDisclosure
             className="settings-disclosure settings-ai-advanced"
@@ -160,7 +160,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
                 <em>{config.timeoutSeconds ? `${config.timeoutSeconds}s` : '默认'}</em>
               </>
             )}
-          >
+ >
             <div className="settings-disclosure-body st-field-grid">
               <SettingsField label="请求超时" hint="5–300 秒">
                 <input
@@ -172,7 +172,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
                   disabled={busy}
                   value={config.timeoutSeconds}
                   onChange={(event) => patchConfig({ timeoutSeconds: Number(event.target.value) || 30 })}
-                />
+ />
               </SettingsField>
             </div>
           </AnimatedDisclosure>
@@ -181,16 +181,16 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
             <SettingsButton
               onClick={runTestConnection}
               disabled={testing || busy || !providerEndpoint.trim()}
-            >
-              {testing ? <LoaderCircle className="settings-action-spinner" size={14} /> : <PlugZap size={14} />}
+ >
+              {testing ? <LoaderCircle className="settings-action-spinner" size={16} /> : <PlugZap size={16} />}
               {testing ? '测试中…' : '测试连接'}
             </SettingsButton>
             <SettingsButton
               variant="primary"
               onClick={() => { saveConfig().catch(() => undefined); }}
               disabled={busy}
-            >
-              <Save size={14} />
+ >
+              <Save size={16} />
               {saving ? '保存中…' : '保存设置'}
             </SettingsButton>
           </div>

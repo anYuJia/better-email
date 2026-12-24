@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { AlertTriangle, ChevronDown } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronDown,
+} from './icons';
 import type { Account, AccountScope } from '../app/types';
 import type { SettingsSectionId } from './settings/settingsNavigation';
 import useAccountCredentialHealth from '../hooks/useAccountCredentialHealth';
@@ -68,11 +71,11 @@ export default function AccountLoginRecovery(props: Props) {
   return (
     <section className="account-login-recovery" aria-label="邮箱登录状态">
       <div className="account-login-recovery-heading">
-        <AlertTriangle size={16} strokeWidth={1.75} aria-hidden="true" />
+        <AlertTriangle size={18}  aria-hidden="true" />
         <button type="button" className="account-login-recovery-summary"
           aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(!expanded)}>
           <span role="status">{summary}</span>
-          <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+          <ChevronDown size={16}  aria-hidden="true" />
         </button>
         {affected.length === 1 && <button type="button" className="account-login-recovery-action"
           onClick={() => repair(affected[0].account.id)}>修复登录</button>}

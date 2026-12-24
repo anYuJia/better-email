@@ -4,8 +4,7 @@ import {
   Volume2,
   VolumeX,
   ListChecks,
-  MoreHorizontal,
-} from 'lucide-react';
+} from './icons';
 import {
   listSortOptions,
 } from '../app/appConfig';
@@ -38,6 +37,13 @@ export type { BulkMessageAction, MessageContextAction } from './messageContextMe
 
 export type MessageListPaneProps = {
   notice?: React.ReactNode;
+  bulkActionIssue?: string | null;
+  bulkActionProgress?: string | null;
+  onRetryBulkAction?: () => void;
+  onRefreshBulkResult?: () => void;
+  mailboxScopeLabel?: string;
+  searchResultScope?: string;
+  onDismissBulkActionIssue?: () => void;
   mailboxPending?: boolean;
   mailboxError?: string | null;
   mailboxUnavailable?: boolean;
@@ -46,6 +52,7 @@ export type MessageListPaneProps = {
   selectionMode?: boolean;
   onEnterSelection?: () => void;
   showAccountSource?: boolean;
+  alwaysShowAccountSource?: boolean;
   accountSourceLabels?: ReadonlyMap<number, string>;
   appliedQuery: string;
   filter: FilterMode;
@@ -103,6 +110,13 @@ export type MessageListPaneProps = {
 
 function MessageListPane({
   notice,
+  bulkActionIssue,
+  bulkActionProgress,
+  onRetryBulkAction,
+  onRefreshBulkResult,
+  mailboxScopeLabel,
+  searchResultScope,
+  onDismissBulkActionIssue,
   mailboxPending = false,
   mailboxError,
   mailboxUnavailable = false,
@@ -111,6 +125,7 @@ function MessageListPane({
   selectionMode = false,
   onEnterSelection,
   showAccountSource = false,
+  alwaysShowAccountSource = false,
   accountSourceLabels,
   appliedQuery,
   filter,
@@ -166,40 +181,21 @@ function MessageListPane({
   onCompose,
 }: MessageListPaneProps) {
   const paneRef = React.useRef<HTMLElement | null>(null);
-  // Keep a list position when a bulk command removes the focused toolbar
-  // button or message. Other panes retain focus if the user leaves during IPC.
-  const lastListFocus = React.useRef<{ element: HTMLElement; index: number; view: string } | null>(null);
-  function rememberListFocus(event: React.FocusEvent<HTMLElement>) {
-    if (mobile) return;
-    const element = event.target;
-    const row = element.closest<HTMLElement>('[data-message-id]');
-    if (!row && !element.closest('.bulk-toolbar')) {
-      lastListFocus.current = null;
-      return;
-    }
-    const messageId = row ? Number(row.dataset.messageId) : selectedMessageIds[0];
-    const index = messages.findIndex((message) => message.id === messageId);
-    lastListFocus.current = { element, index: Math.max(0, index), view: listStateKey };
-  }
-  React.useLayoutEffect(() => {
-    const anchor = lastListFocus.current;
-    const pane = paneRef.current;
-    if (!pane || !anchor || anchor.element.isConnected || document.activeElement !== document.body
-      || mobile || anchor.view !== listStateKey || listMode !== 'messages') return;
-    const next = messages[Math.min(anchor.index, messages.length - 1)];
-    const button = next && pane.querySelector<HTMLElement>(`[data-message-id="${next.id}"] .message-card-main`);
-    (button || pane.querySelector<HTMLElement>('.message-card-main') || pane).focus({ preventScroll: true });
-  }, [listMode, listStateKey, messages, mobile, selectedMessageIds]);
   const handleExpandSearch = React.useCallback(() => {
-    // The empty-state action disappears when the range changes. Keep keyboard
-    // focus in the persistent pane while its list is hidden for loading.
+ // The empty-state action disappears when the range changes. Keep keyboard
+ // focus in the persistent pane while its list is hidden for loading.
     paneRef.current?.focus({ preventScroll: true });
     onExpandSearch?.();
   }, [onExpandSearch]);
+  const handleRetryMailbox = () => {
+ // The retry action disappears as soon as the next request starts.
+    paneRef.current?.focus({ preventScroll: true });
+    onRetryMailbox?.();
+  };
   const [messageMenu, setMessageMenu] = React.useState<{
     x: number;
     y: number;
-    messageId: number;
+    message: MessageSummary;
     bulk: boolean;
   } | null>(null);
   const [draggingMessageIds, setDraggingMessageIds] = React.useState<number[]>([]);
@@ -228,8 +224,8 @@ function MessageListPane({
   }, [handleCloseThreadMenu, listStateKey, listMode, mailboxUnavailable]);
 
   React.useEffect(() => {
-    // While the thread read is pending there is no menu DOM to own dismissal.
-    // A later click or Escape still cancels that intent without stealing focus.
+ // While the thread read is pending there is no menu DOM to own dismissal.
+ // A later click or Escape still cancels that intent without stealing focus.
     const cancelPending = () => {
       if (pendingThreadMenuRef.current !== null) handleCloseThreadMenu();
     };
@@ -283,7 +279,7 @@ function MessageListPane({
 
   const handleOpenMessageMenu = React.useCallback((message: MessageSummary, x: number, y: number, bulk: boolean) => {
     handleCloseThreadMenu();
-    setMessageMenu({ x, y, messageId: message.id, bulk });
+    setMessageMenu({ x, y, message, bulk });
   }, [handleCloseThreadMenu]);
 
   const handleCloseMessageMenu = React.useCallback(() => {
@@ -294,10 +290,7 @@ function MessageListPane({
     () => listSortOptions.find((item) => item.id === listSort)?.label ?? '最新优先',
     [listSort],
   );
-  const contextMessage = messageMenu && messages.find((message) => message.id === messageMenu.messageId);
-  React.useEffect(() => {
-    if (messageMenu && !contextMessage) setMessageMenu(null);
-  }, [messageMenu, contextMessage]);
+  const contextMessage = messageMenu?.message;
   const isBulkContext = Boolean(messageMenu?.bulk && selectedMessages.length > 1);
 
   const messageContextItems = React.useMemo(() => {
@@ -325,22 +318,15 @@ function MessageListPane({
         : [];
     if (mobile && contextMessage && !isBulkContext && onEnterSelection) items.unshift({
       id: 'select-message', label: '选择邮件',
-      icon: <ListChecks size={18} strokeWidth={1.75} aria-hidden="true" />,
+      icon: <ListChecks size={18}  aria-hidden="true" />,
       onSelect: () => { onEnterSelection(); onToggleMessageSelection(contextMessage.id, true); },
     });
-    if (mobile && contextMessage && !isBulkContext) {
-      const primaryIds = ['select-message', 'reply', 'archive', 'snooze', 'unsnooze', 'restore', 'not-spam', 'read-state'];
-      const primary = primaryIds.flatMap(id => items.filter(item => item.id === id));
-      const secondary = items.filter(item => !primaryIds.includes(item.id) && !item.danger);
-      return [
-        ...primary.map(item => ({ ...item, separatorBefore: false })),
-        ...(secondary.length ? [{ id: 'more-actions', label: '更多操作', icon: <MoreHorizontal size={16} />, children: secondary }] : []),
-        ...items.filter(item => item.danger),
-      ];
-    }
-    return items;
+    return isBulkContext && bulkActionProgress
+      ? items.map((item) => ({ ...item, disabled: true }))
+      : items;
   }, [
     isBulkContext,
+    bulkActionProgress,
     selectedMessages,
     folders,
     labels,
@@ -384,7 +370,7 @@ function MessageListPane({
     items.splice(2, 0, {
       id: 'thread-mute',
       label: threadMenu.thread.is_muted ? '取消静音会话' : '静音会话',
-      icon: threadMenu.thread.is_muted ? <Volume2 size={15} /> : <VolumeX size={15} />,
+      icon: threadMenu.thread.is_muted ? <Volume2 size={16} /> : <VolumeX size={16} />,
       separatorBefore: true,
       onSelect: () => onToggleThreadMute(threadMenu.thread, threadContextMessages),
     });
@@ -421,13 +407,7 @@ function MessageListPane({
 
   return (
     <section className={`message-list-panel${mobile ? ' mobile-message-list-panel' : ''}`}
-      ref={paneRef} tabIndex={-1} aria-label="邮件列表区域"
-      onFocusCapture={rememberListFocus}
-      onBlurCapture={(event) => {
-        if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) {
-          lastListFocus.current = null;
-        }
-      }}>
+      ref={paneRef} tabIndex={-1} aria-label="邮件列表区域">
       {!mobile && (
         <MessageListToolbar
           onOpenNavigation={onOpenNavigation}
@@ -436,6 +416,9 @@ function MessageListPane({
           listMode={listMode}
           listSort={listSort}
           currentViewLabel={currentViewLabel}
+          mailboxScopeLabel={mailboxScopeLabel}
+          searchResultScope={searchResultScope}
+          bulkActionBusy={Boolean(bulkActionProgress)}
           visibleListSummary={mailboxUnavailable ? '' : visibleListSummary}
           messageListSummary={mailboxUnavailable ? '' : messageListSummary}
           onShowMessages={onShowMessages}
@@ -464,9 +447,9 @@ function MessageListPane({
               onToggleAllVisible={onToggleAllVisible}
               onToggleMessageSelection={onToggleMessageSelection}
               onSelectMessageDateRange={onSelectMessageDateRange}
-            />
+ />
           )}
-        />
+ />
       )}
       {notice}
       {mobile && selectionMode && !mailboxUnavailable && <div className="mobile-selection-toolbar">
@@ -476,33 +459,52 @@ function MessageListPane({
           loading={Boolean(loadMoreStatus)} onToggleAllVisible={onToggleAllVisible}
           onToggleMessageSelection={onToggleMessageSelection} onSelectMessageDateRange={onSelectMessageDateRange} />
         {selectedMessageIds.length === 0 ? <span className="mobile-selection-hint">点选邮件，或全选当前结果</span> :
-          <MessageBulkToolbar inline selectedMessageIds={selectedMessageIds} selectedMessages={selectedMessages}
+          <MessageBulkToolbar inline busy={Boolean(bulkActionProgress)} selectedMessageIds={selectedMessageIds} selectedMessages={selectedMessages}
             folders={folders} labels={labels} onRunBulkAction={onRunBulkAction} onRequestSnooze={onRequestSnooze}
             onMoveBulkToFolder={onMoveBulkToFolder} onToggleBulkLabel={onToggleBulkLabel} />}
       </div>}
+      {bulkActionProgress && <div className="bulk-action-progress" role="status">{bulkActionProgress}</div>}
+      {bulkActionIssue && <div className="message-list-refresh-error bulk-action-issue">
+        <span role="alert">{bulkActionIssue}</span>
+        {onRetryBulkAction && <button type="button" className="mailbox-state-action" disabled={Boolean(bulkActionProgress)}
+          onClick={() => { paneRef.current?.focus({ preventScroll: true }); onRetryBulkAction(); }}>只重试失败项</button>}
+        {onRefreshBulkResult && <button type="button" className="mailbox-state-action" disabled={Boolean(bulkActionProgress)}
+          onClick={() => { paneRef.current?.focus({ preventScroll: true }); onRefreshBulkResult(); }}>重试刷新</button>}
+        <button type="button" className="mailbox-state-action" onClick={() => {
+          const pane = paneRef.current;
+          (pane?.querySelector<HTMLElement>('.bulk-primary-action:not(:disabled), .bulk-more-menu summary:not([aria-disabled="true"])') ?? pane)
+            ?.focus({ preventScroll: true });
+          onDismissBulkActionIssue?.();
+        }}>关闭提示</button>
+      </div>}
       {mailboxUnavailable && (
         <div className="mailbox-load-state" aria-busy={mailboxPending}>
-          {mailboxError ? <div role="alert"><strong>暂时无法显示邮件</strong><p>{mailboxError}</p><button type="button" className="mailbox-state-action" onClick={onRetryMailbox}>重新加载</button></div>
+          {mailboxError ? <div role="alert"><strong>暂时无法显示邮件</strong><p>{mailboxError}</p><button type="button" className="mailbox-state-action" onClick={handleRetryMailbox}>重新加载</button></div>
             : <MailboxLoadingPlaceholder listMode={listMode} />}
         </div>
       )}
-      {!mailboxUnavailable && mailboxError && <div className="message-list-refresh-error" role="alert"><span>{mailboxError}</span><button type="button" className="mailbox-state-action" onClick={onRetryMailbox}>重试</button></div>}
+      {!mailboxUnavailable && mailboxError && <div className="message-list-refresh-error" role="alert"><span>{mailboxError}</span><button type="button" className="mailbox-state-action" onClick={handleRetryMailbox}>重试</button></div>}
       {!mailboxUnavailable && threadMenuError && <div className="message-list-refresh-error" role="alert">{threadMenuError}</div>}
       <div className="mailbox-list-content" hidden={mailboxUnavailable}>
       {listMode === 'threads' ? (
         <ThreadListView
           listStateKey={listStateKey}
           threads={threads}
+          searchQuery={appliedQuery}
+          onClearSearch={onClearSearchAndFilter}
+          onExpandSearch={onExpandSearch ? handleExpandSearch : undefined}
+          onRefresh={onRefresh}
           activeThread={activeThread}
           onOpenThread={handleOpenThread}
           onOpenThreadMenu={handleOpenThreadMenu}
-        />
+ />
       ) : (
         <MessageListView
           mobile={mobile}
           selectionMode={selectionMode}
           selectionControlsInToolbar={mobile && selectionMode}
           showAccountSource={showAccountSource}
+          alwaysShowAccountSource={alwaysShowAccountSource}
           accountSourceLabels={accountSourceLabels}
           groups={groupedMessages}
           messages={messages}
@@ -531,7 +533,7 @@ function MessageListPane({
           onRefresh={onRefresh}
           onLoadMore={onLoadMore}
           loadMoreStatus={loadMoreStatus}
-        />
+ />
       )}
       </div>
       <ContextMenu menu={threadMenu && !mailboxUnavailable ? {
@@ -540,11 +542,11 @@ function MessageListPane({
         title: threadMenu.thread.subject || '(无主题)', detail: `${threadMenu.messages.length} 封邮件`,
         ariaLabel: '会话操作', onClose: handleCloseThreadMenu,
       } : null} />
-      <ContextMenu menu={messageMenu && contextMessage && !mailboxUnavailable ? {
-        targetKey: `${isBulkContext ? 'bulk' : 'message'}:${contextMessage.id}`,
+      <ContextMenu menu={messageMenu && !mailboxUnavailable ? {
+        targetKey: `${isBulkContext ? 'bulk' : 'message'}:${messageMenu.message.id}`,
         x: messageMenu.x, y: messageMenu.y, items: messageContextItems,
-        title: isBulkContext ? `已选 ${selectedMessages.length} 封邮件` : contextMessage.subject || '(无主题)',
-        detail: isBulkContext ? '更改将应用到全部已选邮件' : contextMessage.sender_name || contextMessage.sender_email,
+        title: isBulkContext ? `已选 ${selectedMessages.length} 封邮件` : messageMenu.message.subject || '(无主题)',
+        detail: isBulkContext ? '更改将应用到全部已选邮件' : messageMenu.message.sender_name || messageMenu.message.sender_email,
         ariaLabel: isBulkContext ? '批量邮件操作' : '邮件操作', onClose: () => setMessageMenu(null),
       } : null} />
     </section>

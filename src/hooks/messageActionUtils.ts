@@ -1,9 +1,11 @@
 import type {
+  FolderRole,
   Label,
   MessageSummary,
   UndoMessageSnapshot,
 } from '../app/types';
 import { invoke } from '../tauriBridge';
+import { IPC } from '../ipc/commands';
 
 export type MessageActionContext = 'bulk' | 'thread';
 
@@ -67,6 +69,24 @@ export async function runMessageBatch({
     await reportAfterMessageRefresh(refreshAll(), status, setStatus, isCurrent);
   } else if (completed.length === 0) {
     setStatus(status);
+  }
+}
+
+export async function moveMessagesToRole(messages: MessageSummary[], role: FolderRole) {
+  for (const message of messages) {
+    await invoke(IPC.MoveMessageToRole, { messageId: message.id, role });
+  }
+}
+
+export async function setMessagesRead(messages: MessageSummary[], isRead: boolean) {
+  for (const message of messages) {
+    await invoke(IPC.SetMessageRead, { messageId: message.id, isRead });
+  }
+}
+
+export async function setMessagesStarred(messages: MessageSummary[], isStarred: boolean) {
+  for (const message of messages) {
+    await invoke(IPC.SetMessageStarred, { messageId: message.id, isStarred });
   }
 }
 

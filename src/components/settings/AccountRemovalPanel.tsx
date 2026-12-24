@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Trash2,
+  X,
+} from '../icons';
 import type { Account } from '../../app/types';
 import { formatInvokeError } from '../../app/accountConnectionFlows';
 import { SettingsButton, SettingsSwitch } from './shared';
@@ -22,8 +26,8 @@ export default function AccountRemovalPanel({
   const [deleteSecret, setDeleteSecret] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  // 打开嵌套框时记录触发元素，关闭后恢复焦点（比 effect 里读 document.activeElement
-  // 更可靠，不受渲染时序影响）。
+ // 打开嵌套框时记录触发元素，关闭后恢复焦点（比 effect 里读 document.activeElement
+ // 更可靠，不受渲染时序影响）。
   const triggerFocusRef = useRef<Element | null>(null);
   const canRemove = accountCount > 0;
   const confirmationMatches = confirmation.trim().toLowerCase() === account.email.trim().toLowerCase();
@@ -41,13 +45,14 @@ export default function AccountRemovalPanel({
     if (embedded) return undefined;
     if (!dialogOpen) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape' && !pending) {
-        // document 冒泡阶段在 window 之前：stopPropagation 后 SettingsFrame 的
-        // window 级 Escape 不会把整个设置页一起关闭，本嵌套对话框拥有第一个 Escape。
+ // document 冒泡阶段在 window 之前：stopPropagation 后 SettingsFrame 的
+ // window 级 Escape 不会把整个设置页一起关闭，本嵌套对话框拥有第一个 Escape。
         event.stopPropagation();
         event.preventDefault();
         setDialogOpen(false);
-        // 关闭后焦点回到打开嵌套框的触发按钮。
+ // 关闭后焦点回到打开嵌套框的触发按钮。
         const target = triggerFocusRef.current;
         if (target instanceof HTMLElement && target.isConnected) {
           target.focus();
@@ -89,7 +94,7 @@ export default function AccountRemovalPanel({
             setConfirmation(event.target.value);
             setError('');
           }}
-        />
+ />
         <small className="st-field-hint">
           请输入要移除账号的完整邮箱地址：<strong>{account.email}</strong>
         </small>
@@ -107,7 +112,7 @@ export default function AccountRemovalPanel({
         checked={deleteSecret}
         disabled={pending}
         onChange={setDeleteSecret}
-      />
+ />
       {error && <p className="settings-confirm-error" role="alert">{error}</p>}
       <footer className="st-actions">
         <SettingsButton
@@ -116,16 +121,16 @@ export default function AccountRemovalPanel({
             setConfirmation('');
             setError('');
           }}
-        >
+ >
           清空
         </SettingsButton>
         <SettingsButton
           variant="danger"
           disabled={!confirmationMatches || pending}
           data-account-remove-confirm
-          icon={<Trash2 size={15} />}
+          icon={<Trash2 size={16} />}
           onClick={() => { handleRemove().catch(() => undefined); }}
-        >
+ >
           {pending ? '正在移除…' : '永久移除'}
         </SettingsButton>
       </footer>
@@ -137,7 +142,7 @@ export default function AccountRemovalPanel({
       <section className="settings-confirm-dialog settings-confirm-dialog-embedded" data-account-remove-dialog>
         <header>
           <span className="settings-confirm-warning" aria-hidden="true">
-            <AlertTriangle size={19} />
+            <AlertTriangle size={20} />
           </span>
           <div>
             <strong id="remove-account-dialog-title">确认移除邮箱账号？</strong>
@@ -167,7 +172,7 @@ export default function AccountRemovalPanel({
               setError('');
               setDialogOpen(true);
             }}
-          >
+ >
             移除账号
           </SettingsButton>
         </div>
@@ -180,17 +185,17 @@ export default function AccountRemovalPanel({
           onClick={(event) => {
             if (event.target === event.currentTarget && !pending) setDialogOpen(false);
           }}
-        >
+ >
           <section
             className="settings-confirm-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="remove-account-dialog-title"
             data-account-remove-dialog
-          >
+ >
             <header>
               <span className="settings-confirm-warning" aria-hidden="true">
-                <AlertTriangle size={19} />
+                <AlertTriangle size={20} />
               </span>
               <div>
                 <strong id="remove-account-dialog-title">确认移除邮箱账号？</strong>
@@ -202,8 +207,8 @@ export default function AccountRemovalPanel({
                 aria-label="关闭"
                 disabled={pending}
                 onClick={() => setDialogOpen(false)}
-              >
-                <X size={17} />
+ >
+                <X size={18} />
               </button>
             </header>
             {confirmationForm}

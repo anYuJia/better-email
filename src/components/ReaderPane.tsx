@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   ArrowLeft,
-} from 'lucide-react';
+} from './icons';
 import type {
   AccountScope,
   OutboxItem,
@@ -26,16 +26,19 @@ import useReaderCompletion from '../hooks/useReaderCompletion';
 import useReaderScrollPosition from '../hooks/useReaderScrollPosition';
 import useReaderReveal from '../hooks/useReaderReveal';
 import QuickReplySection, { type QuickReplyHandle } from './reader/QuickReplySection';
+import type { ComposerSendIssue } from '../hooks/useComposerSend';
 import AttachmentList from './reader/AttachmentList';
 import ReaderLabelMenu from './reader/ReaderLabelMenu';
 import ReaderSecurityBanner from './reader/ReaderSecurityBanner';
 import ReaderToolbar from './reader/ReaderToolbar';
 import ReaderSubject from './reader/ReaderSubject';
+import ReaderAccountSource from './reader/ReaderAccountSource';
 import SenderIdentity from './reader/SenderIdentity';
 import ReaderTranslationPanel from './reader/ReaderTranslationPanel';
 import useMessageTranslation from '../hooks/useMessageTranslation';
 import type { ReaderReplyTarget } from '../hooks/useComposerController';
 import type { ReaderBodyFetchState } from '../hooks/useReaderBodyLoading';
+import { readerBodyErrorKind } from '../hooks/readerBodyState';
 import EmailReaderSkeleton, { EmailBodySkeleton } from './EmailReaderSkeleton';
 import DeferredSurface from './DeferredSurface';
 import ReaderDeliveryStatus from './reader/ReaderDeliveryStatus';
@@ -80,6 +83,7 @@ export type ReaderPaneProps = {
   onRetryDetail?: () => void;
   attachmentsLoaded: boolean;
   accountScope: AccountScope;
+  showAccountSource?: boolean;
   folders: Folder[];
   labels: Label[];
   attachments: Attachment[];
@@ -96,6 +100,7 @@ export type ReaderPaneProps = {
   readerReplyRef?: MutableRefObject<ReaderReplyTarget | null>;
   quickReplyComposerActive?: boolean;
   quickReplySaveError?: string | null;
+  quickReplySendIssue?: ComposerSendIssue | null;
   onRetryQuickReplySave?: () => void;
   submissionPending?: boolean;
   onSelectMessage: (messageId: number) => void;
@@ -155,7 +160,7 @@ function NarrowReaderNavigation({ onBack, threadMember = false }: { onBack?: () 
   return (
     <nav className={threadMember ? 'narrow-reader-navigation thread-member-navigation' : 'narrow-reader-navigation'} aria-label="阅读导航">
       <button type="button" ref={backRef} data-narrow-reader-back onClick={onBack}>
-        <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+        <ArrowLeft size={18} aria-hidden="true" />
         {threadMember ? '返回会话' : '返回邮件列表'}
       </button>
     </nav>
@@ -184,6 +189,7 @@ function ReaderPane({
   attachmentsLoaded,
   readTriggerKey,
   accountScope,
+  showAccountSource = accountScope === 'all',
   folders,
   labels,
   attachments,
@@ -200,6 +206,7 @@ function ReaderPane({
   readerReplyRef,
   quickReplyComposerActive,
   quickReplySaveError,
+  quickReplySendIssue,
   onRetryQuickReplySave,
   submissionPending,
   onSelectMessage,
@@ -304,6 +311,15 @@ function ReaderPane({
   const activeBodyFetchState: ReaderBodyFetchState | null = bodyFetchState?.messageId === selected?.id ? bodyFetchState
     : selected && invalidBody
       ? { messageId: selected.id, status: 'error', errorKind: 'invalid-content', error: '正文格式解析失败，邮件及附件已安全保存在本地。' } : null;
+ // Only the current message's usable local body may remain visible on refresh.
+ // A header-only or corrupt message still uses the blocking recovery state.
+  const cachedBodyRefresh = selected && selected.id === selectedId && activeBodyFetchState
+    && activeBodyFetchState.errorKind !== 'invalid-content'
+    && !isMessageBodyCorrupted(selected.body)
+    && (selected.remote_body_fetched === true || selected.body.trim() || selected.sanitized_html.trim())
+    ? activeBodyFetchState : null;
+  const cachedBodyNeedsLogin = cachedBodyRefresh?.status === 'error'
+    && (cachedBodyRefresh.errorKind ?? readerBodyErrorKind(cachedBodyRefresh.error ?? '')) === 'credentials';
   const isActiveMessage = Boolean(selected && selected.id === activeSelectedId);
   const canCompleteReading = isActiveMessage && canAutomaticallyMarkRead && !activeThread && activeBodyFetchState == null;
   useEffect(() => setExpandedBody(null), [selected?.id]);
@@ -336,6 +352,7 @@ function ReaderPane({
   const {
     imagePreview,
     imagePreviewZoom,
+    imagePreviewScale,
     imagePreviewFit,
     imagePreviewPan,
     isImagePreviewPanning,
@@ -413,6 +430,17 @@ function ReaderPane({
     handleAttachmentDownload,
   });
 
+  const requestBodyFromReader = () => {
+ // The reader already renders an actionable error for this request.
+    Promise.resolve(onFetchBody(true)).catch(() => undefined);
+  };
+
+  const retryBodyInPlace = () => {
+ // The retry button is replaced by loading UI, so keep a stable focus target.
+    readerRef.current?.focus({ preventScroll: true });
+    requestBodyFromReader();
+  };
+
   const visibleSecurityWarnings = useMemo(
     () => selected?.security_warnings.filter(
       (warning) =>
@@ -425,9 +453,6 @@ function ReaderPane({
   const handleRepairSelectedCredentials = useCallback(() => {
     if (onRepairCredentials && selected) onRepairCredentials(selected.account_id);
   }, [onRepairCredentials, selected]);
-  const handleRetrySelectedBodyFetch = useCallback(() => {
-    if (selected && selected.remote_uid > 0) onFetchBody(false);
-  }, [onFetchBody, selected]);
   const hasRenderableHtml = useMemo(() => Boolean(
     !requiresExplicitRender && bodySelected?.sanitized_html.trim()
       && htmlHasRenderableContent(readerHtml),
@@ -456,15 +481,15 @@ function ReaderPane({
   useEffect(() => {
     setLinksRevealed(false);
   }, [selectedId]);
-  // 正文真正渲染出来、且展示的就是当前选中的邮件时才显示快速回复框：
-  // 切换加载期间、正文未就绪、附件列表未加载完
-  // 或内嵌图片尚未解析完成时都不出现，避免回复框先于内容出现
-  // （含"有图片的邮件先出回复框、图片后加载出来"的情况）
+ // 正文真正渲染出来、且展示的就是当前选中的邮件时才显示快速回复框：
+ // 切换加载期间、正文未就绪、附件列表未加载完
+ // 或内嵌图片尚未解析完成时都不出现，避免回复框先于内容出现
+ // （含"有图片的邮件先出回复框、图片后加载出来"的情况）
   const inlineImagesSettled = Boolean(
     inlineImageResolution.pendingAttachments.length === 0 || inlineImageError,
   );
-  // A successfully loaded empty message is still replyable. Loading and failed
-  // fetches must not be mistaken for that empty state (including cached reloads).
+ // A successfully loaded empty message is still replyable. Loading and failed
+ // fetches must not be mistaken for that empty state (including cached reloads).
   const canShowQuickReply = isBodyRenderReady && isActiveMessage && attachmentsLoaded
     && inlineImagesSettled && activeBodyFetchState == null;
 
@@ -484,7 +509,9 @@ function ReaderPane({
     activeThread ? `thread:${accountScope}:${activeThread.thread_key}`
       : selected ? `${selected.account_id}:${selected.id}` : null,
     activeThread ? !threadUnavailable
-      : isBodyRenderReady && attachmentsLoaded && activeBodyFetchState == null,
+ // A visible cached body is still a reading surface. Only a blocking
+ // placeholder should suppress scroll tracking during refresh.
+      : isBodyRenderReady && attachmentsLoaded && (activeBodyFetchState == null || cachedBodyRefresh != null),
     scrollPositions,
   );
   useReaderReveal(
@@ -541,6 +568,7 @@ function ReaderPane({
               threadMessages={threadMessages}
               activeThreadSelected={activeThreadSelected}
               selectedId={selectedId}
+              showAccountSource={showAccountSource}
               folders={folders}
               labels={labels}
               onSelectMessage={handleThreadMemberSelect}
@@ -550,7 +578,7 @@ function ReaderPane({
               onMoveThreadToFolder={onMoveThreadToFolder}
               onToggleThreadLabel={onToggleThreadLabel}
               onToggleThreadMute={onToggleThreadMute}
-            />
+ />
           </Suspense>}
         </article>
       </section>
@@ -569,7 +597,10 @@ function ReaderPane({
             <SenderIdentity message={summary} onComposeNew={onComposeNew} />
             <div className="reader-actions-placeholder" aria-hidden="true" />
             <div className="reader-context-row">
-              <div className="reader-meta"><time dateTime={summary.received_at}>{formatDate(summary.received_at)}</time></div>
+              <div className="reader-meta">
+                <time dateTime={summary.received_at}>{formatDate(summary.received_at)}</time>
+                {showAccountSource && summary.account_email && <ReaderAccountSource email={summary.account_email} />}
+              </div>
             </div>
           </header>
           {detailFailed ? <EmptyMessageBody role="alert" title="无法加载这封邮件" detail="邮件仍保留在列表中，请重试。"
@@ -586,7 +617,7 @@ function ReaderPane({
             title="无法加载这封邮件"
             detail="邮件列表仍可使用。请重试，或选择另一封邮件。"
             action={<button type="button" className="reader-warning-primary-action" onClick={onRetryDetail}>重新加载邮件</button>}
-          /></article> : <div className="empty-reader">
+ /></article> : <div className="empty-reader">
           <div className="empty-reader-quiet" aria-live="polite"><span>未选择邮件</span></div>
         </div>}
       </section>
@@ -597,7 +628,7 @@ function ReaderPane({
   const isTrash = selected.folder_role === 'trash';
 
   return (
-    <section className="reader-panel" ref={readerRef} tabIndex={0} aria-label="邮件阅读区" onScroll={maybeCompleteReading}>
+    <section className="reader-panel" ref={readerRef} tabIndex={-1} aria-label="邮件阅读区域" onScroll={maybeCompleteReading}>
       {backNavigation}
       <article className="reader">
         <ReaderToolbar
@@ -627,8 +658,8 @@ function ReaderPane({
               quickReplyRef.current.focus();
               return;
             }
-            // A body still loading (or requiring explicit approval) has no
-            // inline editor. Preserve its saved reply in the full composer.
+ // A body still loading (or requiring explicit approval) has no
+ // inline editor. Preserve its saved reply in the full composer.
             onComposeFromMessage(selected, 'reply', quickReplyBody);
           }}
           onRestoreFromTrash={onRestoreFromTrash}
@@ -638,7 +669,7 @@ function ReaderPane({
           onUnsnooze={onUnsnooze}
           onSnooze={onSnooze}
           onExportMessage={onExportMessage}
-          onFetchBody={onFetchBody}
+          onFetchBody={requestBodyFromReader}
           onMarkNotSpam={onMarkNotSpam}
           onMarkAsSpam={onMarkAsSpam}
           onPermanentlyDelete={onPermanentlyDelete}
@@ -648,7 +679,7 @@ function ReaderPane({
             <>
               <div className="reader-meta">
                 <time dateTime={selected.received_at}>{formatDate(selected.received_at)}</time>
-                {accountScope === 'all' && <span className="reader-account-source" title={`所属账号：${selected.account_email}`}>{selected.account_email}</span>}
+                {showAccountSource && selected.account_email && <ReaderAccountSource email={selected.account_email} />}
                 {selected.snoozed_until && <span>稍后到 {formatDate(selected.snoozed_until)}</span>}
               </div>
               <ReaderLabelMenu
@@ -658,10 +689,10 @@ function ReaderPane({
                 onCreateLabel={onCreateLabel}
                 onUpdateLabel={onUpdateLabel}
                 onDeleteLabel={onDeleteLabel}
-              />
+ />
             </>
           )}
-        />
+ />
 
         {deliveryStatus?.message_id === selected.id && <ReaderDeliveryStatus key={deliveryStatus.id} item={deliveryStatus} onResolve={onResolveDelivery} onCancel={onCancelDelivery} onRepairCredentials={onRepairCredentials ? () => onRepairCredentials(selected.account_id) : undefined} />}
 
@@ -679,7 +710,7 @@ function ReaderPane({
             onPreview={previewAttachment}
             onOpen={onOpenAttachment}
             onContextMenu={setAttachmentContextMenu}
-          />
+ />
         )}
 
         <InlineImageNotice
@@ -689,7 +720,7 @@ function ReaderPane({
           isDownloadingInlineImages={isDownloadingInlineImages}
           isRefreshingInlineImages={isRefreshingInlineImages}
           onLoadInlineImages={handleLoadInlineImages}
-        />
+ />
 
 
 
@@ -708,14 +739,25 @@ function ReaderPane({
           onAllowRemoteImagesOnce={onAllowRemoteImagesOnce}
           onTrustSender={() => onTrustRemoteImages('sender')}
           onTrustDomain={() => onTrustRemoteImages('domain')}
-        />
+ />
 
-        {requiresExplicitRender && !activeBodyFetchState ? (
+        {cachedBodyRefresh && (
+          <div className="reader-translation-banner" role={cachedBodyRefresh.status === 'error' ? 'alert' : 'status'}>
+            <span>{cachedBodyRefresh.status === 'loading'
+              ? '正在重新获取正文，仍可阅读本地版本。'
+              : cachedBodyNeedsLogin ? '需要恢复登录，仍在显示本地版本。' : '未能重新获取正文，仍在显示本地版本。'}</span>
+            {cachedBodyRefresh.status === 'error' && (cachedBodyNeedsLogin && onRepairCredentials
+              ? <button type="button" onClick={() => onRepairCredentials(selected.account_id)}>重新登录账号</button>
+              : selected.remote_uid > 0 && <button type="button" onClick={retryBodyInPlace}>重新获取正文</button>)}
+          </div>
+        )}
+
+        {requiresExplicitRender && (!activeBodyFetchState || cachedBodyRefresh) ? (
           <EmptyMessageBody
             title="邮件内容较长，暂未完整显示"
             detail="完整内容已保存在本地，按需加载可保持界面流畅。"
             action={<button type="button" className="reader-warning-primary-action" onClick={() => setExpandedBody({ id: selected.id, source: selectedBodySource })}>加载完整邮件</button>}
-          />
+ />
         ) : <ReaderBodyContent
           largeBodyApproved={isBodyExpanded}
           isBodyRenderReady={isBodyRenderReady}
@@ -731,19 +773,19 @@ function ReaderPane({
           onOpenLink={onOpenHttpsLink}
           onComposeNew={onComposeNew}
           translation={translationContent}
-          bodyFetchStatus={activeBodyFetchState?.status ?? null}
+          bodyFetchStatus={cachedBodyRefresh ? null : activeBodyFetchState?.status ?? null}
           bodyFetchError={activeBodyFetchState?.error ?? null}
           bodyErrorKind={activeBodyFetchState?.errorKind}
           onRepairCredentials={onRepairCredentials ? handleRepairSelectedCredentials : undefined}
           onExportMessage={onExportMessage}
-          onRetryBodyFetch={selected.remote_uid > 0 ? handleRetrySelectedBodyFetch : undefined}
+          onRetryBodyFetch={selected.remote_uid > 0 ? retryBodyInPlace : undefined}
         />}
 
         <ReaderTranslationPanel
           state={translationState}
           needsTranslation={needsTranslation}
           onToggle={toggleTranslation}
-        />
+ />
 
 
 
@@ -753,6 +795,7 @@ function ReaderPane({
             ref={quickReplyRef}
             submissionPending={submissionPending}
             saveError={quickReplySaveError}
+            sendIssue={quickReplySendIssue}
             onRetrySave={onRetryQuickReplySave}
             selected={selected}
             quickReplyBody={quickReplyBody}
@@ -760,7 +803,7 @@ function ReaderPane({
             onQuickReplyChange={onQuickReplyChange}
             onComposeFromMessage={onComposeFromMessage}
             onSendQuickReply={onSendQuickReply}
-          />
+ />
         )}
       </article>
       {imagePreview && (
@@ -769,6 +812,7 @@ function ReaderPane({
             imagePreview={imagePreview}
             imagePreviewFit={imagePreviewFit}
             imagePreviewZoom={imagePreviewZoom}
+            imagePreviewScale={imagePreviewScale}
             imagePreviewPan={imagePreviewPan}
             imagePreviewLoading={imagePreviewLoading}
             imagePreviewError={imagePreviewError}
@@ -789,7 +833,7 @@ function ReaderPane({
             isPanning={isImagePreviewPanning}
             onClose={closeImagePreview}
             onBackgroundRestored={restoreImagePreviewFocus}
-          />
+ />
         </Suspense>
       )}
       {imageContextMenu && (
@@ -801,7 +845,7 @@ function ReaderPane({
           downloadPreviewImage={downloadPreviewImage}
           copyPreviewImageToClipboard={copyPreviewImageToClipboard}
           copyPreviewImageSource={copyPreviewImageSource}
-        />
+ />
       )}
       <ContextMenu menu={attachmentContextMenu ? {
         targetKey: attachmentContextMenu.attachment.id,
@@ -809,7 +853,7 @@ function ReaderPane({
         y: attachmentContextMenu.y,
         title: attachmentContextMenu.attachment.filename,
         detail: `${attachmentContextMenu.attachment.mime_type || '未知类型'} · ${formatBytes(attachmentContextMenu.attachment.size_bytes)}`,
-        items: attachmentMenuItems(attachmentContextMenu.attachment),
+        items: attachmentMenuItems(attachmentContextMenu.attachment, attachmentContextMenu.trigger),
         onClose: () => setAttachmentContextMenu(null),
         ariaLabel: '附件操作',
       } : null} />

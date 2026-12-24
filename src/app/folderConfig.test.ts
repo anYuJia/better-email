@@ -6,6 +6,8 @@ const folders: Folder[] = [
   { id: 1, account_id: 1, name: '收件箱', role: 'inbox', unread_count: 0, is_virtual: false },
   { id: 2, account_id: 1, name: '归档', role: 'archive', unread_count: 0, is_virtual: false },
   { id: 3, account_id: 2, name: '其他账号收件箱', role: 'inbox', unread_count: 0, is_virtual: false },
+  { id: 4, account_id: 1, name: '草稿箱', role: 'drafts', unread_count: 0, is_virtual: false },
+  { id: 5, account_id: 1, name: '发件箱', role: 'outbox', unread_count: 0, is_virtual: false },
   { id: -1, account_id: null, name: '统一收件箱', role: 'inbox', unread_count: 0, is_virtual: true },
 ];
 
@@ -48,5 +50,11 @@ describe('movable folder state', () => {
 
   it('blocks cross-account bulk movement', () => {
     expect(movableFoldersForBulk(folders, [message(1, 'inbox'), message(2, 'inbox', 2)])).toEqual([]);
+  });
+
+  it('excludes drafts and outbox from movable destinations', () => {
+    const roles = movableFoldersForMessage(folders, message(1, 'inbox')).map((folder) => folder.role);
+    expect(roles).not.toContain('drafts');
+    expect(roles).not.toContain('outbox');
   });
 });

@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type React from 'react';
-import { ChevronDown, ChevronUp, File, FileArchive, FileImage, FileSpreadsheet, FileText, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  File,
+  FileArchive,
+  FileImage,
+  FileSpreadsheet,
+  FileText,
+  X,
+} from '../icons';
 import type { Contact, DraftInput, OutboundAttachmentInput } from '../../app/types';
 import { formatBytes } from '../../mailUtils';
 import { buildContactSearchEntries } from './contactSuggestions';
@@ -27,7 +36,7 @@ function indentPlainText(target: HTMLTextAreaElement, outdent: boolean) {
   const start = target.selectionStart ?? target.value.length;
   const end = target.selectionEnd ?? start;
   const lineStart = start === 0 ? 0 : target.value.lastIndexOf('\n', start - 1) + 1;
-  // A selection ending at the next line's beginning does not include that line.
+ // A selection ending at the next line's beginning does not include that line.
   const selectedEnd = end > start && target.value[end - 1] === '\n' ? end - 1 : end;
   const nextBreak = target.value.indexOf('\n', selectedEnd);
   const lineEnd = nextBreak === -1 ? target.value.length : nextBreak;
@@ -144,7 +153,13 @@ export default function ComposerPrimaryFields({
   buildInlineImageAttachments,
   onInlineImagesAdded,
 }: ComposerPrimaryFieldsProps) {
-  const fieldsRef = useRef<HTMLDivElement>(null);
+ // Disclosure controls may collapse empty fields, never actual recipients.
+  const hasCc = Boolean(draft.cc.trim());
+  const hasBcc = Boolean(draft.bcc.trim());
+  const ccVisible = ccOpen || hasCc;
+  const bccVisible = bccOpen || hasBcc;
+  const emptyRecipientFieldsOpen = (!hasCc && ccOpen) || (!hasBcc && bccOpen);
+  const optionalRecipientLabel = hasCc ? '密送' : hasBcc ? '抄送' : '抄送和密送';
   const richBodyRef = useRef<HTMLDivElement>(null);
   const attachmentsRef = useRef<HTMLElement>(null);
   const removalFocusRef = useRef<{ index: number; composer: Element | null; trigger: HTMLElement } | null>(null);
@@ -181,36 +196,6 @@ export default function ComposerPrimaryFields({
     () => draft.attachments.filter((attachment) => !attachment.is_inline),
     [draft.attachments],
   );
-  useEffect(() => {
-    const fields = fieldsRef.current;
-    if (!active || !mobile || !fields?.closest('.composer-backdrop.is-modal') || typeof ResizeObserver === 'undefined') return;
-    // The keyboard can finish opening after focus and typing have settled.
-    // Reveal that same caret within the editor and the form without moving focus.
-    let previousHeight = fields.clientHeight;
-    const observer = new ResizeObserver(() => {
-      const shrank = fields.clientHeight < previousHeight;
-      previousHeight = fields.clientHeight;
-      const input = document.activeElement;
-      if (!shrank || !(input instanceof HTMLElement) || !fields.contains(input)) return;
-      const selection = input.isContentEditable ? window.getSelection() : null;
-      let caret: Range | undefined;
-      if (selection?.focusNode && input.contains(selection.focusNode)) {
-        caret = document.createRange();
-        caret.setStart(selection.focusNode, selection.focusOffset);
-        caret.collapse(true);
-      }
-      for (let scroller: HTMLElement | null = input; scroller && fields.contains(scroller); scroller = scroller.parentElement) {
-        if (scroller.scrollHeight <= scroller.clientHeight) continue;
-        const cursor = caret?.getBoundingClientRect();
-        const target = cursor?.height ? cursor : input.getBoundingClientRect();
-        const bounds = scroller.getBoundingClientRect();
-        if (target.top < bounds.top) scroller.scrollTop += target.top - bounds.top;
-        else if (target.bottom > bounds.bottom) scroller.scrollTop += target.bottom - bounds.bottom;
-      }
-    });
-    observer.observe(fields);
-    return () => observer.disconnect();
-  }, [active, mobile]);
   useLayoutEffect(() => {
     const pending = removalFocusRef.current;
     if (!pending) return;
@@ -237,8 +222,8 @@ export default function ComposerPrimaryFields({
     if (!editor) return;
     if (document.activeElement === editor) return;
     const nextHtml = draft.html_body || plainTextToRichHtml(editableBody);
-    // A hidden/restored editor already owns this source, including hydrated CID
-    // images. Rewriting it would reset selection and the native undo history.
+ // A hidden/restored editor already owns this source, including hydrated CID
+ // images. Rewriting it would reset selection and the native undo history.
     if (renderedHtmlRef.current === nextHtml) return;
     if (editor.innerHTML !== nextHtml) {
       editor.innerHTML = nextHtml;
@@ -269,7 +254,7 @@ export default function ComposerPrimaryFields({
           image.setAttribute('src', assetUrl);
         }
       } catch {
-        // keep cid: placeholder; the image still ships as an inline attachment
+ // keep cid: placeholder; the image still ships as an inline attachment
       }
     });
     return () => {
@@ -285,8 +270,8 @@ export default function ComposerPrimaryFields({
     if (hydrated.size > 0) {
       const sourceToCid = new Map(Array.from(hydrated, ([cid, source]) => [source, cid]));
       if (Array.from(editor.querySelectorAll('img[src]')).some((image) => sourceToCid.has(image.getAttribute('src') ?? ''))) {
-        // Persist CID references without touching live images. Even a temporary
-        // src rewrite can reload previews and disturb the browser's undo stack.
+ // Persist CID references without touching live images. Even a temporary
+ // src rewrite can reload previews and disturb the browser's undo stack.
         const copy = editor.cloneNode(true) as HTMLElement;
         copy.querySelectorAll('img[src]').forEach((image) => {
           const cid = sourceToCid.get(image.getAttribute('src') ?? '');
@@ -348,8 +333,8 @@ export default function ComposerPrimaryFields({
     return () => { if (flushPendingRef.current === flushRichBody) flushPendingRef.current = null; };
   }, [flushPendingRef, flushRichBody]);
 
-  // A supplied replacement draft or a deactivated editor invalidates any old
-  // frame. Normal keystrokes remain batched until a frame or an action boundary.
+ // A supplied replacement draft or a deactivated editor invalidates any old
+ // frame. Normal keystrokes remain batched until a frame or an action boundary.
   useLayoutEffect(() => cancelPendingRichBodySync, [
     active, draft.account_id, draft.draft_id, draft.body, draft.html_body, richComposer, cancelPendingRichBodySync,
   ]);
@@ -382,8 +367,8 @@ export default function ComposerPrimaryFields({
     if (!files || files.length === 0) return;
     const imageFiles = Array.from(files).filter((file) => file.type.startsWith('image/'));
     const otherFiles = Array.from(files).filter((file) => !file.type.startsWith('image/'));
-    // Register both kinds in the current composer session before awaiting any
-    // image import. Otherwise a late completion can start files in a new draft.
+ // Register both kinds in the current composer session before awaiting any
+ // image import. Otherwise a late completion can start files in a new draft.
     if (otherFiles.length > 0) {
       event.preventDefault();
       event.stopPropagation();
@@ -428,7 +413,7 @@ export default function ComposerPrimaryFields({
       return;
     }
     if (['a', 'c', 'x', 'v', 'z', 'y', 'b', 'i', 'u'].includes(key)) {
-      // Preserve the WebView/native edit command. We only stop app-level shortcuts.
+ // Preserve the WebView/native edit command. We only stop app-level shortcuts.
       event.stopPropagation();
     }
   }
@@ -457,7 +442,7 @@ export default function ComposerPrimaryFields({
   useEffect(() => cancelPendingRichBodySync, [cancelPendingRichBodySync]);
 
   return (
-    <div ref={fieldsRef} className="composer-primary-fields">
+    <div className="composer-primary-fields">
       <RecipientField
         label="收件人"
         placeholder="姓名或邮箱"
@@ -467,43 +452,47 @@ export default function ComposerPrimaryFields({
         onChange={(value) => onPatchDraft({ to: value })}
         onFocus={() => onRecipientFieldFocus?.('to')}
         actions={(
-          mobile ? <button
-            type="button"
-            className="composer-recipient-details-toggle"
-            aria-label={ccOpen || bccOpen ? '收起抄送和密送' : '展开抄送和密送'}
-            title="抄送和密送"
-            aria-expanded={ccOpen || bccOpen}
-            onClick={() => {
-              const nextOpen = !(ccOpen || bccOpen);
-              if (ccOpen !== nextOpen) onToggleCc?.();
-              if (bccOpen !== nextOpen) onToggleBcc?.();
-            }}
-          >
-            {ccOpen || bccOpen
-              ? <ChevronUp size={20} strokeWidth={1.75} aria-hidden="true" />
-              : <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" />}
-          </button> : <>
+          mobile ? (!hasCc || !hasBcc) && (
             <button
               type="button"
-              className={ccOpen ? 'is-active' : ''}
-              aria-expanded={ccOpen}
+              className="composer-recipient-details-toggle"
+              aria-label={`${emptyRecipientFieldsOpen ? '收起' : '展开'}${optionalRecipientLabel}`}
+              title={optionalRecipientLabel}
+              aria-expanded={emptyRecipientFieldsOpen}
+              onClick={() => {
+                const nextOpen = !emptyRecipientFieldsOpen;
+                if (!hasCc && ccOpen !== nextOpen) onToggleCc?.();
+                if (!hasBcc && bccOpen !== nextOpen) onToggleBcc?.();
+              }}
+ >
+              {emptyRecipientFieldsOpen
+                ? <ChevronUp size={20}  aria-hidden="true" />
+                : <ChevronDown size={20}  aria-hidden="true" />}
+            </button>
+          ) : <>
+            <button
+              type="button"
+              className={ccVisible ? 'is-active' : ''}
+              aria-expanded={ccVisible}
+              disabled={hasCc}
               onClick={() => onToggleCc?.()}
-            >
+ >
               抄送
             </button>
             <button
               type="button"
-              className={bccOpen ? 'is-active' : ''}
-              aria-expanded={bccOpen}
+              className={bccVisible ? 'is-active' : ''}
+              aria-expanded={bccVisible}
+              disabled={hasBcc}
               onClick={() => onToggleBcc?.()}
-            >
+ >
               密送
             </button>
           </>
         )}
-      />
+ />
 
-      {ccOpen && (
+      {ccVisible && (
         <RecipientField
           label="抄送"
           placeholder="姓名或邮箱"
@@ -512,10 +501,10 @@ export default function ComposerPrimaryFields({
           blockedEmails={blockedRecipientEmails.cc}
           onChange={(value) => onPatchDraft({ cc: value })}
           onFocus={() => onRecipientFieldFocus?.('cc')}
-        />
+ />
       )}
 
-      {bccOpen && (
+      {bccVisible && (
         <RecipientField
           label="密送"
           placeholder="姓名或邮箱"
@@ -524,7 +513,7 @@ export default function ComposerPrimaryFields({
           blockedEmails={blockedRecipientEmails.bcc}
           onChange={(value) => onPatchDraft({ bcc: value })}
           onFocus={() => onRecipientFieldFocus?.('bcc')}
-        />
+ />
       )}
 
       <label className="composer-field-row composer-subject-field">
@@ -543,7 +532,7 @@ export default function ComposerPrimaryFields({
             if ((event.metaKey || event.ctrlKey) && !event.altKey) event.stopPropagation();
           }}
           placeholder="添加主题"
-        />
+ />
       </label>
 
       {formattingToolbar?.(richBodyRef)}
@@ -555,7 +544,7 @@ export default function ComposerPrimaryFields({
         onDragEnter={onAttachmentDragEnter}
         onDragLeave={onAttachmentDragLeave}
         onDragOver={onAttachmentDragOver}
-      >
+ >
         {richComposer ? (
           <div
             ref={richBodyRef}
@@ -580,7 +569,7 @@ export default function ComposerPrimaryFields({
             onDragEnter={onAttachmentDragEnter}
             onDragLeave={onAttachmentDragLeave}
             onDragOver={onAttachmentDragOver}
-          />
+ />
         ) : (
           <textarea
             aria-label="邮件正文"
@@ -622,7 +611,7 @@ export default function ComposerPrimaryFields({
               });
             }}
             placeholder="开始写邮件…"
-          />
+ />
         )}
         {regularAttachments.length > 0 && (
           <section ref={attachmentsRef} className="composer-body-attachments composer-attachment-list" aria-label="附件">
@@ -644,7 +633,7 @@ export default function ComposerPrimaryFields({
                     };
                     onRemoveAttachment(attachmentIndex);
                   }}>
-                    <X size={16} aria-hidden="true" />
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </article>
               );

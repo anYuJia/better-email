@@ -37,7 +37,7 @@ button { cursor: pointer; }
 
 /* One outlined icon family across product chrome. Email content lives in its
  * own shadow surface and retains the sender's original artwork. */
-svg.lucide { flex-shrink: 0; stroke-width: var(--ui-icon-stroke); }
+svg.tabler-icon { flex-shrink: 0; stroke-width: var(--ui-icon-stroke); }
 
 /* Shared accessibility utilities must be present on the cold-start shell. */
 .sr-only {

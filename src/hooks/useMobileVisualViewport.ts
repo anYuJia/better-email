@@ -29,8 +29,10 @@ export default function useMobileVisualViewport(enabled: boolean) {
       viewport?.removeEventListener('resize', schedule);
       viewport?.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
-      root.style.setProperty(heightProperty, previousHeight);
-      root.style.setProperty(topProperty, previousTop);
+      if (previousHeight) root.style.setProperty(heightProperty, previousHeight);
+      else root.style.removeProperty(heightProperty);
+      if (previousTop) root.style.setProperty(topProperty, previousTop);
+      else root.style.removeProperty(topProperty);
     };
   }, [enabled]);
 }

@@ -1,5 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Loader2, MessageSquareText, Sparkles, WandSparkles, X } from 'lucide-react';
+import {
+  Loader2,
+  MessageSquareText,
+  Sparkles,
+  WandSparkles,
+  X,
+} from '../icons';
 import type { Message } from '../../app/types';
 import { aiErrorMessage, generateTemplate, summarizeMessage } from '../../app/aiService';
 import type { AiRequestError } from '../../app/types/ai';
@@ -14,19 +20,52 @@ import { ContextMenuContent, type ContextMenuItem } from '../ContextMenu';
 
 type ReaderAiContextActionsProps = {
   message: Message;
-  renderMenu?: (items: ContextMenuItem[]) => ReactNode;
+  renderMenu?: (actions: ContextMenuItem[]) => ReactNode;
   onComposeFromMessage: (message: Message, mode: 'reply' | 'replyAll' | 'forward', prefillBody?: string) => void;
 };
 
 type AiBusyAction = 'summary' | 'reply' | null;
 type AiResultState = { messageKey: string; busyAction: AiBusyAction; summary: string; error: string };
 
+function ReaderAiMenu({ items }: { items: ContextMenuItem[] }) {
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const menu = useDetailsMenu(menuRef, { floating: true });
+  return (
+    <details
+      ref={menuRef}
+      className="reader-ai-menu compact-menu"
+      data-floating-menu="true"
+ >
+      <summary
+        className="reader-ai-trigger"
+        aria-label="AI 邮件工具"
+        aria-haspopup="menu"
+        title="AI 邮件工具"
+ >
+        <Sparkles size={18} aria-hidden="true" />
+        <span>AI</span>
+      </summary>
+      <div
+        className="context-menu-surface context-menu--anchored reader-ai-menu-panel"
+        data-floating-menu-panel="true"
+ >
+        <ContextMenuContent
+          items={items}
+          onClose={menu.closeMenu}
+          ariaLabel="AI 邮件工具"
+          title="AI 工具"
+          note="外部 AI 遵循隐私确认设置"
+ />
+      </div>
+    </details>
+  );
+}
+
 export default function ReaderAiContextActions({
   message,
   renderMenu,
   onComposeFromMessage,
 }: ReaderAiContextActionsProps) {
-  const menuRef = useRef<HTMLDetailsElement>(null);
   const resultRef = useRef<HTMLElement>(null);
   const messageKey = `${message.account_id}:${message.id}`;
   const requestGeneration = useRef(0);
@@ -40,7 +79,6 @@ export default function ReaderAiContextActions({
     setResult({ messageKey, busyAction: null, summary: '', error: '' });
     return () => { requestGeneration.current += 1; };
   }, [messageKey]);
-  const menu = useDetailsMenu(menuRef, { floating: true });
   useWheelContainment(resultRef, Boolean(summary || error));
 
   function updateResult(patch: Partial<Omit<AiResultState, 'messageKey'>>) {
@@ -73,11 +111,9 @@ export default function ReaderAiContextActions({
       const result = await summarizeMessage(source);
       if (!isCurrent()) return;
       updateResult({ summary: result.content.trim() });
-      menu.closeMenu();
     } catch (caught) {
       if (!isCurrent()) return;
       updateResult({ error: aiErrorMessage(caught as AiRequestError) });
-      menu.closeMenu();
     } finally {
       finishRequest(isCurrent);
     }
@@ -94,12 +130,10 @@ export default function ReaderAiContextActions({
         updateResult({ error: 'AI 未生成有效回复正文，请重试。' });
         return;
       }
-      menu.closeMenu();
       onComposeFromMessage(message, 'reply', body);
     } catch (caught) {
       if (!isCurrent()) return;
       updateResult({ error: aiErrorMessage(caught as AiRequestError) });
-      menu.closeMenu();
     } finally {
       finishRequest(isCurrent);
     }
@@ -110,8 +144,8 @@ export default function ReaderAiContextActions({
       id: 'ai-summary',
       label: '总结邮件',
       icon: busyAction === 'summary'
-        ? <Loader2 size={16} className="reader-translation-spinner" />
-        : <MessageSquareText size={16} />,
+        ? <Loader2 size={18} className="reader-translation-spinner" />
+        : <MessageSquareText size={18} />,
       disabled: Boolean(busyAction),
       onSelect: () => void summarize(),
     },
@@ -119,8 +153,8 @@ export default function ReaderAiContextActions({
       id: 'ai-reply',
       label: '生成回复',
       icon: busyAction === 'reply'
-        ? <Loader2 size={16} className="reader-translation-spinner" />
-        : <WandSparkles size={16} />,
+        ? <Loader2 size={18} className="reader-translation-spinner" />
+        : <WandSparkles size={18} />,
       disabled: Boolean(busyAction),
       onSelect: () => void generateReply(),
     },
@@ -128,33 +162,7 @@ export default function ReaderAiContextActions({
 
   return (
     <div className="reader-ai-context">
-      {renderMenu ? renderMenu(menuItems) : <details
-        ref={menuRef}
-        className="reader-ai-menu compact-menu"
-        data-floating-menu="true"
-      >
-        <summary
-          className="reader-ai-trigger"
-          aria-label="AI 邮件工具"
-          aria-haspopup="menu"
-          title="AI 邮件工具"
-        >
-          <Sparkles size={18} aria-hidden="true" />
-          <span>AI</span>
-        </summary>
-        <div
-          className="context-menu-surface context-menu--anchored reader-ai-menu-panel"
-          data-floating-menu-panel="true"
-        >
-          <ContextMenuContent
-            items={menuItems}
-            onClose={menu.closeMenu}
-            ariaLabel="AI 邮件工具"
-            title="AI 工具"
-            note="外部 AI 遵循隐私确认设置"
-          />
-        </div>
-      </details>}
+      {renderMenu ? renderMenu(menuItems) : <ReaderAiMenu items={menuItems} />}
 
       {(summary || error) && (
         <aside
@@ -162,9 +170,9 @@ export default function ReaderAiContextActions({
           className={`reader-ai-result${error ? ' is-error' : ''}`}
           role="status"
           aria-live="polite"
-        >
+ >
           <div>
-            <Sparkles size={16} aria-hidden="true" />
+            <Sparkles size={18} aria-hidden="true" />
             <strong>{error ? 'AI 暂不可用' : 'AI 摘要'}</strong>
           </div>
           <p>{error || summary}</p>
@@ -175,8 +183,8 @@ export default function ReaderAiContextActions({
             onClick={() => {
               updateResult({ summary: '', error: '' });
             }}
-          >
-            <X size={16} />
+ >
+            <X size={18} />
           </button>
         </aside>
       )}

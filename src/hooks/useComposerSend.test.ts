@@ -232,6 +232,8 @@ describe('attachment-safe composer submission', () => {
     const message = { id: 7, account_id: 1, sender_name: 'Sender', sender_email: 'a@example.com', recipients: 'me@example.com', received_at: '2026-10-30T00:00:00Z', subject: 'First', body: '', snippet: '' } as Message;
     options.getQuickReplySnapshot.mockReturnValue({ key: '1:7', body: '保留回复', revision: 1 });
     await act(async () => { await result.current.sendQuickReply(message); });
+    expect(result.current.quickReplyIssues.get('1:7')?.kind).toBe('uncertain');
+    expect(result.current.quickReplyIssues.has('1:8')).toBe(false);
     await act(async () => { await result.current.sendQuickReply(message); });
     expect(mockInvoke.mock.calls.filter(([command]) => command === 'send_message')).toHaveLength(1);
     options.getQuickReplySnapshot.mockReturnValue({ key: '1:8', body: '另一封回复', revision: 1 });
@@ -256,5 +258,31 @@ describe('attachment-safe composer submission', () => {
     await act(async () => { await result.current.sendQuickReply({ ...sent, recipients: '', cc: '' }); });
     expect(mockInvoke).not.toHaveBeenCalled();
     expect(options.setStatus).toHaveBeenLastCalledWith('请展开回复，在写信窗口确认收件人后发送。');
+  });
+
+  it('keeps a failed reply snapshot for retry and clears its issue after confirmed delivery', async () => {
+    let attempts = 0;
+    mockInvoke.mockImplementation(async (command) => {
+      if (command === 'enqueue_background_task' || command === 'mark_background_task_running') return { id: 42 };
+      if (command === 'send_message') {
+        if (++attempts === 1) throw new Error('发送服务器暂时拒绝连接');
+        return 100;
+      }
+      if (command === 'list_outbox') return [];
+      return {};
+    });
+    const { result, options } = setup();
+    const message = { id: 7, account_id: 1, sender_name: 'Sender', sender_email: 'a@example.com', subject: 'First', body: '', snippet: '' } as Message;
+    const snapshot = { key: '1:7', body: '待重试内容', revision: 'reply-version' };
+    options.getQuickReplySnapshot.mockReturnValue(snapshot);
+    await act(async () => { await result.current.sendQuickReply(message); });
+    expect(result.current.quickReplyIssues.get(snapshot.key)).toEqual({
+      kind: 'failed', message: expect.stringContaining('正文已保留，可重试'),
+    });
+    expect(options.clearSubmittedQuickReply).not.toHaveBeenCalled();
+    await act(async () => { await result.current.sendQuickReply(message); });
+    expect(attempts).toBe(2);
+    expect(result.current.quickReplyIssues.has(snapshot.key)).toBe(false);
+    expect(options.clearSubmittedQuickReply).toHaveBeenCalledExactlyOnceWith(snapshot);
   });
 });

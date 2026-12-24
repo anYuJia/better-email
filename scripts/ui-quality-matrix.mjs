@@ -1,52 +1,12 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-async function checkKeyboardComposer(cdp, { clickButton, fillInput, evalInPage, waitForExpression }) {
-  await clickButton(cdp, '展开抄送和密送', "document.querySelector('.composer')");
-  await fillInput(cdp, '.composer input[aria-label="收件人"]',
-    Array.from({ length: 8 }, (_, index) => `recipient${index}@example.com,`).join(' '));
-  await evalInPage(cdp, "document.querySelector('.composer-richtext-body').focus()");
-  await cdp.send('Input.insertText', { text: '键盘遮挡测试\n'.repeat(40) + '保留光标' });
-  try {
-    // Keep the layout viewport at full size, as when a mobile keyboard
-    // reduces and pans the visual viewport after the field already has focus.
-    await evalInPage(cdp, `Object.defineProperties(visualViewport, {
-      height: { value: 360, configurable: true }, offsetTop: { value: 38, configurable: true }
-    }); visualViewport.dispatchEvent(new Event('resize'))`);
-    await waitForExpression(cdp, `(() => {
-      const fields = document.querySelector('.composer-primary-fields').getBoundingClientRect();
-      const send = document.querySelector('.composer-send-primary').getBoundingClientRect();
-      const selection = getSelection();
-      const caret = selection.rangeCount && selection.getRangeAt(0).getBoundingClientRect();
-      return document.activeElement.matches('.composer-richtext-body')
-        && caret.height > 0 && caret.top >= fields.top - 1 && caret.bottom <= fields.bottom + 1
-        && send.top >= 38 && send.bottom <= 398;
-    })()`);
-    await clickButton(cdp, '更多写信工具', "document.querySelector('.composer')");
-    await waitForExpression(cdp, `(() => {
-      const bounds = document.querySelector('.composer-advanced-popover[role=menu]')?.getBoundingClientRect();
-      return bounds?.height > 0 && bounds.top >= 49 && bounds.bottom <= 387;
-    })()`);
-    await evalInPage(cdp, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-    await clickButton(cdp, '发送选项', "document.querySelector('.composer')");
-    await clickButton(cdp, '定时发送…', "document.querySelector('.composer-send-menu')");
-    await waitForExpression(cdp, `(() => {
-      const bounds = document.querySelector('.composer-schedule-picker-popover')?.getBoundingClientRect();
-      return bounds?.height > 0 && bounds.top >= 49 && bounds.bottom <= 387;
-    })()`);
-    await evalInPage(cdp, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-    await clickButton(cdp, '关闭写信窗口', "document.querySelector('.composer')");
-    await waitForExpression(cdp, `(() => {
-      const controls = [...document.querySelectorAll('.composer-close-dialog button')];
-      return controls.length >= 3 && controls.every(button => {
-        const r = button.getBoundingClientRect(); return r.top >= 38 && r.bottom <= 398 && r.height >= 44;
-      });
-    })()`);
-    await clickButton(cdp, '继续编辑', "document.querySelector('.composer-close-dialog')");
-    await waitForExpression(cdp, "document.querySelector('.composer-richtext-body')?.textContent.endsWith('保留光标')");
-  } finally {
-    await evalInPage(cdp, "delete visualViewport.height; delete visualViewport.offsetTop; visualViewport.dispatchEvent(new Event('resize'))");
-  }
+function scalePageText(cdp, evalInPage, scale) {
+  return evalInPage(cdp, `(() => {
+    const elements = [...document.querySelectorAll('body *')];
+    const sizes = elements.map((element) => [element, element.dataset.qaFontBase || getComputedStyle(element).fontSize]);
+    for (const [element, size] of sizes) { element.dataset.qaFontBase = size; element.style.fontSize = parseFloat(size) * ${scale} + 'px'; }
+  })()`);
 }
 
 // Runs in the same isolated mock profile as the functional UI smoke. Text
@@ -68,11 +28,7 @@ export async function runQualityMatrix(cdp, api) {
     await evalInPage(cdp, `localStorage.setItem('better-email.theme-mode', '${theme}'); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
     await waitForExpression(cdp, "document.querySelector('.message-card-main') && document.querySelector('.reader h1, .mobile-inbox-title')");
     const check = async (surface) => {
-      if (scale !== 1) await evalInPage(cdp, `(() => {
-        const elements = [...document.querySelectorAll('body *')];
-        const sizes = elements.map((element) => [element, element.dataset.qaFontBase || getComputedStyle(element).fontSize]);
-        for (const [element, size] of sizes) { element.dataset.qaFontBase = size; element.style.fontSize = parseFloat(size) * ${scale} + 'px'; }
-      })()`);
+      if (scale !== 1) await scalePageText(cdp, evalInPage, scale);
       await waitForExpression(cdp, "document.getAnimations().every((animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity)");
       if (surface === 'threads') await waitForExpression(cdp, "[...document.querySelectorAll('.thread-list-item')].every(el => el.firstElementChild.getBoundingClientRect().height <= el.getBoundingClientRect().height + 1)");
       const geometry = await evalInPage(cdp, `(() => {
@@ -293,7 +249,6 @@ export async function runQualityMatrix(cdp, api) {
     }
     await clickButton(cdp, '继续编辑', "document.querySelector('.composer-close-dialog')");
     await waitForExpression(cdp, "!document.querySelector('.composer-close-dialog') && document.querySelector('.composer input[aria-label=\"主题\"]')?.value === '关闭确认保留草稿'");
-    if (mobile && theme === 'light' && scale === 1) await checkKeyboardComposer(cdp, api);
     await closeComposer(cdp);
     if (mobile) {
       await evalInPage(cdp, "document.querySelector('[aria-label=\"打开邮箱导航\"]').click()");
@@ -306,7 +261,7 @@ export async function runQualityMatrix(cdp, api) {
       await check('settings-search-results');
       await clickButton(cdp, '撤销发送', "document.querySelector('.mobile-settings-search-results')");
       await waitForExpression(cdp, "document.querySelector('.settings-page')");
-      await waitForExpression(cdp, "document.activeElement?.getAttribute('data-settings-section') === 'sending'");
+      await waitForExpression(cdp, "document.activeElement?.getAttribute('data-settings-search-control') === 'undo-send-delay'");
     } else {
       await clickButton(cdp, '设置', "document.querySelector('.sidebar-footer, .narrow-navigation')");
       await waitForExpression(cdp, "document.querySelector('.settings-page')");
@@ -367,15 +322,6 @@ export async function runQualityMatrix(cdp, api) {
       if (overflow) throw new Error(`Long/empty/large content overflow: ${w}/${scenario}: ${JSON.stringify(overflow)}`);
       await captureScreenshot(cdp, `quality-${w}x${h}-${scenario}`);
       if (scenario === 'long-text') {
-        const titleIsClamped = `(() => {
-          const h = document.querySelector('.reader h1');
-          return h && h.scrollHeight > h.clientHeight + 1 && h.clientHeight <= 3 * parseFloat(getComputedStyle(h).lineHeight) + 1;
-        })()`;
-        await waitForExpression(cdp, titleIsClamped);
-        await clickButton(cdp, '展开完整主题', "document.querySelector('.reader')");
-        await waitForExpression(cdp, "document.querySelector('.reader h1').scrollHeight <= document.querySelector('.reader h1').clientHeight + 1");
-        await clickButton(cdp, '收起完整主题', "document.querySelector('.reader')");
-        await waitForExpression(cdp, titleIsClamped);
         await waitForExpression(cdp, "document.querySelector('.quick-reply')");
         const savedOffset = await evalInPage(cdp, `(async () => {
           const panel = document.querySelector('.reader-panel');
@@ -406,6 +352,26 @@ export async function runQualityMatrix(cdp, api) {
       }
     }
   }
+  await setUiViewport(cdp, 960, 640);
+  await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+  await waitForExpression(cdp, "document.querySelector('.reader-sender-name')?.textContent.trim() === 'Security Team' && document.querySelector('.reader-actions')");
+  await scalePageText(cdp, evalInPage, 2);
+  const readerIdentity = await evalInPage(cdp, `(() => {
+    const sender = document.querySelector('.reader-sender');
+    const name = sender.querySelector('.reader-sender-name');
+    const address = sender.querySelector('.reader-sender-email');
+    const toolbar = document.querySelector('.reader-header .reader-actions');
+    return {
+      identityFits: [name, address].every(el => el.scrollWidth <= el.clientWidth + 1),
+      toolbarBelowSender: toolbar.getBoundingClientRect().top >= sender.getBoundingClientRect().bottom,
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    };
+  })()`);
+  if (!readerIdentity.identityFits || !readerIdentity.toolbarBelowSender || readerIdentity.overflow) {
+    throw new Error('Reader identity at 960×640 and 200%: ' + JSON.stringify(readerIdentity));
+  }
+  results.push({ w: 960, h: 640, scale: 2, surface: 'reader-identity', ...readerIdentity });
+  await captureScreenshot(cdp, 'quality-960x640-200-reader-identity');
   await setUiViewport(cdp, 1440, 900);
   await evalInPage(cdp, `location.href = ${JSON.stringify(url)}`);
   await waitForExpression(cdp, "document.querySelectorAll('.message-card-main').length > 5 && document.querySelector('.reader h1')");

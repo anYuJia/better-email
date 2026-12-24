@@ -241,7 +241,6 @@ function composer() {
       templateName=""
       richComposer={false}
       dropActive={false}
-      status=""
       autosave={null}
       onMinimize={vi.fn()}
       onRestore={vi.fn()}
@@ -519,25 +518,44 @@ describe('ComposerWindow focus lifecycle', () => {
       },
     }));
 
-    expect(screen.getByText('已在本机暂存')).not.toBeNull();
-    expect(screen.getByText('已在本机暂存').title).toContain('保存到草稿箱');
+    expect(screen.getByText('草稿已保存')).not.toBeNull();
+    expect(screen.getByText('草稿已保存').title).toContain('保存到草稿箱');
     expect(screen.queryByText(/已备份恢复点/)).toBeNull();
   });
 
-  it('shows explicit draft-saving progress instead of a stale autosave timestamp', () => {
-    const draft = { ...emptyDraft, subject: '待保存邮件' };
+  it('does not treat a mailbox or settings failure as a draft save failure', () => {
+    const draft = { ...emptyDraft, subject: '写信仍在继续' };
+    const onSaveDraft = vi.fn();
+    const onRetryAutosave = vi.fn();
     render(cloneElement(composer(), {
       draft,
-      status: '正在保存草稿…',
-      autosave: {
-        draft,
-        isRichComposer: false,
-        saved_at: '2026-08-23T13:17:00.000Z',
-      },
+      status: '保存失败：通知设置没有保存',
+      autosave: { draft, isRichComposer: false, saved_at: '2026-08-23T13:17:00.000Z', save_state: 'saved' },
+      onSaveDraft,
+      onRetryAutosave,
     }));
 
-    expect(screen.getByText('正在保存草稿…')).not.toBeNull();
-    expect(screen.queryByText(/已自动保存/)).toBeNull();
+    expect(screen.getByText('草稿已保存')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: '重试' })).toBeNull();
+    expect(onSaveDraft).not.toHaveBeenCalled();
+  });
+
+  it('retries recovery in place, not save-and-close, if autosave really fails', () => {
+    const draft = { ...emptyDraft, subject: '保留编辑内容' };
+    const onSaveDraft = vi.fn();
+    const onRetryAutosave = vi.fn();
+    render(cloneElement(composer(), {
+      draft,
+      status: '保存失败：通知设置没有保存',
+      autosave: { draft, isRichComposer: false, saved_at: '', save_state: 'error', save_error: '本地空间不足' },
+      onSaveDraft,
+      onRetryAutosave,
+    }));
+    const header = screen.getByText('草稿保存失败');
+    expect(header.title).toContain('本地空间不足');
+    fireEvent.click(screen.getByRole('button', { name: '重试' }));
+    expect(onRetryAutosave).toHaveBeenCalledOnce();
+    expect(onSaveDraft).not.toHaveBeenCalled();
   });
 
   it('locks the editor and keeps the save menu visible until saving finishes', async () => {
@@ -551,7 +569,7 @@ describe('ComposerWindow focus lifecycle', () => {
     }));
 
     fireEvent.click(screen.getByRole('button', { name: '更多写信工具' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '保存到草稿箱并关闭' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '保存并关闭' }));
 
     const composerPanel = document.querySelector<HTMLElement>('.composer');
     const savingAction = screen.getByRole('menuitem', { name: '正在保存…' });
@@ -559,6 +577,7 @@ describe('ComposerWindow focus lifecycle', () => {
     expect(composerPanel?.getAttribute('aria-busy')).toBe('true');
     expect(composerPanel?.hasAttribute('inert')).toBe(true);
     expect(savingAction.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('正在保存草稿…').getAttribute('data-save-state')).toBe('saving');
 
     await act(async () => {
       finishSave?.();
@@ -579,10 +598,10 @@ describe('ComposerWindow focus lifecycle', () => {
     }));
 
     fireEvent.click(screen.getByRole('button', { name: '更多写信工具' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '保存到草稿箱并关闭' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '保存并关闭' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('menuitem', { name: '保存到草稿箱并关闭' }).hasAttribute('disabled')).toBe(false);
+      expect(screen.getByRole('menuitem', { name: '保存并关闭' }).hasAttribute('disabled')).toBe(false);
       expect(document.querySelector('.composer')?.hasAttribute('inert')).toBe(false);
     });
     expect(onSaveDraft).toHaveBeenCalledTimes(1);
@@ -594,7 +613,7 @@ describe('ComposerWindow focus lifecycle', () => {
     const onSaveDraft = vi.fn().mockResolvedValue({ status, message });
     render(cloneElement(composer(), { onSaveDraft }));
     fireEvent.click(screen.getByRole('button', { name: '更多写信工具' }));
-    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: '保存到草稿箱并关闭' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: '保存并关闭' })); });
 
     expect(screen.getByRole('menu', { name: '更多写信工具' })).not.toBeNull();
     expect(screen.getByText(message)).not.toBeNull();
@@ -609,14 +628,14 @@ describe('ComposerWindow focus lifecycle', () => {
       attachmentImports: [{ id: 'file', filename: '资料.zip', sizeBytes: 10, status, progress: null, error: null, source: 'file', inline: false }],
     }));
     fireEvent.click(screen.getByRole('button', { name: '更多写信工具' }));
-    const save = screen.getByRole('menuitem', { name: '保存到草稿箱并关闭' });
+    const save = screen.getByRole('menuitem', { name: '保存并关闭' });
     expect(save.hasAttribute('disabled')).toBe(true);
     const explanation = document.getElementById(save.getAttribute('aria-describedby')!);
     expect(explanation?.textContent).toContain(status === 'preparing' ? '等待完成' : '重试或移除');
     fireEvent.click(save);
     expect(onSaveDraft).not.toHaveBeenCalled();
     rerender(cloneElement(composer(), { onSaveDraft, attachmentImports: [] }));
-    expect(screen.getByRole('menuitem', { name: '保存到草稿箱并关闭' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('menuitem', { name: '保存并关闭' }).hasAttribute('disabled')).toBe(false);
     expect(document.querySelector('.composer-save-feedback')).toBeNull();
   });
 

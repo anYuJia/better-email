@@ -21,10 +21,18 @@ function ReadyContent({ children, searchTarget }: ReadyContentProps) {
     const content = ref.current;
     const page = content?.closest<HTMLElement>('[data-settings-page]');
     if (!page || page.dataset.settingsPage !== searchTarget.section) return undefined;
-    const target = searchTarget.target
+    const section = searchTarget.target
       ? content?.querySelector<HTMLElement>(`[data-settings-section="${searchTarget.target}"]`)
-      : page.querySelector<HTMLElement>('.settings-page-header');
+      : null;
+    // Some controls are only available for a specific account or provider.
+    const target = section ?? page.querySelector<HTMLElement>('.settings-page-header');
     if (!target) return undefined;
+    const requestedControl = searchTarget.focusControl && section?.querySelector<HTMLElement>(
+      `[data-settings-search-control="${searchTarget.focusControl}"]:not(:disabled):not([aria-disabled="true"])`,
+    );
+    const control = requestedControl && !requestedControl.closest('[hidden], [inert], [aria-hidden="true"]')
+      ? requestedControl : null;
+    const highlight = control?.closest<HTMLElement>('.st-row, .st-switch') ?? target;
     const disclosures = [
       ...(target instanceof HTMLDetailsElement ? [target] : []),
       ...target.querySelectorAll<HTMLDetailsElement>('details'),
@@ -34,19 +42,20 @@ function ReadyContent({ children, searchTarget }: ReadyContentProps) {
     }
     disclosures.forEach((details) => { details.open = true; });
     const previousTabIndex = target.getAttribute('tabindex');
-    target.tabIndex = -1;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({
+    if (!control) target.tabIndex = -1;
+    (control ?? target).focus({ preventScroll: true });
+    highlight.scrollIntoView({
       block: 'center',
       behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
-    target.classList.remove('settings-search-hit');
-    void target.offsetWidth;
-    target.classList.add('settings-search-hit');
-    const timer = window.setTimeout(() => target.classList.remove('settings-search-hit'), 650);
+    highlight.classList.remove('settings-search-hit');
+    void highlight.offsetWidth;
+    highlight.classList.add('settings-search-hit');
+    const timer = window.setTimeout(() => highlight.classList.remove('settings-search-hit'), 650);
     return () => {
       window.clearTimeout(timer);
-      target.classList.remove('settings-search-hit');
+      highlight.classList.remove('settings-search-hit');
+      if (control) return;
       if (previousTabIndex === null) target.removeAttribute('tabindex');
       else target.setAttribute('tabindex', previousTabIndex);
     };

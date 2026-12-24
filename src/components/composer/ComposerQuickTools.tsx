@@ -17,7 +17,7 @@ import {
   Type,
   Underline,
   Undo2,
-} from 'lucide-react';
+} from '../icons';
 import type { DraftInput } from '../../app/types';
 import { CustomSelect } from '../settings/accounts/CustomSelect';
 import {

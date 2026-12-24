@@ -21,7 +21,7 @@
 
   /* Semantic colour roles */
   --color-canvas: oklch(0.982 0.003 var(--primitive-hue-neutral));
-  --color-surface-sidebar: oklch(0.961 0.001 var(--primitive-hue-neutral));
+  --color-surface-sidebar: oklch(0.977 0.001 var(--primitive-hue-neutral));
   --color-surface-list: oklch(0.991 0.001 var(--primitive-hue-neutral));
   --color-surface-reader: oklch(1 0 var(--primitive-hue-paper));
   --color-surface-raised: oklch(1 0 var(--primitive-hue-paper));

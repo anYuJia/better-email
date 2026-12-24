@@ -13,7 +13,7 @@ import {
   ShieldOff,
   Sparkles,
   Trash2,
-} from 'lucide-react';
+} from '../icons';
 import { canSnoozeRole } from '../../app/snooze';
 import {
   canArchiveMessageRole,
@@ -60,13 +60,35 @@ type ReaderToolbarProps = {
   onUnsnooze: () => void;
   onSnooze: () => void;
   onExportMessage: () => void;
-  onFetchBody: (isSilent?: boolean) => void | Promise<void>;
+  onFetchBody: () => void;
   onMarkNotSpam: () => void;
   onMarkAsSpam: () => void;
   onPermanentlyDelete: () => void;
   onEmptyTrash: () => void;
   onMoveToFolder: (folder: Folder) => void;
 };
+
+function ReaderMoreMenu({ items }: { items: ContextMenuItem[] }) {
+  const moreMenuRef = useRef<HTMLDetailsElement>(null);
+  const moreMenu = useDetailsMenu(moreMenuRef, { floating: true });
+  return (
+    <details
+      className="reader-more-menu compact-menu"
+      ref={moreMenuRef}
+      data-floating-menu="true"
+ >
+      <summary className="icon-only-summary" title="更多操作" aria-label="更多操作">
+        <MoreHorizontal size={18} aria-hidden="true" />
+      </summary>
+      <div
+        className="context-menu-surface context-menu--anchored reader-more-menu-panel"
+        data-floating-menu-panel="true"
+ >
+        <ContextMenuContent items={items} onClose={moreMenu.closeMenu} ariaLabel="邮件操作" />
+      </div>
+    </details>
+  );
+}
 
 function ReaderToolbar({
   selected,
@@ -108,8 +130,6 @@ function ReaderToolbar({
   const canArchive = canArchiveMessageRole(selected.folder_role);
   const canSnooze = canSnoozeRole(selected.folder_role);
   const isSnoozed = selected.folder_role === 'snoozed';
-  const moreMenuRef = useRef<HTMLDetailsElement>(null);
-  const moreMenu = useDetailsMenu(moreMenuRef, { floating: true });
   const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth <= 720);
   useEffect(() => {
     const media = window.matchMedia?.('(max-width: 720px)');
@@ -188,17 +208,32 @@ function ReaderToolbar({
     {
       id: 'export-eml',
       label: '导出 EML',
-      icon: <Download size={16} />,
+      icon: <Download size={18} />,
       separatorBefore: true,
       onSelect: onExportMessage,
     },
     ...(isMobileViewport
       ? [
+          ...(selected.folder_role === 'snoozed'
+            ? [{
+                id: 'menu-unsnooze',
+                label: '取消稍后处理',
+                icon: <Clock size={18} />,
+                onSelect: onUnsnooze,
+              }]
+            : canSnooze
+              ? [{
+                  id: 'menu-snooze',
+                  label: '稍后处理',
+                  icon: <Clock size={18} />,
+                  onSelect: onSnooze,
+                }]
+              : []),
           ...(!isDraft && needsTranslation
               ? [{
                 id: 'menu-translate',
                 label: translationActionLabel,
-                icon: <Languages size={16} />,
+                icon: <Languages size={18} />,
                 onSelect: canToggleTranslation ? onToggleTranslation : onTranslateMessage,
               }]
             : []),
@@ -208,22 +243,22 @@ function ReaderToolbar({
       ? [{
           id: 'fetch-body',
           label: '重新获取正文',
-          icon: <RefreshCw size={16} />,
-          onSelect: () => void onFetchBody(false),
+          icon: <RefreshCw size={18} />,
+          onSelect: onFetchBody,
         }]
       : []),
     ...(!isDraft && selected.sender_email.trim()
       ? [{
           id: 'sender-safety',
           label: '发件人安全',
-          icon: <ShieldCheck size={16} />,
+          icon: <ShieldCheck size={18} />,
           separatorBefore: true,
           children: [
             ...(!selectedSenderTrusted && !selectedExternalBlocked
               ? [{
                   id: 'trust-sender',
                   label: '信任发件人',
-                  icon: <ShieldCheck size={16} />,
+                  icon: <ShieldCheck size={18} />,
                   onSelect: () => onTrustRemoteImages('sender'),
                 }]
               : []),
@@ -231,14 +266,14 @@ function ReaderToolbar({
               ? [{
                   id: 'trust-domain',
                   label: `信任 ${selectedSenderDomain}`,
-                  icon: <ShieldCheck size={16} />,
+                  icon: <ShieldCheck size={18} />,
                   onSelect: () => onTrustRemoteImages('domain'),
                 }]
               : []),
             {
               id: 'block-sender',
               label: '阻止该发件人',
-              icon: <ShieldOff size={16} />,
+              icon: <ShieldOff size={18} />,
               onSelect: onBlockSender,
             },
           ],
@@ -251,29 +286,25 @@ function ReaderToolbar({
     readerMenuItems.push({
       id: 'empty-trash',
       label: '清空废纸篓',
-      icon: <Trash2 size={16} />,
+      icon: <Trash2 size={18} />,
       danger: true,
       onSelect: onEmptyTrash,
     });
   }
 
-  const renderMoreMenu = (items: ContextMenuItem[]) => (
-    <details
-      className="reader-more-menu compact-menu"
-      ref={moreMenuRef}
-      data-floating-menu="true"
-    >
-      <summary className="icon-only-summary" title="更多操作" aria-label="更多操作">
-        <MoreHorizontal size={18} aria-hidden="true" />
-      </summary>
-      <div
-        className="context-menu-surface context-menu--anchored reader-more-menu-panel"
-        data-floating-menu-panel="true"
-      >
-        <ContextMenuContent items={items} onClose={moreMenu.closeMenu} ariaLabel="邮件操作" />
-      </div>
-    </details>
-  );
+  const renderDesktopAiMenu = (aiActions: ContextMenuItem[]) => {
+    const items = [...readerMenuItems];
+    const danger = items.findIndex((item) => item.danger);
+    items.splice(danger < 0 ? items.length : danger, 0, {
+      id: 'reader-ai-tools',
+      label: 'AI 邮件工具',
+      detail: '外部 AI 遵循隐私确认设置',
+      icon: <Sparkles size={18} />,
+      separatorBefore: true,
+      children: aiActions,
+    });
+    return <ReaderMoreMenu items={items} />;
+  };
 
   return (
     <header className="reader-header">
@@ -284,21 +315,21 @@ function ReaderToolbar({
           <div className="reader-action-group reader-response-actions" role="group" aria-label="废纸篓操作">
             <button type="button" className="primary-action reader-restore-action"
               title="恢复到收件箱" aria-label="恢复到收件箱" onClick={onRestoreFromTrash}>
-              <RotateCcw size={16} strokeWidth={1.75} />
+              <RotateCcw size={18} />
               <span>恢复</span>
             </button>
           </div>
         ) : isDraft ? (
           <div className="reader-action-group reader-response-actions" role="group" aria-label="草稿操作">
             <button className="primary-action" title="继续编辑草稿" onClick={() => onEditDraft(selected)}>
-              <MailOpen size={16} />
+              <MailOpen size={18} />
               <span>继续编辑</span>
             </button>
           </div>
         ) : canReply ? (
           <div className="reader-action-group reader-response-actions" role="group" aria-label="回复操作">
-            <button type="button" className="primary-action" title="回复" onClick={onReply ?? (() => onComposeFromMessage(selected, 'reply'))}>
-              <Reply size={16} />
+            <button type="button" className="primary-action reader-reply-action" title="回复" onClick={onReply ?? (() => onComposeFromMessage(selected, 'reply'))}>
+              <Reply size={18} />
               <span>回复</span>
             </button>
           </div>
@@ -315,7 +346,7 @@ function ReaderToolbar({
               aria-label="取消稍后处理"
               title="取消稍后处理"
               onClick={onUnsnooze}
-            >
+ >
               <Clock size={18} aria-hidden="true" />
             </button>
           ) : canSnooze && (
@@ -324,7 +355,7 @@ function ReaderToolbar({
               aria-label="稍后处理"
               title="稍后处理"
               onClick={onSnooze}
-            >
+ >
               <Clock size={18} aria-hidden="true" />
             </button>
           )}
@@ -334,16 +365,12 @@ function ReaderToolbar({
             <ReaderAiContextActions
               key={`reader-ai:${selected.account_id}:${selected.id}`}
               message={selected}
-              renderMenu={isMobileViewport ? (aiItems) => renderMoreMenu([
-                ...readerMenuItems.filter(item => !item.danger),
-                { id: 'mobile-ai', label: 'AI 邮件工具', icon: <Sparkles size={16} />, children: aiItems },
-                ...readerMenuItems.filter(item => item.danger),
-              ]) : undefined}
+              renderMenu={isMobileViewport ? undefined : renderDesktopAiMenu}
               onComposeFromMessage={onComposeFromMessage}
-            />
+ />
           </div>
         )}
-        {(!isMobileViewport || isDraft) && renderMoreMenu(readerMenuItems)}
+        {(isDraft || isMobileViewport) && <ReaderMoreMenu items={readerMenuItems} />}
       </div>
       {(metadata || showTranslationAction) && <div className="reader-context-row">
         {metadata}
@@ -355,11 +382,11 @@ function ReaderToolbar({
             aria-label={translationActionLabel === '翻译邮件' ? '翻译为中文' : translationActionLabel}
             onClick={canToggleTranslation ? onToggleTranslation : onTranslateMessage}
             disabled={translationLoading}
-          >
+ >
             {translationLoading ? (
-              <Loader2 size={14} className="reader-translation-spinner" />
+              <Loader2 size={16} className="reader-translation-spinner" />
             ) : (
-              <Languages size={14} />
+              <Languages size={16} />
             )}
             <span>{translationActive ? '显示原文' : translationCompleted ? '显示译文' : '翻译为中文'}</span>
           </button>

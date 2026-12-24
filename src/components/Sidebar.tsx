@@ -6,7 +6,7 @@ import {
   MoreHorizontal,
   Settings,
   X,
-} from 'lucide-react';
+} from './icons';
 import type {
   Account,
   AccountScope,
@@ -160,7 +160,7 @@ function Sidebar({
         }
         onCloseNavigation();
       }}
-    >
+ >
       <div className="brand">
         <img
           className="brand-mark brand-glyph"
@@ -169,7 +169,7 @@ function Sidebar({
           width={28}
           height={28}
           draggable={false}
-        />
+ />
         <div>
           <strong>Better Email</strong>
         </div>
@@ -180,8 +180,8 @@ function Sidebar({
             data-narrow-sidebar-close
             aria-label="关闭邮箱导航"
             onClick={onCloseNavigation}
-          >
-            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+ >
+            <X size={18}  aria-hidden="true" />
           </button>
         )}
       </div>
@@ -193,9 +193,9 @@ function Sidebar({
         onSetDefault={onSetDefaultAccount}
         onAddAccount={onOpenSettings}
         onManageAccounts={onOpenSettings}
-      />
+ />
       <button type="button" className="compose-button" onClick={onCompose} onPointerEnter={onComposeIntent} onFocus={onComposeIntent}>
-        <PenLine size={18} strokeWidth={1.75} aria-hidden="true" /> <span>写邮件</span>
+        <PenLine size={18}  aria-hidden="true" /> <span>写邮件</span>
       </button>
       <SidebarFolderNavigation
         folders={folders}
@@ -212,7 +212,7 @@ function Sidebar({
         onMarkFolderRead={onMarkFolderRead}
         onEmptyTrash={onEmptyTrash}
         onFavoriteChange={onFolderFavoriteChange}
-      />
+ />
 
 
       <div className={`sidebar-footer${activeTasks.length > 0 ? ' has-sync-status' : ''}`}>
@@ -237,7 +237,7 @@ function Sidebar({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={progress}
-                  >
+ >
                     <span style={{ transform: `scaleX(${progress / 100})` }} />
                   </div>
                   {task.status === 'queued' && (
@@ -256,19 +256,19 @@ function Sidebar({
             onFocus={onSettingsIntent}
             onPointerDown={onSettingsPressIntent ?? onSettingsIntent}
             onClick={onOpenSettings}
-          >
-            <Settings size={16} strokeWidth={1.75} aria-hidden="true" /> <span>设置</span>
+ >
+            <Settings size={18}  aria-hidden="true" /> <span>设置</span>
           </button>
           <button
             className="settings-button shortcut-help-button"
             data-no-tooltip
             onClick={onOpenShortcuts}
-          >
-            <Keyboard size={16} strokeWidth={1.75} aria-hidden="true" /> <span>快捷键</span>
+ >
+            <Keyboard size={18}  aria-hidden="true" /> <span>快捷键</span>
           </button>
         {import.meta.env.VITE_BETTER_EMAIL_UI_MOCK === '1' && (
           <details ref={toolsMenuRef} className="sidebar-tools" data-floating-menu="true">
-            <summary aria-label="更多邮箱工具" title="更多邮箱工具"><MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" /></summary>
+            <summary aria-label="更多邮箱工具" title="更多邮箱工具"><MoreHorizontal size={18}  aria-hidden="true" /></summary>
             <div className="sidebar-tool-stack" data-floating-menu-panel="true">
               <form
                 className="saved-search-form"
@@ -276,12 +276,12 @@ function Sidebar({
                   event.preventDefault();
                   onSaveCurrentSearch();
                 }}
-              >
+ >
                 <input
                   value={savedSearchName}
                   placeholder="保存当前搜索"
                   onChange={(event) => onSavedSearchNameChange(event.target.value)}
-                />
+ />
                 <button type="submit">保存</button>
               </form>
               {savedSearches.length > 0 && (
@@ -304,12 +304,12 @@ function Sidebar({
                   event.preventDefault();
                   onCreateCustomFolder();
                 }}
-              >
+ >
                 <input
                   value={customFolderName}
                   placeholder="新建文件夹"
                   onChange={(event) => onCustomFolderNameChange(event.target.value)}
-                />
+ />
                 <button type="submit">添加</button>
               </form>
             </div>

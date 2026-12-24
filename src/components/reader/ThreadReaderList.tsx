@@ -8,7 +8,7 @@ import {
   Star,
   Volume2,
   VolumeX,
-} from 'lucide-react';
+} from '../icons';
 import {
   buildMessageCollectionActionState,
   collectionActionDetail,
@@ -22,6 +22,7 @@ import {
 } from '../messageContextMenu';
 import { ContextMenuContent, type ContextMenuItem } from '../ContextMenu';
 import SenderIdentity from './SenderIdentity';
+import ReaderAccountSource from './ReaderAccountSource';
 import ReaderSubject from './ReaderSubject';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -39,6 +40,7 @@ type ThreadReaderListProps = {
   /** 同一会话从成员视图返回时保留已展开的历史窗口。 */
   restoreVisibleCount?: number;
   onVisibleCountChange?: (count: number) => void;
+  showAccountSource?: boolean;
   folders: Folder[];
   labels: Label[];
   onSelectMessage: (messageId: number) => void;
@@ -58,6 +60,7 @@ function ThreadReaderList({
   restoreMemberId,
   restoreVisibleCount,
   onVisibleCountChange,
+  showAccountSource = false,
   folders,
   labels,
   onSelectMessage,
@@ -124,7 +127,7 @@ function ThreadReaderList({
   contextItems.splice(Math.min(2, contextItems.length), 0, {
     id: 'thread-mute',
     label: activeThread.is_muted ? '取消静音会话' : '静音会话',
-    icon: activeThread.is_muted ? <Volume2 size={15} /> : <VolumeX size={15} />,
+    icon: activeThread.is_muted ? <Volume2 size={16} /> : <VolumeX size={16} />,
     separatorBefore: true,
     onSelect: onToggleThreadMute,
   });
@@ -134,14 +137,14 @@ function ThreadReaderList({
     {
       id: 'thread-reply-all',
       label: '回复全部',
-      icon: <ReplyAll size={15} />,
+      icon: <ReplyAll size={16} />,
       disabled: !replyTarget,
       onSelect: () => replyTarget && onComposeFromMessage(replyTarget, 'replyAll'),
     },
     {
       id: 'thread-forward',
       label: '转发最新邮件',
-      icon: <Forward size={16} />,
+      icon: <Forward size={18} />,
       disabled: !replyTarget,
       onSelect: () => replyTarget && onComposeFromMessage(replyTarget, 'forward'),
     },
@@ -157,12 +160,12 @@ function ThreadReaderList({
           <div className="reader-action-group reader-response-actions" role="group" aria-label="回复操作">
             <button
               type="button"
-              className="primary-action"
+              className="primary-action reader-reply-action"
               title="回复最新邮件"
               disabled={!replyTarget}
               onClick={() => replyTarget && onComposeFromMessage(replyTarget, 'reply')}
-            >
-              <Reply size={16} />
+ >
+              <Reply size={18} />
               <span>回复</span>
             </button>
           </div>
@@ -172,7 +175,7 @@ function ThreadReaderList({
               title={threadStates.actionState.allStarred ? '取消整个会话星标' : '添加整个会话星标'}
               aria-label={threadStates.actionState.allStarred ? '取消整个会话星标' : '添加整个会话星标'}
               onClick={() => starEntry && runEntry(starEntry)}
-            >
+ >
               <Star size={18} fill={threadStates.actionState.allStarred ? 'currentColor' : 'none'} aria-hidden="true" />
             </button>
             <button
@@ -183,7 +186,7 @@ function ThreadReaderList({
                 ? `归档 · ${collectionActionDetail(archiveEntry.messages.length, threadStates.actionState.totalCount)}`
                 : '会话中没有可归档的邮件'}
               onClick={() => archiveEntry && runEntry(archiveEntry)}
-            >
+ >
               <Archive size={18} aria-hidden="true" />
             </button>
           </div>
@@ -191,19 +194,19 @@ function ThreadReaderList({
             className="reader-more-menu compact-menu"
             ref={moreMenuRef}
             data-floating-menu="true"
-          >
+ >
             <summary className="icon-only-summary" title="更多会话操作" aria-label="更多会话操作">
               <MoreHorizontal size={18} aria-hidden="true" />
             </summary>
             <div
               className="context-menu-surface context-menu--anchored reader-more-menu-panel"
               data-floating-menu-panel="true"
-            >
+ >
               <ContextMenuContent
                 items={threadMenuItems}
                 onClose={moreMenu.closeMenu}
                 ariaLabel="会话操作"
-              />
+ />
             </div>
           </details>
         </div>
@@ -229,7 +232,7 @@ function ThreadReaderList({
             role="button"
             tabIndex={0}
             aria-current={message.id === selectedId ? 'true' : undefined}
-            aria-label={`查看会话中的邮件：${message.sender_name || message.sender_email}，${message.subject || '无主题'}，${formatDate(message.received_at)}`}
+            aria-label={`查看会话中的邮件：${message.sender_name || message.sender_email}，${message.subject || '无主题'}，${formatDate(message.received_at)}${showAccountSource && message.account_email ? `，所属账号：${message.account_email}` : ''}`}
             onClick={(event) => {
               if (event.target instanceof Element && event.target.closest('button, [role="dialog"]')) return;
               onSelectMessage(message.id);
@@ -240,17 +243,18 @@ function ThreadReaderList({
               event.preventDefault();
               onSelectMessage(message.id);
             }}
-          >
+ >
             <header>
               <SenderIdentity message={message} />
               <time>{formatDate(message.received_at)}</time>
             </header>
+            {showAccountSource && message.account_email && <ReaderAccountSource email={message.account_email} />}
             <p>{message.snippet}</p>
             <div className="message-chips">
               <span>{folders.find((folder) => folder.id === message.folder_id)?.name
                 ?? folders.find((folder) => folder.role === message.folder_role)?.name ?? message.folder_role}</span>
               {message.labels.map((label) => <span key={label}>{label}</span>)}
-              {message.attachment_count > 0 && <span><File size={12} /> {message.attachment_count}</span>}
+              {message.attachment_count > 0 && <span><File size={16} /> {message.attachment_count}</span>}
             </div>
           </section>
         ))}

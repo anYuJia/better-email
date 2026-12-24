@@ -1502,7 +1502,7 @@ async function captureComposeReferenceFixture(cdp) {
     await waitForExpression(cdp, "[...document.querySelectorAll('.composer-contact-row')].some((row) => row.innerText.includes('李俊（东华）') && row.innerText.includes('已添加'))");
     await closeComposeContacts(cdp);
     await waitForExpression(cdp, "!document.querySelector('.composer-richtext-body')?.textContent?.trim() && !document.querySelector('.composer textarea[placeholder=\"正文\"]')?.value?.trim()");
-    await waitForExpression(cdp, "document.querySelector('.composer-autosave-status')?.textContent.includes('已在本机暂存') && document.querySelector('.composer-autosave-status')?.title.includes('11:05')", 12_000);
+    await waitForExpression(cdp, "document.querySelector('.composer-autosave-status')?.textContent.includes('草稿已保存') && document.querySelector('.composer-autosave-status')?.title.includes('11:05')", 12_000);
 
     await evalInPage(cdp, "document.querySelector('.composer-send-menu-trigger')?.click()");
     await waitForExpression(cdp, "document.querySelector('.composer-send-menu')");
@@ -1518,7 +1518,7 @@ async function captureComposeReferenceFixture(cdp) {
     await clickButton(cdp, '00', "document.querySelector('.composer-schedule-time-options')");
     await clickButton(cdp, '确定', "document.querySelector('.composer-schedule-picker-popover')");
     await waitForExpression(cdp, "document.querySelector('.composer-schedule-status') && document.querySelector('.composer-schedule-picker-trigger')?.innerText.includes('8月28日 09:00')");
-    await waitForExpression(cdp, "document.querySelector('.composer-autosave-status')?.textContent.includes('已在本机暂存') && document.querySelector('.composer-autosave-status')?.title.includes('11:05')", 12_000);
+    await waitForExpression(cdp, "document.querySelector('.composer-autosave-status')?.textContent.includes('草稿已保存') && document.querySelector('.composer-autosave-status')?.title.includes('11:05')", 12_000);
 
     await openComposeContacts(cdp);
     const compactSnapshot = await composeLayoutSnapshot(cdp);
@@ -1600,7 +1600,7 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.app-shell') && document.body.innerText.includes('Better Email')");
 
     if (process.env.BETTER_EMAIL_UI_NAVIGATION === '1') {
-      await runNavigationQuality(cdp, { evalInPage, setUiViewport, waitForExpression, captureScreenshot, url, captureDir });
+      await runNavigationQuality(cdp, { evalInPage, setUiViewport, waitForExpression, captureScreenshot, clickButton, fillInput, url, captureDir });
       console.log('[ui-smoke] ALL_ASSERTIONS_PASSED');
       return;
     }
@@ -1905,13 +1905,13 @@ async function main() {
     await openSearchScopeMenu();
     await waitForExpression(cdp, "document.querySelector('.search-scope-menu[open]') && document.querySelector('.search-scope-menu').innerText.includes('当前文件夹') && document.querySelector('.search-scope-menu').innerText.includes('当前账号') && document.querySelector('.search-scope-menu').innerText.includes('全部账号')");
     await clickButton(cdp, '当前账号', "document.querySelector('.search-scope-menu')");
-    await waitForExpression(cdp, "[...document.querySelectorAll('.message-card')].some((item) => item.textContent.includes('Current account archive search sample')) && document.querySelector('.search-scope-menu summary')?.textContent.includes('账号')");
+    await waitForExpression(cdp, "[...document.querySelectorAll('.message-card')].some((item) => item.textContent.includes('Current account archive search sample')) && document.querySelector('.search-scope-menu summary')?.getAttribute('aria-label') === '搜索范围：demo@better-email.local'");
     await openSearchScopeMenu();
     await waitForExpression(cdp, "document.querySelector('.search-scope-menu[open] [data-floating-menu-panel]')?.matches(':popover-open')");
     await clickButton(cdp, '全部账号', "document.querySelector('.search-scope-menu')");
     await fillInput(cdp, '.search-box input', 'Global account search sample');
     await evalInPage(cdp, "document.querySelector('.search-box').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));");
-    await waitForExpression(cdp, "[...document.querySelectorAll('.message-card')].some((item) => item.textContent.includes('Global account search sample')) && document.querySelector('.search-scope-menu summary')?.textContent.includes('全部')");
+    await waitForExpression(cdp, "[...document.querySelectorAll('.message-card')].some((item) => item.textContent.includes('Global account search sample')) && document.querySelector('.search-scope-menu summary')?.getAttribute('aria-label') === '搜索范围：全部已同步邮箱'");
     await evalInPage(cdp, "document.querySelector('.search-clear-button').click()");
     await waitForExpression(cdp, "document.querySelector('.search-box input').value === '' && document.querySelector('.search-scope-menu summary')?.textContent.includes('文件夹') && !document.querySelector('.mailbox-load-state')");
     await evalInPage(cdp, "document.querySelector('.message-list').scrollTop = 0");
@@ -2027,7 +2027,7 @@ async function main() {
     await waitForExpression(cdp, "[...document.querySelectorAll('.composer-recipient-chip-copy')].some((item) => item.getAttribute('title') === 'ada@example.com')");
     await fillInput(cdp, '.composer input[aria-label="主题"]', 'Smoke Draft Flow');
     await fillComposerBody(cdp, '保存草稿路径验证');
-    await waitForExpression(cdp, "JSON.parse(localStorage.getItem('better-email.composerAutosave')).draft.subject === 'Smoke Draft Flow' && (JSON.parse(localStorage.getItem('better-email.composerAutosave')).draft.body ?? '').includes('保存草稿路径验证') && document.body.innerText.includes('已在本机暂存')");
+    await waitForExpression(cdp, "JSON.parse(localStorage.getItem('better-email.composerAutosave')).draft.subject === 'Smoke Draft Flow' && (JSON.parse(localStorage.getItem('better-email.composerAutosave')).draft.body ?? '').includes('保存草稿路径验证') && document.body.innerText.includes('草稿已保存')");
     await cdp.send('Page.reload', { ignoreCache: true });
     await waitForExpression(cdp, "document.querySelector('.app-shell') && document.body.innerText.includes('Better Email')");
     await waitForExpression(cdp, "document.querySelectorAll('.message-card').length >= 2");
@@ -2264,7 +2264,7 @@ async function main() {
     await waitForExpression(cdp, "(() => { const rich = document.querySelector('.composer-richtext-body'); if (rich) return (rich.textContent ?? '').includes('Better Email Support'); const plain = document.querySelector('.composer textarea[placeholder=\\\"正文\\\"]'); return Boolean(plain && (plain.value ?? '').includes('Better Email Support')); })()");
     await clickButton(cdp, '更多写信工具', "document.querySelector('.composer')");
     await waitForExpression(cdp, "document.querySelector('.composer-more-popover')");
-    await clickButton(cdp, '保存到草稿箱并关闭', "document.querySelector('.composer-more-popover')");
+    await clickButton(cdp, '保存并关闭', "document.querySelector('.composer-more-popover')");
     await waitForExpression(cdp, "document.body.innerText.includes('同步到远端草稿箱')");
     await closeComposer(cdp);
 
@@ -2358,8 +2358,9 @@ async function main() {
     );
     await waitForExpression(cdp, "(() => { const status = document.querySelector('.status-line')?.innerText || ''; const match = status.match(/已选择当前列表\\s*(\\d+)\\s*封邮件/); const selected = document.querySelector('.list-summary [aria-live=polite]')?.innerText || ''; const selectedMatch = selected.match(/已选\\s*(\\d+)/); return Boolean(match && selectedMatch) && selectedMatch[1] === match[1] && Number(match[1]) >= (window.__bulkShortcutVisibleCount || 0); })()");
     await evalInPage(cdp, "(() => { const match = (document.querySelector('.status-line')?.innerText || '').match(/已选择当前列表 (\\d+) 封邮件/); if (!match) throw new Error('Keyboard select-all count not found'); window.__bulkShortcutCount = Number(match[1]); })()");
+    await waitForExpression(cdp, "(() => { const action = [...document.querySelectorAll('.bulk-more-menu button')].find((button) => button.textContent.includes('星标')); return Boolean(action?.title && action.title.includes(`/${window.__bulkShortcutCount} 封可处理`)); })()");
     await evalInPage(cdp, "(() => { const action = [...document.querySelectorAll('.bulk-more-menu button')].find((button) => button.textContent.includes('星标')); const match = action?.title.match(/(\\d+)(?:\\/\\d+)?\\s*封/); if (!match) throw new Error('Bulk star target count not found'); window.__bulkShortcutActionCount = Number(match[1]); window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true })); })()");
-    await waitForExpression(cdp, "(() => { const status = document.querySelector('.status-line')?.innerText || ''; return !document.querySelector('.bulk-toolbar') && status.includes(`${window.__bulkShortcutActionCount} 封邮件`) && (status.includes('已批量添加星标') || status.includes('已批量取消星标')); })()");
+    await waitForExpression(cdp, "(() => { const status = document.querySelector('.status-line')?.innerText || ''; return !document.querySelector('.bulk-toolbar') && status.includes(`${window.__bulkShortcutActionCount} 封邮件`) && (status.includes('已批量添加星标') || status.includes('已批量取消星标')); })()", 30_000);
     await evalInPage(cdp, "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', metaKey: true, bubbles: true, cancelable: true }))");
     await waitForExpression(cdp, "(() => { const selected = document.querySelector('.list-summary [aria-live=polite]')?.innerText || ''; const match = selected.match(/已选\\s*(\\d+)/); return Boolean(match) && Number(match[1]) === window.__bulkShortcutCount; })()");
     await evalInPage(cdp, "window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");

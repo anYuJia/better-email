@@ -22,7 +22,7 @@ import MobileInboxHeader from './components/mobile/MobileInboxHeader';
 import MobileBottomNav from './components/mobile/MobileBottomNav';
 import MobileMailboxSheet from './components/mobile/MobileMailboxSheet';
 import MobileScreenSurface from './components/mobile/MobileScreenSurface';
-import { backFromMobileDestination, pushMobileDestination } from './app/mobileOverlayHistory';
+import { backFromMobileDestination } from './app/mobileOverlayHistory';
 import useMobileNavigation from './hooks/useMobileNavigation';
 import useExitPresence from './hooks/useExitPresence';
 import MobileSettingsRoot from './components/mobile/MobileSettingsRoot';
@@ -57,6 +57,8 @@ import useIdentityManagement from './hooks/useIdentityManagement';
 import useLabelManagement from './hooks/useLabelManagement';
 import useMailboxSelectionController from './hooks/useMailboxSelectionController';
 import useMailboxNavigation from './hooks/useMailboxNavigation';
+import { accountScopeForMailboxSearch } from './hooks/mailboxDataRequests';
+import { describeMailboxSearchView } from './app/searchScopePresentation';
 import useMailboxIdentityLabels from './hooks/useMailboxIdentityLabels';
 import useMobileInboxSelection from './hooks/useMobileInboxSelection';
 import useMailboxSearchController, { type MailboxSearchLoaders } from './hooks/useMailboxSearchController';
@@ -337,6 +339,10 @@ function MailboxApp({
     setSelectedMessageIds,
     setStatus,
   });
+  const searchAccountEmail = account?.email ?? null;
+  const { currentViewLabel, searchResultScope, searchingAllAccounts, showAccountSource } = describeMailboxSearchView(
+    searchScope, searchAccountEmail, accountScope, appliedQuery, folders.find(({ id }) => id === folderId)?.name,
+  );
   const [isSelectingAllMessages, setIsSelectingAllMessages] = useState(false);
   const [, setBackgroundSyncStatus] = useState('后台同步待机');
   const [backgroundTasks, setBackgroundTasks] = useState<BackgroundTask[]>([]);
@@ -672,6 +678,7 @@ function MailboxApp({
     account,
     accounts,
     accountScope,
+    threadAccountScope: accountScopeForMailboxSearch(accountScope, account?.id ?? null, searchScope, appliedQuery),
     folderId,
     folders,
     mailboxRefreshRef,
@@ -740,13 +747,14 @@ function MailboxApp({
         );
       }
       const { betterEmailSearch: _search, ...baseState } = window.history.state ?? {};
-      pushMobileDestination(
+      window.history.pushState(
         {
           ...baseState,
           betterEmailScreen: 'settings',
           betterEmailSettingsSection: section,
           betterEmailSettingsDirection: enteringFromSettingsPage ? 'forward' : 'none',
         },
+        '',
       );
     }
     setActiveSettingsSection(section);
@@ -820,7 +828,6 @@ function MailboxApp({
     threads.length,
     messageResultCount,
   ) ?? (listMode === 'messages' ? visibleListSummary : undefined);
-  const currentViewLabel = folders.find((folder) => folder.id === folderId)?.name ?? '邮件';
   const visibleMailboxListKey = mailboxView.committedKey ?? mailboxListStateKey;
   const mailboxListScrollTop = useMemo(
     () => Math.max(0, loadMailboxListStates()[visibleMailboxListKey]?.scrollTop ?? 0),
@@ -937,9 +944,11 @@ function MailboxApp({
     quickReplyComposerActive,
     setQuickReplyBody,
     quickReplySaveError,
+    quickReplySendIssue,
     retryQuickReplySave,
     isSubmitting,
     isRichComposer,
+    setRichComposer,
     composeTemplates,
     templateName,
     setTemplateName,
@@ -990,7 +999,6 @@ function MailboxApp({
     composeToContact,
   } = useComposerController({
     account,
-    mailboxScope: accountScope,
     accounts,
     identities,
     selectedId,
@@ -1011,24 +1019,7 @@ function MailboxApp({
     setSendProgressMessage: setComposerSendProgressMessage,
     setAttachmentProgress: setComposerAttachmentProgress,
   });
-  const handleComposeNew = useCallback((fields: { to?: string; cc?: string; bcc?: string; subject?: string; body?: string } | undefined) => {
-    const hasPrefill = Boolean(fields && Object.values(fields).some((value) => value?.trim()));
-    openComposer({
-      ...emptyDraft,
-      account_id: hasPrefill ? (account?.id ?? accounts[0]?.id ?? 0) : (scopedAccountId ?? 0),
-      to: fields?.to || '',
-      cc: fields?.cc || '',
-      bcc: fields?.bcc || '',
-      subject: fields?.subject || '',
-      body: fields?.body || '',
-    }, { replaceExisting: hasPrefill, restoreAutosave: !hasPrefill });
-    if (hasPrefill) setStatus('已打开新邮件');
-  }, [account, accounts, scopedAccountId, openComposer, setStatus]);
-
   const composerPresent = useExitPresence(isComposerOpen);
-  useStatusFeedback(status, showMessageToast, {
-    visible: isComposerOpen && !isComposerMinimized, sendIssue, imports: attachmentImports,
-  });
 
   useEffect(() => {
     if (standaloneSettingsWindow) return undefined;
@@ -1039,7 +1030,9 @@ function MailboxApp({
       try {
         const unlistenCompose = await listen('tray://compose', () => {
           if (!active || isModalGateActive) return;
-          handleComposeNew(undefined);
+          setRichComposer(true);
+          openComposer(emptyDraft);
+          setStatus('已打开新邮件');
         });
         unlisteners.push(unlistenCompose);
 
@@ -1119,7 +1112,7 @@ function MailboxApp({
       active = false;
       unlisteners.forEach((unlisten) => unlisten());
     };
-  }, [accountScope, appliedQuery, enqueueManualSync, filter, folders, isModalGateActive, loadMessages, loadMeta, handleComposeNew, openMobileSettings, openMobileSettingsSection, refreshAll, resetSearch, setActiveThread, setFilter, setFolderId, setSelectedId, setSelectedMessageIds, setStatus, setThreadMessages, standaloneSettingsWindow]);
+  }, [accountScope, appliedQuery, enqueueManualSync, filter, folders, isModalGateActive, loadMessages, loadMeta, openComposer, openMobileSettings, openMobileSettingsSection, refreshAll, resetSearch, setActiveThread, setFilter, setFolderId, setRichComposer, setSelectedId, setSelectedMessageIds, setStatus, setThreadMessages, standaloneSettingsWindow]);
 
   const {
     toggleGroup,
@@ -1192,6 +1185,11 @@ function MailboxApp({
   });
 
   const {
+    bulkActionIssue,
+    bulkActionProgress,
+    retryBulkAction,
+    refreshBulkResult,
+    dismissBulkActionIssue,
     runBulkAction,
     runThreadAction,
     moveSelectedMessagesToFolder,
@@ -1200,6 +1198,8 @@ function MailboxApp({
     toggleThreadLabel,
     toggleThreadMuted,
   } = useBulkMessageActions({
+    viewKey: mailboxListStateKey,
+    navigationGeneration: mailboxRefreshRef,
     folders,
     selectedMessages,
     refreshAll,
@@ -1210,8 +1210,13 @@ function MailboxApp({
     snapshotMessages,
     queueUndoAction,
     onReadStateChange: rememberManualReadState,
-    actionEpochRef: messageActionEpochRef,
   });
+  const visibleBulkIssue = (!isMobileApp || mobileScreen === 'mail')
+    && !isComposerOpen && !isSettingsOpen && !mailboxView.unavailable ? bulkActionIssue : null;
+  useStatusFeedback(status, showMessageToast, {
+    visible: isComposerOpen && !isComposerMinimized, sendIssue, imports: attachmentImports,
+  }, visibleBulkIssue ?? (selected && !quickReplyComposerActive && !isSettingsOpen && (!isMobileApp || mobileScreen === 'reader')
+    ? quickReplySendIssue?.message : null));
   const {
     restoreUndoAction,
     moveMessagesToFolderByIds,
@@ -1452,13 +1457,16 @@ function MailboxApp({
     restoreUndoAction,
     toggleAllVisibleMessages: toggleAllMessages,
     openShortcuts: () => setShortcutsOpen(true),
-    composeNew: () => handleComposeNew(undefined),
+    composeNew: () => {
+      openComposer(emptyDraft);
+      setStatus('已打开新邮件');
+    },
     setSelectedId: selectMessageForReading,
     runBulkAction,
     composeFromMessage,
     toggleStar,
     toggleRead,
-    moveMessage: (message, role) => message.id === selectedId ? moveSelected(role) : runMessageAction(message, role),
+    moveSelected,
     toggleSidebarCollapse,
     threads: mailboxView.unavailable ? [] : threads,
     activeThread: mailboxView.unavailable ? null : activeThread,
@@ -1467,8 +1475,8 @@ function MailboxApp({
     threadReaderAvailable: !isMobileApp || mobileScreen === 'reader',
   });
 
-  const { refreshError, handleRefresh, handleRefreshAction, resolveDelivery } = useMailFeedback({
-    accountScope, enqueueManualSyncAndWait, refreshAll, setStatus, setOutbox,
+  const { handleRefresh, handleRefreshAction, resolveDelivery } = useMailFeedback({
+    enqueueManualSyncAndWait, refreshAll, setStatus, setOutbox,
   });
 
   const { handleOnboardingAccountPatch, completeOnboarding } = useOnboardingAccount({
@@ -1532,6 +1540,20 @@ function MailboxApp({
   const handleOpenHttpsLink = useCallback((href: string) => {
     invoke(IPC.OpenUrl, { url: href }).catch((error) => setStatus(String(error)));
   }, [setStatus]);
+
+  const handleComposeNew = useCallback((fields: { to?: string; cc?: string; bcc?: string; subject?: string; body?: string } | undefined) => {
+    const hasPrefill = Boolean(fields && Object.values(fields).some((value) => value?.trim()));
+    openComposer({
+      ...emptyDraft,
+      account_id: account?.id ?? accounts[0]?.id ?? 0,
+      to: fields?.to || '',
+      cc: fields?.cc || '',
+      bcc: fields?.bcc || '',
+      subject: fields?.subject || '',
+      body: fields?.body || '',
+    }, { replaceExisting: hasPrefill });
+    setStatus('已打开新邮件');
+  }, [account, accounts, openComposer, setStatus]);
 
   const openComposerContactsSettings = useCallback(() => {
     const openContactsSettings = () => openMobileSettingsSection('contacts');
@@ -1684,6 +1706,11 @@ function MailboxApp({
   const messageListContent = (
     <AppErrorBoundary>
       <MessageListPane
+        bulkActionIssue={visibleBulkIssue}
+        bulkActionProgress={bulkActionProgress}
+        onRetryBulkAction={retryBulkAction}
+        onRefreshBulkResult={refreshBulkResult}
+        onDismissBulkActionIssue={dismissBulkActionIssue}
         mailboxPending={mailboxView.pending} mailboxUnavailable={mailboxView.unavailable}
         mailboxError={mailboxView.error} onRetryMailbox={handleRetryMailboxAction}
         notice={<MessageListNotice
@@ -1695,17 +1722,17 @@ function MailboxApp({
           openSection={openMobileSettingsSection}
           onRepairCredentials={repairCredentials}
           repairError={repairError}
-          refreshError={refreshError}
-          isBackgroundSyncRunning={isBackgroundSyncRunning}
-          onRefreshRetry={handleRefreshAction}
           deleteRefreshError={deleteRefreshError}
           onDeleteRefreshRetry={handleRetryDeleteRefreshAction}
         />}
         mobile={isMobileApp}
         {...listSelectionProps}
-        showAccountSource={accountScope === 'all'}
+        showAccountSource={showAccountSource}
+        alwaysShowAccountSource={searchingAllAccounts}
         accountSourceLabels={accountSourceLabels}
         appliedQuery={appliedQuery}
+        mailboxScopeLabel={mobileAccountScopeLabel}
+        searchResultScope={searchResultScope}
         onOpenNavigation={isMobileApp ? undefined : showNarrowSidebar}
         onCompose={isMobileApp ? undefined : handleComposeFromList}
         filter={filter}
@@ -1727,7 +1754,7 @@ function MailboxApp({
         initialScrollTop={mailboxListScrollTop}
         onScrollTopChange={handleMailboxListScrollTopChange}
         onClearSearchAndFilter={handleClearSearchAndFilter}
-        onExpandSearch={onExpandSearch}
+        onExpandSearch={searchingAllAccounts ? undefined : onExpandSearch}
         onRefresh={handleRefresh}
         onShowMessages={handleShowMessages}
         onShowThreads={handleShowThreads}
@@ -1783,6 +1810,7 @@ function MailboxApp({
         attachmentsLoaded={attachmentsLoaded}
         readTriggerKey={readerSelectionRevision}
         accountScope={accountScope}
+        showAccountSource={showAccountSource}
         folders={folders}
         labels={labels}
         attachments={attachments}
@@ -1799,6 +1827,7 @@ function MailboxApp({
         readerReplyRef={readerReplyRef}
         quickReplyComposerActive={quickReplyComposerActive}
         quickReplySaveError={quickReplySaveError}
+        quickReplySendIssue={quickReplySendIssue}
         onRetryQuickReplySave={retryQuickReplySave}
         submissionPending={isSubmitting}
         onSelectMessage={selectMessageForReading}
@@ -1863,7 +1892,7 @@ function MailboxApp({
         <div className={`mobile-app-surface mobile-screen-${mobileScreen}`}>
           <MobileScreenSurface kind="mail" active={mobileScreen === 'mail' || mobileScreen === 'mailbox'} persistent>
               <MobileInboxHeader
-                accountScopeLabel={mobileAccountScopeLabel}
+                accountScopeLabel={searchResultScope ?? mobileAccountScopeLabel}
                 currentViewLabel={currentViewLabel}
                 visibleListSummary={listMode === 'threads' ? messageListSummary : visibleListSummary}
                 mailboxPending={mailboxView.pending}
@@ -1871,6 +1900,7 @@ function MailboxApp({
                 {...headerSelectionProps}
                 appliedQuery={appliedQuery}
                 searchScope={searchScope}
+                searchAccountEmail={searchAccountEmail}
                 query={queryDraft}
                 filter={filter}
                 listMode={listMode}
@@ -1934,6 +1964,7 @@ function MailboxApp({
         query={queryDraft}
         appliedQuery={appliedQuery}
         searchScope={searchScope}
+        searchAccountEmail={searchAccountEmail}
         messages={messages}
         onSearchSubmit={runSearch}
         onQueryChange={handleQueryChange}
@@ -1960,7 +1991,15 @@ function MailboxApp({
         customFolderName={customFolderName}
         onAccountScopeChange={handleMailboxAccountScopeChange}
         onSetDefaultAccount={handleSidebarSetDefaultAccount}
-        onCompose={handleComposeFromList}
+        onCompose={() => {
+          if (isDraftEmpty(draft) && composerAutosave) {
+            openComposer(undefined, { restoreAutosave: true });
+          } else {
+            setRichComposer(true);
+            openComposer(emptyDraft);
+            setStatus('已打开新邮件');
+          }
+        }}
         onSavedSearchNameChange={setSavedSearchName}
         onSaveCurrentSearch={handleSidebarSaveCurrentSearch}
         onRunSavedSearch={handleSidebarSavedSearch}
@@ -2020,7 +2059,6 @@ function MailboxApp({
               templateName={templateName}
               richComposer={isRichComposer}
               dropActive={isComposerDropActive}
-              status={status}
               autosave={composerAutosave}
             onRetryAutosave={retryComposerAutosave}
               onMinimize={() => setComposerMinimized(true)}

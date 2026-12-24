@@ -1,4 +1,7 @@
-import { ShieldAlert, Sparkles } from 'lucide-react';
+import {
+  ShieldAlert,
+  Sparkles,
+} from '../../icons';
 import type { Account, AccountScope, RemoteImageTrust } from '../../../app/types';
 import {
   MIXED_ACCOUNT_SETTING_VALUE,
@@ -80,7 +83,7 @@ export default function PrivacySettingsPage({
     <SettingsSection
       badge={<SettingsBadge tone="info">{badge}</SettingsBadge>}
       dataSection="privacy"
-    >
+ >
       {accountScope === 'all' && (
         <SettingsNotice tone="info" title="正在统一设置全局偏好">
           <p>在此修改的偏好将在保存后应用到所有邮箱账号；未作更改的项目将保留各账号原有设置。</p>
@@ -97,7 +100,7 @@ export default function PrivacySettingsPage({
         checked={remoteImagesAllowed === true}
         indeterminate={valueIsMixed(remoteImagesAllowed)}
         onChange={(checked) => updateBoolean('remote_images_allowed', checked)}
-      />
+ />
 
       <SettingsSwitch
         label="提示外部发件人"
@@ -109,7 +112,7 @@ export default function PrivacySettingsPage({
         checked={warnExternalSenders === true}
         indeterminate={valueIsMixed(warnExternalSenders)}
         onChange={(checked) => updateBoolean('warn_external_senders', checked)}
-      />
+ />
 
       <SettingsSwitch
         label="拦截外部邮箱邮件"
@@ -119,7 +122,7 @@ export default function PrivacySettingsPage({
         checked={blockExternalMailboxes === true}
         indeterminate={valueIsMixed(blockExternalMailboxes)}
         onChange={(checked) => updateBoolean('block_external_mailboxes', checked)}
-      />
+ />
 
       <SettingsSwitch
         label="拦截邮件中的 HTTPS 链接"
@@ -129,7 +132,7 @@ export default function PrivacySettingsPage({
         checked={interceptHttpsLinks === true}
         indeterminate={valueIsMixed(interceptHttpsLinks)}
         onChange={(checked) => updateBoolean('intercept_https_links', checked)}
-      />
+ />
 
       {accountScope === 'all' ? (
         <SettingsNotice tone="info" title="远程图片信任列表按账号保存">
@@ -172,10 +175,10 @@ export default function PrivacySettingsPage({
         title="邮件内容与外部 AI 服务"
         action={onNavigateToAi ? (
           <SettingsButton size="sm" variant="ghost" onClick={onNavigateToAi}>
-            <Sparkles size={13} aria-hidden="true" /> AI 接入
+            <Sparkles size={16} aria-hidden="true" /> AI 接入
           </SettingsButton>
         ) : undefined}
-      >
+ >
         <p>
           翻译、摘要与模板生成可能把邮件内容发送到你配置的外部服务。
           可在「AI 接入」中查看服务来源、隐私说明或关闭相关功能。

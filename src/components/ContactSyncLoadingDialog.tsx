@@ -1,5 +1,8 @@
-import { useEffect } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  RefreshCw,
+} from './icons';
+import useModalAccessibility from '../hooks/useModalAccessibility';
 import './contact-sync-loading.css';
 
 type ContactSyncLoadingDialogProps = {
@@ -8,38 +11,39 @@ type ContactSyncLoadingDialogProps = {
 };
 
 export default function ContactSyncLoadingDialog({ open, onDismiss }: ContactSyncLoadingDialogProps) {
-  useEffect(() => {
-    if (!open || !onDismiss) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onDismiss]);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const [dismissed, setDismissed] = useState(false);
+  if (!open && dismissed) setDismissed(false);
+  const visible = open && !dismissed;
+  const dismiss = onDismiss ? () => {
+    setDismissed(true);
+    onDismiss();
+  } : undefined;
+  useModalAccessibility({ open: visible, dialogRef, backdropRef, onEscape: dismiss });
 
-  if (!open) return null;
+  if (!visible) return null;
   return (
-    <div className="contact-sync-loading-backdrop">
+    <div ref={backdropRef} className="contact-sync-loading-backdrop">
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         className="contact-sync-loading-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="contact-sync-loading-title"
         aria-describedby="contact-sync-loading-description"
       >
-        <RefreshCw size={20} aria-hidden="true" />
+        <RefreshCw size={20} className="ui-spinner" aria-hidden="true" />
         <div className="contact-sync-loading-content">
           <strong id="contact-sync-loading-title">正在同步最近联系人</strong>
           <p id="contact-sync-loading-description">正在从所有邮件中扫描联系人，保存姓名、邮箱和别名</p>
-          {onDismiss && (
+          {dismiss && (
             <div className="contact-sync-loading-actions">
               <button
                 type="button"
                 className="contact-sync-dismiss-button"
-                onClick={onDismiss}
+                onClick={dismiss}
               >
                 在后台继续
               </button>

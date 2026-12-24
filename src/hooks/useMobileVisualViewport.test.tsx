@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import useMobileVisualViewport from './useMobileVisualViewport';
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 it('tracks the keyboard viewport, preserves zoom, and restores CSS on cleanup', () => {
-  const viewport = Object.assign(new EventTarget(), { height: 720, scale: 1, offsetTop: 0 });
+  const viewport = Object.assign(new EventTarget(), { height: 720, offsetTop: 0, scale: 1 });
   vi.stubGlobal('visualViewport', viewport);
   let scheduled: FrameRequestCallback | undefined;
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { scheduled = cb; return 7; });
@@ -15,15 +15,14 @@ it('tracks the keyboard viewport, preserves zoom, and restores CSS on cleanup', 
   viewport.height = 360;
   act(() => { viewport.dispatchEvent(new Event('resize')); scheduled?.(0); });
   expect(style.getPropertyValue('--mobile-viewport-height')).toBe('360px');
-  viewport.offsetTop = 38;
+  viewport.offsetTop = 52;
   act(() => { viewport.dispatchEvent(new Event('scroll')); scheduled?.(0); });
-  expect(style.getPropertyValue('--mobile-viewport-top')).toBe('38px');
+  expect(style.getPropertyValue('--mobile-viewport-top')).toBe('52px');
   viewport.height = 180;
-  viewport.offsetTop = 90;
   viewport.scale = 2;
   act(() => { viewport.dispatchEvent(new Event('resize')); scheduled?.(0); });
   expect(style.getPropertyValue('--mobile-viewport-height')).toBe('360px');
-  expect(style.getPropertyValue('--mobile-viewport-top')).toBe('38px');
+  expect(style.getPropertyValue('--mobile-viewport-top')).toBe('52px');
   viewport.dispatchEvent(new Event('resize'));
   unmount();
   expect(cancel).toHaveBeenCalledWith(7);

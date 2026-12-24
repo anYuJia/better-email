@@ -6,7 +6,7 @@ import {
   LoaderCircle,
   Save,
   X,
-} from 'lucide-react';
+} from '../icons';
 import SettingsPageShell from './SettingsPageShell';
 import AccountSwitcher from '../AccountSwitcher';
 import { registerMobileOverlay } from '../../app/mobileOverlayHistory';
@@ -57,11 +57,11 @@ type SettingsFrameProps = {
   onSetDefaultAccount?: (accountId: number) => void;
   onAddAccount?: () => void;
   canSave?: boolean;
-  /** @deprecated Settings account tabs were replaced by the shared header scope picker. */
+ /** @deprecated Settings account tabs were replaced by the shared header scope picker. */
   accountOptions?: Array<{ id: number; label: string; email: string; isDefault?: boolean }>;
-  /** @deprecated Settings account tabs were replaced by the shared header scope picker. */
+ /** @deprecated Settings account tabs were replaced by the shared header scope picker. */
   activeAccountId?: number | null;
-  /** @deprecated Settings account tabs were replaced by the shared header scope picker. */
+ /** @deprecated Settings account tabs were replaced by the shared header scope picker. */
   onSelectAccountId?: (accountId: number) => void;
   onClose: () => void;
 };
@@ -139,6 +139,8 @@ export default function SettingsFrame({
   const isAccountEditingSection = saveAndVerifySettingsSections.has(activeSection);
   const canActOnConnection = connectionSettingsSections.has(activeSection) && canSaveAndVerify;
   const showSaveAction = canSave ?? (isAccountEditingSection && canSaveAndVerify);
+  const batchSave = accountScope === 'all';
+  const saveLabel = batchSave ? '应用到所有账号' : '保存此账号';
   const accountSectionsEnabled = accounts.length > 0 || canSaveAndVerify;
   const isMobileViewport = useSettingsMobileViewport();
   const isAccountScoped = accountScopedSections.has(activeSection);
@@ -331,7 +333,7 @@ export default function SettingsFrame({
           setInputModality('keyboard');
         }
       }}
-    >
+ >
       <section
         className="settings-modal settings-shell"
         data-ui="settings-app"
@@ -348,7 +350,7 @@ export default function SettingsFrame({
           if (event.target === event.currentTarget
             && /settings-(?:mobile-)?shell-exit/.test(event.animationName)) completeClose();
         }}
-      >
+ >
         <header className="settings-main-header">
           {standalone && (
             <div
@@ -360,7 +362,7 @@ export default function SettingsFrame({
                 void startDraggingCurrentWindow().catch(() => undefined);
               }}
               aria-hidden="true"
-            />
+ />
           )}
           <div className="settings-header-leading" {...(isMobileViewport && isSearchExpanded ? { inert: '', 'aria-hidden': true } : {})}>
             <div className="settings-title">
@@ -371,7 +373,7 @@ export default function SettingsFrame({
                 aria-hidden={isMobileViewport ? undefined : true}
                 tabIndex={isMobileViewport ? undefined : -1}
                 onClick={requestClose}
-              >
+ >
                 <ChevronLeft size={20} aria-hidden="true" />
                 <span>{isNestedSection ? parentPresentation.label : '设置'}</span>
               </button>
@@ -388,7 +390,7 @@ export default function SettingsFrame({
               onChange={requestAccountScopeChange}
               onSetDefault={onSetDefaultAccount}
               onAddAccount={onAddAccount}
-            />}
+ />}
           </div>
           <SettingsSearch
             mobile={isMobileViewport}
@@ -396,24 +398,24 @@ export default function SettingsFrame({
             onExpandedChange={setIsSearchExpanded}
             accountSectionsEnabled={accountSectionsEnabled}
             onNavigate={(entry) => {
-              // A new object also identifies a repeated search for the same
-              // target. The ready content, not a fixed delay, owns focus.
+ // A new object also identifies a repeated search for the same
+ // target. The ready content, not a fixed delay, owns focus.
               setSearchTarget({ ...entry });
               onNavigate(entry.section);
             }}
-          />
+ />
           <div className="settings-header-actions" {...(isMobileViewport && isSearchExpanded ? { inert: '', 'aria-hidden': true } : {})}>
             {canActOnConnection && (
               <button
                 type="button"
                 className="settings-header-button secondary"
                 aria-label="测试连接"
-                title="测试当前账号的 IMAP 与 SMTP 服务器连接"
+                title="测试当前账号的收信与发信服务器连接"
                 aria-busy={isTestingConnection}
                 disabled={isBusy || isTestingConnection}
                 onClick={onTestConnection}
-              >
-                {isTestingConnection ? <LoaderCircle className="settings-action-spinner" size={16} /> : <FlaskConical size={16} />}
+ >
+                {isTestingConnection ? <LoaderCircle className="settings-action-spinner" size={18} /> : <FlaskConical size={18} />}
                 <span>{isTestingConnection ? '测试中…' : '测试连接'}</span>
               </button>
             )}
@@ -421,13 +423,14 @@ export default function SettingsFrame({
               <button
                 type="button"
                 className="settings-header-button primary"
-                aria-label="保存账号设置"
-                title={isDirty ? '保存当前账号设置' : '当前没有未保存修改'}
+                aria-label={isBusy ? `${saveLabel}，保存中` : saveLabel}
+                title={!isDirty ? '当前没有未保存修改'
+                  : batchSave ? '只将本次修改应用到已有账号' : '只保存当前邮箱账号的修改'}
                 disabled={isBusy || !isDirty}
                 onClick={onSave}
-              >
-                {isBusy ? <LoaderCircle className="settings-action-spinner" size={16} /> : <Save size={16} />}
-                <span>{isBusy ? '保存中' : '保存修改'}</span>
+ >
+                {isBusy ? <LoaderCircle className="settings-action-spinner" size={18} /> : <Save size={18} />}
+                <span>{isBusy ? '保存中' : saveLabel}</span>
               </button>
             )}
             {!standalone && (
@@ -438,7 +441,7 @@ export default function SettingsFrame({
                 title="关闭设置"
                 data-no-tooltip
                 onClick={requestClose}
-              >
+ >
                 <X size={18} aria-hidden="true" />
               </button>
             )}
@@ -449,7 +452,7 @@ export default function SettingsFrame({
           <div
             className={`settings-connection-feedback settings-connection-feedback--${connectionTestFeedback.tone}`}
             role={connectionTestFeedback.tone === 'error' ? 'alert' : 'status'}
-          >
+ >
             {connectionTestFeedback.message}
           </div>
         )}
@@ -490,7 +493,7 @@ export default function SettingsFrame({
             activeSection={activeSection}
             accountSectionsEnabled={accountSectionsEnabled}
             onNavigate={(section) => { setSearchTarget(null); onNavigate(section); }}
-          />
+ />
           <div className="settings-content-area">
             <div className="settings-content">
               <SettingsPageShell
@@ -500,7 +503,7 @@ export default function SettingsFrame({
                 accountScope={accountScope}
                 accounts={accounts}
                 searchTarget={isClosing ? null : searchTarget}
-              >
+ >
                 {children}
               </SettingsPageShell>
             </div>

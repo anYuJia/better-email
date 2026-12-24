@@ -535,8 +535,17 @@
     --notification-inline-action-size: var(--ui-control-height-touch);
   }
 
+  .app-shell.is-mobile-app .snackbar-stack {
+    --notification-keyboard-inset: max(0px, 100dvh - var(--mobile-viewport-height, 100dvh) - var(--mobile-viewport-top, 0px));
+    bottom: calc(var(--notification-keyboard-inset) + var(--notification-bottom-clearance, 16px) + env(safe-area-inset-bottom));
+  }
+
   .app-shell.is-mobile-app:has(.mobile-screen-mail) .snackbar-stack {
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    --notification-bottom-clearance: 76px;
+  }
+
+  .app-shell.is-mobile-app:has(.mobile-screen-reader) .snackbar-stack {
+    --notification-bottom-clearance: 68px;
   }
 
   .undo-snackbar {

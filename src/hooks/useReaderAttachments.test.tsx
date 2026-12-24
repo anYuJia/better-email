@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, renderHook } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import useReaderAttachments from './useReaderAttachments';
+import AttachmentList from '../components/reader/AttachmentList';
 import { localFileAssetUrl, invoke } from '../tauriBridge';
 import type { Attachment } from '../app/types';
 
@@ -169,6 +170,50 @@ describe('useReaderAttachments preview-after-download', () => {
     expect(openImagePreview).not.toHaveBeenCalled();
     expect(onRefreshAttachments).toHaveBeenCalledWith(1);
     expect(utils.result.current.attachmentErrors[1]).toContain('重新下载');
+  });
+
+  it('offers a row-level recovery when a cached image is missing and metadata refresh fails', async () => {
+    const missing = imageAttachment({ is_downloaded: true, local_path: '/cache/photo.png' });
+    const sibling = imageAttachment({ id: 2, message_id: 2, filename: 'other.png', is_downloaded: true, local_path: '/cache/other.png' });
+    const nativeError = '附件文件不可用：本地副本已丢失，已标记为未下载；请重新下载。';
+    const refresh = vi.fn().mockRejectedValue(new Error('刷新失败'));
+    const download = vi.fn().mockResolvedValue(missing);
+    const open = vi.fn();
+    const preview = vi.fn();
+    vi.mocked(invoke).mockRejectedValueOnce(new Error(nativeError));
+    function Reader({ attachment }: { attachment: Attachment }) {
+      const model = useReaderAttachments({
+        attachments: [attachment], selectedId: attachment.message_id, onDownloadAttachment: download,
+        onOpenAttachment: open, onSaveAttachmentAs: vi.fn(), openImagePreview: preview, onRefreshAttachments: refresh,
+      });
+      return <AttachmentList
+        key={attachment.message_id}
+        attachments={model.regularAttachments} pendingAttachmentCount={model.pendingAttachmentCount}
+        totalSize={model.regularAttachmentTotalSize} downloadingIds={model.downloadingAttachmentIds}
+        errors={model.attachmentErrors} isDownloadingAll={model.isDownloadingAllAttachments}
+        onDownloadAll={model.handleDownloadAllAttachments} onDownload={model.handleAttachmentDownload}
+        onPreview={model.previewAttachment} onOpen={open} onContextMenu={vi.fn()}
+      />;
+    }
+    const view = render(<Reader attachment={missing} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '预览：photo.png' })));
+    expect(screen.getByRole('status').textContent).toBe(nativeError);
+    expect(screen.queryByRole('button', { name: '打开：photo.png' })).toBeNull();
+    expect(refresh).toHaveBeenCalledWith(missing.message_id);
+
+    view.rerender(<Reader attachment={sibling} />);
+    expect(screen.queryByRole('status')).toBeNull();
+    vi.mocked(invoke).mockResolvedValueOnce(sibling);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '预览：other.png' })));
+    expect(preview).toHaveBeenCalledOnce();
+    expect(download).not.toHaveBeenCalled();
+
+    view.rerender(<Reader attachment={missing} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '重试：photo.png' })));
+    expect(download).toHaveBeenCalledOnce();
+    expect(download).toHaveBeenCalledWith(expect.objectContaining({ id: missing.id, message_id: missing.message_id }));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('button', { name: '打开：photo.png' })).toBeTruthy();
   });
 
   it('keeps batch activity with its message while another message downloads independently', async () => {

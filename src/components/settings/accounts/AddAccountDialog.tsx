@@ -1,4 +1,9 @@
-import { Eye, EyeOff, Plus, X } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Plus,
+  X,
+} from '../../icons';
 import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { AccountCreateInput, IncomingProtocol } from '../../../app/types';
@@ -74,7 +79,7 @@ export default function AddAccountDialog({
 }: AddAccountDialogProps) {
   const titleId = useId();
   const backdropRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLFormElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
 
   useModalAccessibility({
@@ -93,26 +98,22 @@ export default function AddAccountDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-    >
-      <form
+ >
+      <section
         ref={dialogRef}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (canSubmit && !submitting) onSubmit();
-        }}
         className="settings-account-add-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-      >
+ >
         <header>
           <span>
             <strong id={titleId}>添加邮箱</strong>
             <small>输入邮箱和授权码</small>
           </span>
           <button type="button" aria-label="关闭" onClick={onClose}>
-            <X size={17} />
+            <X size={18} />
           </button>
         </header>
 
@@ -125,7 +126,7 @@ export default function AddAccountDialog({
               onChange={(event) => onEmailChange(event.target.value)}
               placeholder="name@example.com"
               aria-invalid={Boolean(error)}
-            />
+ />
           </label>
           <label>
             {secretLabel}
@@ -138,14 +139,14 @@ export default function AddAccountDialog({
                 placeholder={secretPlaceholder}
                 required={requiresSecret}
                 aria-invalid={Boolean(error)}
-              />
+ />
               <button
                 type="button"
                 aria-label={secretVisible ? '隐藏凭据' : '显示凭据'}
                 disabled={!secret}
                 onClick={() => onSecretVisibleChange(!secretVisible)}
-              >
-                {secretVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+ >
+                {secretVisible ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </span>
           </label>
@@ -158,7 +159,7 @@ export default function AddAccountDialog({
                 display_name: event.target.value,
               })}
               placeholder="默认使用邮箱地址"
-            />
+ />
           </label>
           <div className="settings-account-form-field">
             检查新邮件频率
@@ -168,7 +169,7 @@ export default function AddAccountDialog({
               value={form.sync_mode === 'push' ? '5min' : form.sync_mode}
               options={syncModeOptions}
               onChange={(val) => onFormChange({ ...form, sync_mode: val })}
-            />
+ />
           </div>
         </div>
 
@@ -180,7 +181,7 @@ export default function AddAccountDialog({
               ...form,
               fetch_history_attachments: event.target.checked,
             })}
-          />
+ />
           <span>
             <strong>读取历史邮件附件信息</strong>
             <small>正文照常同步；附件内容仅在点击下载时获取。</small>
@@ -212,7 +213,7 @@ export default function AddAccountDialog({
                   value={form.auth_type}
                   options={authTypeOptions}
                   onChange={(val) => onFormChange({ ...form, auth_type: val })}
-                />
+ />
               </div>
             </div>
 
@@ -225,7 +226,7 @@ export default function AddAccountDialog({
                   value={form.incoming_protocol}
                   options={protocolOptions}
                   onChange={(val) => onProtocolChange(val as IncomingProtocol)}
-                />
+ />
               </div>
               <span>
                 {protocolHint(form.incoming_protocol)}
@@ -236,7 +237,7 @@ export default function AddAccountDialog({
               compact
               activeProvider={form.provider}
               onSelect={onApplyPreset}
-            />
+ />
 
             <div className="settings-account-form-grid">
               <label>
@@ -247,7 +248,7 @@ export default function AddAccountDialog({
                     ...form,
                     imap_host: event.target.value,
                   })}
-                />
+ />
               </label>
               <label>
                 发信服务器（SMTP）
@@ -257,7 +258,7 @@ export default function AddAccountDialog({
                     ...form,
                     smtp_host: event.target.value,
                   })}
-                />
+ />
               </label>
             </div>
           </div>
@@ -281,13 +282,13 @@ export default function AddAccountDialog({
           <SettingsButton
             variant="primary"
             disabled={!canSubmit || submitting}
-            icon={!submitting ? <Plus size={14} /> : undefined}
-            type="submit"
-          >
+            icon={!submitting ? <Plus size={16} /> : undefined}
+            onClick={onSubmit}
+ >
             {submitting ? '添加中' : '添加'}
           </SettingsButton>
         </footer>
-      </form>
+      </section>
     </div>
   );
 

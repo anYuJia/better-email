@@ -1,7 +1,7 @@
 import {
   FolderPlus,
   RefreshCw,
-} from 'lucide-react';
+} from '../icons';
 import { imapMailboxDisplayName } from '../../app/imapMailboxDisplay';
 import {
   MIXED_ACCOUNT_SETTING_VALUE,
@@ -153,7 +153,7 @@ export default function SyncOperationsSettings({
         title="同步偏好"
         description={accountScope === 'all' ? '只修改你主动调整的字段，保存后应用到所有邮箱账号。' : '控制当前账号的后台检查与附件处理。'}
         dataSection="sync-preferences"
-      >
+ >
         <SettingsRow
           title="检查新邮件频率"
           description={syncModeValue === MIXED_ACCOUNT_SETTING_VALUE
@@ -163,24 +163,26 @@ export default function SyncOperationsSettings({
             <CustomSelect
               dense
               ariaLabel="检查新邮件频率"
+              searchControl="sync-frequency"
               value={typeof syncModeValue === 'string' ? syncModeValue : MIXED_ACCOUNT_SETTING_VALUE}
               options={[
                 ...(syncModeValue === MIXED_ACCOUNT_SETTING_VALUE ? [mixedSyncOption] : []),
                 ...syncModeOptions,
               ]}
               onChange={updateSyncMode}
-            />
+ />
           )}
-        />
+ />
         <SettingsSwitch
           label="自动下载新邮件附件"
+          searchControl="auto-download"
           description={autoDownloadValue === MIXED_ACCOUNT_SETTING_VALUE
             ? '不同邮箱账号当前设置不同。修改后会统一应用到所有支持的账号。'
             : '新附件会保存到默认下载位置，邮件正文仍按需加载。'}
           checked={autoDownloadValue === true}
           indeterminate={autoDownloadValue === MIXED_ACCOUNT_SETTING_VALUE}
           onChange={updateAutoDownload}
-        />
+ />
       </SettingsSection>
 
       {accountScope === 'all' ? (
@@ -188,7 +190,7 @@ export default function SyncOperationsSettings({
           title="文件夹映射"
           description="文件夹属于具体邮箱账号，请先切换到单个账号后再编辑。"
           dataSection="sync-mailboxes"
-        >
+ >
           <SettingsEmptyState>
             请先选择具体邮箱账号，再查看和管理服务器文件夹。
           </SettingsEmptyState>
@@ -199,13 +201,13 @@ export default function SyncOperationsSettings({
           description="查看文件夹状态并手动刷新邮件。"
           actions={(
             <div className="st-actions">
-              <SettingsButton variant="primary" icon={<RefreshCw size={14} />} onClick={() => onEnqueueBackgroundTask('sync', 'manual')}>
+              <SettingsButton variant="primary" icon={<RefreshCw size={16} />} onClick={() => onEnqueueBackgroundTask('sync', 'manual')}>
                 同步邮件
               </SettingsButton>
             </div>
           )}
           dataSection="sync-mailboxes"
-        >
+ >
           {accountMailboxes.length === 0 ? (
             <SettingsEmptyState>未获取到服务器文件夹。请检查账号连接状态后重试同步。</SettingsEmptyState>
           ) : (
@@ -222,7 +224,7 @@ export default function SyncOperationsSettings({
                         className="settings-mailbox-row is-system"
                         data-imap-mailbox={mailbox.remote_name}
                         key={mailbox.id}
-                      >
+ >
                         <MailboxName mailbox={mailbox} />
                         {renderStatus(mailbox)}
                       </div>
@@ -247,7 +249,7 @@ export default function SyncOperationsSettings({
                         className={`settings-mailbox-row is-custom${customFolders.length === 0 ? ' has-create-only' : ''}`}
                         data-imap-mailbox={mailbox.remote_name}
                         key={mailbox.id}
-                      >
+ >
                         <MailboxName mailbox={mailbox} />
                         <div className="settings-mailbox-map-actions">
                           {customFolders.length > 0 && (
@@ -267,15 +269,15 @@ export default function SyncOperationsSettings({
                                 const nextFolderId = Number(nextValue);
                                 onMapImapMailbox(mailbox, nextFolderId > 0 ? nextFolderId : null);
                               }}
-                            />
+ />
                           )}
                           {!mailbox.local_folder_id && (
                             <SettingsButton
                               size="sm"
                               className="settings-mailbox-create-map"
-                              icon={<FolderPlus size={13} />}
+                              icon={<FolderPlus size={16} />}
                               onClick={() => onCreateAndMapImapMailbox(mailbox)}
-                            >
+ >
                               创建并同步
                             </SettingsButton>
                           )}

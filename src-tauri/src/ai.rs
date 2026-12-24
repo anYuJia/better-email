@@ -711,6 +711,9 @@ fn validate_tool_arguments(
     tool: &serde_json::Value,
     arguments: &serde_json::Value,
 ) -> Result<(), String> {
+    let Some(arguments_obj) = arguments.as_object() else {
+        return Err("工具 arguments 必须为 JSON 对象。".to_string());
+    };
     let schema = &tool["inputSchema"];
     if schema["type"] != "object" {
         return Err("工具 inputSchema 必须为 object。".to_string());
@@ -723,12 +726,12 @@ fn validate_tool_arguments(
             let field = field
                 .as_str()
                 .ok_or_else(|| "工具 required 字段无效。".to_string())?;
-            if arguments.get(field).is_none() {
+            if arguments_obj.get(field).is_none() {
                 return Err(format!("工具需要 Better Email 未提供的参数 {field}。"));
             }
         }
     }
-    for (name, value) in arguments.as_object().expect("tool arguments are objects") {
+    for (name, value) in arguments_obj {
         let property = schema["properties"].get(name);
         if property.is_none() && schema["additionalProperties"] == false {
             return Err(format!("工具不接受参数 {name}。"));

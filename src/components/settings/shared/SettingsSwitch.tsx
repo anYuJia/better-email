@@ -10,8 +10,8 @@ type SettingsSwitchProps = {
   description?: React.ReactNode;
   disabled?: boolean;
   ariaLabel?: string;
+  searchControl?: string;
   className?: string;
-  dataSection?: string;
 };
 
 /**
@@ -26,8 +26,8 @@ export default function SettingsSwitch({
   description,
   disabled = false,
   ariaLabel,
+  searchControl,
   className = '',
-  dataSection,
 }: SettingsSwitchProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -36,7 +36,7 @@ export default function SettingsSwitch({
   }, [indeterminate]);
 
   return (
-    <label data-settings-section={dataSection} className={`st-switch${indeterminate ? ' is-indeterminate' : ''} ${className}`.trim()}>
+    <label className={`st-switch${indeterminate ? ' is-indeterminate' : ''} ${className}`.trim()}>
       <span className="st-switch-copy">
         <strong>{label}</strong>
         {description != null && <small>{description}</small>}
@@ -47,6 +47,7 @@ export default function SettingsSwitch({
         checked={checked}
         disabled={disabled}
         aria-label={ariaLabel}
+        data-settings-search-control={searchControl}
         aria-checked={indeterminate ? 'mixed' : checked}
         data-indeterminate={indeterminate ? 'true' : undefined}
         onChange={(event) => onChange(event.target.checked)}

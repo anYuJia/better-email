@@ -1,5 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Copy, Download, ExternalLink, FolderOpen, ImageIcon } from 'lucide-react';
+import {
+  Copy,
+  Download,
+  ExternalLink,
+  FolderOpen,
+  ImageIcon,
+} from '../components/icons';
 import type { Attachment } from '../app/types';
 import { attachmentKind } from '../components/reader/attachmentUtils';
 import { attachmentErrorMessage } from '../components/reader/useInlineImages';
@@ -33,6 +39,8 @@ export default function useReaderAttachments({
     () => new Set(),
   );
   const [attachmentErrors, setAttachmentErrors] = useState<Record<number, string>>({});
+ // Keep the old path unusable even when reloading attachment metadata fails.
+  const [missingLocalPaths, setMissingLocalPaths] = useState<ReadonlyMap<number, string>>(() => new Map());
   const downloadRequestsRef = useRef(new Map<number, Promise<Attachment | null>>());
   const batchRequestsRef = useRef(new Map<number, Promise<void>>());
   const [downloadingBatchMessageIds, setDownloadingBatchMessageIds] = useState<Set<number>>(() => new Set());
@@ -52,12 +60,21 @@ export default function useReaderAttachments({
         next.add(attachment.id);
         return next;
       });
-      // Register before starting the native call. A second click, preview or
-      // batch joins the same result even before React commits the busy state.
+ // Register before starting the native call. A second click, preview or
+ // batch joins the same result even before React commits the busy state.
       const request = Promise.resolve().then(async () => {
         try {
           const fresh = await onDownloadAttachment(attachment);
-          return fresh instanceof Object && fresh !== null ? fresh : null;
+          if (!fresh) return null;
+          if (fresh.is_downloaded && fresh.local_path) {
+            setMissingLocalPaths((current) => {
+              if (!current.has(attachment.id)) return current;
+              const next = new Map(current);
+              next.delete(attachment.id);
+              return next;
+            });
+          }
+          return fresh;
         } catch (error) {
           setAttachmentErrors((current) => ({
             ...current,
@@ -80,8 +97,12 @@ export default function useReaderAttachments({
   );
 
   const regularAttachments = useMemo(
-    () => attachments.filter((attachment) => !attachment.is_inline),
-    [attachments],
+    () => attachments.filter((attachment) => !attachment.is_inline).map((attachment) =>
+      attachment.is_downloaded && missingLocalPaths.get(attachment.id) === attachment.local_path
+        ? { ...attachment, is_downloaded: false, local_path: '' }
+        : attachment,
+    ),
+    [attachments, missingLocalPaths],
   );
   const pendingAttachmentCount = useMemo(
     () => regularAttachments.filter((attachment) => !attachment.is_downloaded).length,
@@ -100,8 +121,8 @@ export default function useReaderAttachments({
     const pending = regularAttachments.filter((attachment) => attachment.message_id === ownerId && !attachment.is_downloaded);
     if (pending.length === 0) return Promise.resolve();
     setDownloadingBatchMessageIds((current) => new Set(current).add(ownerId));
-    // A background batch remains owned by its message. Switching readers does
-    // not block another message, and finishing A cannot clear B's busy state.
+ // A background batch remains owned by its message. Switching readers does
+ // not block another message, and finishing A cannot clear B's busy state.
     const request = Promise.resolve().then(async () => {
       try {
         for (const attachment of pending) {
@@ -125,8 +146,8 @@ export default function useReaderAttachments({
     trigger?: HTMLElement | null,
   ) => {
     const ownerId = selectedIdRef.current;
-    // 未下载的图片附件：先下载，再用下载接口返回的新附件生成资源地址，
-    // 绝不使用下载前为空（或过期）的 local_path。
+ // 未下载的图片附件：先下载，再用下载接口返回的新附件生成资源地址，
+ // 绝不使用下载前为空（或过期）的 local_path。
     let current = attachment;
     if (!current.is_downloaded) {
       const downloaded = await handleAttachmentDownload(current);
@@ -135,8 +156,8 @@ export default function useReaderAttachments({
     }
     if (attachmentKind(current) === 'image') {
       try {
-        // Validate on the native side before converting the path. This repairs
-        // legacy sent copies and detects missing files without base64 copies.
+ // Validate on the native side before converting the path. This repairs
+ // legacy sent copies and detects missing files without base64 copies.
         current = await invoke<Attachment>(IPC.PrepareAttachmentPreview, { attachmentId: current.id });
         const assetUrl = await localFileAssetUrl(current.local_path);
         if (!assetUrl.trim()) {
@@ -149,12 +170,20 @@ export default function useReaderAttachments({
           attachmentId: current.id,
         }, trigger ?? null);
       } catch (error) {
-        // 预览按钮会吞掉 rejected Promise，错误必须写入附件行，不能静默失败。
-        setAttachmentErrors((currentErrors) => ({
-          ...currentErrors,
-          [current.id]: attachmentErrorMessage(error) || '无法生成附件预览地址，请重新下载后再试。',
-        }));
-        await onRefreshAttachments?.(attachment.message_id);
+ // 预览按钮会吞掉 rejected Promise，错误必须写入附件行，不能静默失败。
+        const message = attachmentErrorMessage(error);
+ // Only native missing/invalidated-copy errors invalidate metadata.
+ // A temporary bridge/asset URL failure does not make a valid file disappear.
+        if (current.is_downloaded && /已标记为未下载|附件尚未下载到本地/.test(message)) {
+          const { id, local_path } = current;
+          setMissingLocalPaths((paths) => new Map(paths).set(id, local_path));
+        }
+        setAttachmentErrors((currentErrors) => ({ ...currentErrors, [current.id]: message }));
+        try {
+          await onRefreshAttachments?.(attachment.message_id);
+        } catch {
+ // Refresh is best effort; the row should keep the original error.
+        }
       }
       return;
     }
@@ -185,51 +214,55 @@ export default function useReaderAttachments({
     }
   }, [handleAttachmentDownload]);
 
-  const attachmentMenuItems = useCallback((attachment: Attachment): ContextMenuItem[] => {
+  const attachmentMenuItems = useCallback((attachment: Attachment, trigger?: HTMLElement): ContextMenuItem[] => {
     const downloaded = attachment.is_downloaded;
     const downloading = downloadingAttachmentIds.has(attachment.id);
     const canPreview = attachmentKind(attachment) === 'image';
+    const isWindows = typeof document !== 'undefined' && document.body.classList.contains('platform-windows')
+      || (typeof navigator !== 'undefined' && /win/i.test(navigator.platform || navigator.userAgent));
     return [
       ...(canPreview ? [{
         id: 'preview',
         label: '预览',
-        icon: <ImageIcon size={14} />,
+        icon: <ImageIcon size={16} />,
         disabled: downloading,
-        onSelect: () => { previewAttachment(attachment).catch(() => undefined); },
+        onSelect: () => { previewAttachment(attachment, trigger).catch(() => undefined); },
       }] : []),
       {
         id: 'open',
         label: '打开',
-        icon: <ExternalLink size={14} />,
+        icon: <ExternalLink size={16} />,
         disabled: !downloaded || downloading,
         onSelect: () => onOpenAttachment(attachment),
       },
       {
         id: 'open-with',
-        label: '选择 App 打开',
-        detail: downloaded ? '在 Finder 中定位后选择应用' : '先下载并定位文件',
-        icon: <FolderOpen size={14} />,
+        label: isWindows ? '选择应用打开' : '选择 App 打开',
+        detail: downloaded
+          ? (isWindows ? '在文件资源管理器中定位后选择应用' : '在 Finder 中定位后选择应用')
+          : '先下载并定位文件',
+        icon: <FolderOpen size={16} />,
         disabled: downloading,
         onSelect: () => { revealAttachmentInFinder(attachment).catch(() => undefined); },
       },
       {
         id: 'download',
         label: downloaded ? '重新下载' : '下载',
-        icon: <Download size={14} />,
+        icon: <Download size={16} />,
         disabled: downloading,
         onSelect: () => { handleAttachmentDownload(attachment).catch(() => undefined); },
       },
       {
         id: 'save-as',
         label: '另存为…',
-        icon: <Download size={14} />,
+        icon: <Download size={16} />,
         disabled: !downloaded || downloading,
         onSelect: () => onSaveAttachmentAs(attachment),
       },
       {
         id: 'copy',
         label: '复制文件',
-        icon: <Copy size={14} />,
+        icon: <Copy size={16} />,
         separatorBefore: true,
         onSelect: () => { copyAttachmentToClipboard(attachment).catch(() => undefined); },
       },

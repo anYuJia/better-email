@@ -1,4 +1,7 @@
-import { Plus, Trash2 } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+} from '../../icons';
 import { useEffect, useState } from 'react';
 import type { Account, AccountCreateInput, AccountScope, IncomingProtocol } from '../../../app/types';
 import {
@@ -189,11 +192,11 @@ export default function AccountSettingsPage({
       variant="primary"
       size="sm"
       className="settings-desktop-account-add"
-      icon={<Plus size={14} />}
+      icon={<Plus size={16} />}
       disabled={accountSwitchDisabled}
       title={accountSwitchDisabled ? '请先保存或放弃当前账号的修改' : undefined}
       onClick={openAddAccount}
-    >
+ >
       添加账号
     </SettingsButton>
   );
@@ -209,7 +212,7 @@ export default function AccountSettingsPage({
               actions={addAccountAction}
               className="settings-account-overview"
               dataSection="account-overview"
-            >
+ >
               {accounts.length === 0 ? (
                 <SettingsEmptyState>
                   添加第一个邮箱账号后，即可配置服务器、登录、身份、同步和隐私。
@@ -226,7 +229,7 @@ export default function AccountSettingsPage({
                 title="账号偏好"
                 description="只修改你主动调整的项目；未修改的账号字段会保持原值。"
                 dataSection="account-preferences"
-              >
+ >
                 <SettingsSwitch
                   label="跨邮箱发送提醒"
                   description={crossAccountRiskWarning === MIXED_ACCOUNT_SETTING_VALUE
@@ -235,7 +238,7 @@ export default function AccountSettingsPage({
                   checked={crossAccountRiskWarning === true}
                   indeterminate={crossAccountRiskWarning === MIXED_ACCOUNT_SETTING_VALUE}
                   onChange={(checked) => updateBooleanSetting('cross_account_risk_warning', checked)}
-                />
+ />
                 <SettingsSwitch
                   label="自动下载新邮件附件"
                   description={autoDownloadAttachments === MIXED_ACCOUNT_SETTING_VALUE
@@ -244,7 +247,7 @@ export default function AccountSettingsPage({
                   checked={autoDownloadAttachments === true}
                   indeterminate={autoDownloadAttachments === MIXED_ACCOUNT_SETTING_VALUE}
                   onChange={(checked) => updateBooleanSetting('auto_download_attachments', checked)}
-                />
+ />
               </SettingsSection>
             )}
           </>
@@ -252,18 +255,18 @@ export default function AccountSettingsPage({
           <div
             className="settings-account-detail"
             data-current-account-id={accountForm.id}
-          >
+ >
             <SettingsSection
               title="账号设置"
               description="服务器、登录、发件身份、同步与隐私。"
               className="settings-mobile-detail-navigation"
               dataSection="account-details"
-            >
+ >
               <SettingsDestinationList
                 ariaLabel="账号详细设置"
                 items={settingsAccountConfigurationItems}
                 onNavigate={onNavigate}
-              />
+ />
             </SettingsSection>
 
             <SettingsSection
@@ -276,7 +279,7 @@ export default function AccountSettingsPage({
               actions={addAccountAction}
               className="settings-account-overview"
               dataSection="account-overview"
-            >
+ >
               <div className="settings-account-overview-grid">
                 <SettingsField label="显示名" hint="仅用于 Better Email 内识别此账号">
                   <input
@@ -286,7 +289,7 @@ export default function AccountSettingsPage({
                       display_name: event.target.value,
                     })}
                     placeholder="默认使用邮箱地址"
-                  />
+ />
                 </SettingsField>
               </div>
 
@@ -294,19 +297,19 @@ export default function AccountSettingsPage({
                 title="账号偏好"
                 description="影响当前邮箱账号的发送与附件处理。"
                 dataSection="account-preferences"
-              >
+ >
                 <SettingsSwitch
                   label="跨邮箱发送提醒"
                   description="发件账号与当前邮件所属账号不一致时提醒。"
                   checked={crossAccountRiskWarning === true}
                   onChange={(checked) => updateBooleanSetting('cross_account_risk_warning', checked)}
-                />
+ />
                 <SettingsSwitch
                   label="自动下载新邮件附件"
                   description="新附件保存到默认下载位置，邮件正文仍按需加载。"
                   checked={autoDownloadAttachments === true}
                   onChange={(checked) => updateBooleanSetting('auto_download_attachments', checked)}
-                />
+ />
               </SettingsSection>
 
               <SettingsRow
@@ -317,18 +320,18 @@ export default function AccountSettingsPage({
                   <SettingsButton
                     variant="danger-secondary"
                     size="sm"
-                    icon={<Trash2 size={13} />}
+                    icon={<Trash2 size={16} />}
                     disabled={accountSwitchDisabled}
                     title={accountSwitchDisabled ? '请先保存或放弃当前账号的修改' : '移除此邮箱账号'}
                     onClick={() => {
                       setAddDialogOpen(false);
                       setDeleteDialogOpen(true);
                     }}
-                  >
+ >
                     移除账号
                   </SettingsButton>
                 )}
-              />
+ />
             </SettingsSection>
           </div>
         ) : (
@@ -337,7 +340,7 @@ export default function AccountSettingsPage({
             description="添加账号后，每个账号都有独立的连接与偏好设置。"
             actions={addAccountAction}
             className="settings-account-detail-empty"
-          >
+ >
             <SettingsEmptyState>
               添加第一个邮箱账号后，即可配置服务器、登录、身份、同步和隐私。
             </SettingsEmptyState>
@@ -372,7 +375,7 @@ export default function AccountSettingsPage({
           onFormChange={onNewAccountFormChange}
           onProtocolChange={switchNewAccountProtocol}
           onApplyPreset={onApplyNewAccountPreset}
-        />
+ />
       )}
 
       {deleteDialogOpen && accountForm && (
@@ -385,7 +388,7 @@ export default function AccountSettingsPage({
           onProtocolChange={switchAccountProtocol}
           onRemoveAccount={onRemoveAccount}
           onSaveAccountSettings={onSaveAccountSettings}
-        />
+ />
       )}
     </>
   );

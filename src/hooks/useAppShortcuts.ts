@@ -40,7 +40,7 @@ type UseAppShortcutsOptions = {
   composeFromMessage: (message: MessageSummary, mode: ComposeMode) => void | Promise<unknown>;
   toggleStar: (message: MessageSummary) => Promise<void>;
   toggleRead: (message: MessageSummary) => Promise<void>;
-  moveMessage: (message: MessageSummary, role: 'archive' | 'trash') => Promise<void>;
+  moveSelected: (role: 'archive' | 'trash') => Promise<void>;
   toggleSidebarCollapse?: () => void;
   threads?: ThreadSummary[];
   activeThread?: ThreadSummary | null;
@@ -59,7 +59,6 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
   useEffect(() => {
     function isEditableTarget(target: EventTarget | null): boolean {
       if (!(target instanceof HTMLElement)) return false;
-      if (target.matches('.message-list-panel input[type="checkbox"]')) return false;
       return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
     }
 
@@ -68,17 +67,12 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
       return Boolean(selection && !selection.isCollapsed && selection.toString());
     }
 
-    function selectRelativeMessage(offset: number, row: Element | null) {
+    function selectRelativeMessage(offset: number) {
       const { messages, selectedId, setSelectedId } = optionsRef.current;
       if (messages.length === 0) return;
-      const anchorId = row ? Number(row.getAttribute('data-message-id')) : selectedId;
-      const currentIndex = messages.findIndex((message) => message.id === anchorId);
+      const currentIndex = selectedId ? messages.findIndex((message) => message.id === selectedId) : -1;
       const nextIndex = Math.min(Math.max(currentIndex + offset, 0), messages.length - 1);
-      const nextId = messages[nextIndex].id;
-      if (row && nextId === selectedId) {
-        row.closest('.message-list')?.querySelector<HTMLElement>(`[data-message-id="${nextId}"] .message-card-main`)?.focus();
-      }
-      setSelectedId(nextId);
+      setSelectedId(messages[nextIndex].id);
     }
 
     function selectRelativeThread(offset: number, row: HTMLElement | null) {
@@ -140,7 +134,7 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
       const {
         searchInputRef,
         messages,
-        selected: readerMessage,
+        selected,
         selectedMessages,
         selectedMessageIds,
         selectionMode = false,
@@ -163,7 +157,7 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
         composeFromMessage,
         toggleStar,
         toggleRead,
-        moveMessage,
+        moveSelected,
       } = optionsRef.current;
       const key = event.key.toLowerCase();
       const editable = isEditableTarget(event.target);
@@ -226,7 +220,6 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
         && key === 'a'
         && listMode === 'messages'
         && messages.length > 0
-        && !withinReader
         && !hasActiveTextSelection()
       ) {
         event.preventDefault();
@@ -275,8 +268,6 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
         return;
       }
       if (withinReader && (key === 'arrowdown' || key === 'arrowup')) return;
-      const focusedRow = event.target instanceof Element
-        ? event.target.closest('.message-list .message-card[data-message-id]') : null;
       const threadRow = event.target instanceof Element
         ? event.target.closest<HTMLElement>('.thread-list [data-thread-key]') : null;
       if (key === 'j' || key === 'arrowdown') {
@@ -284,7 +275,7 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
         if (listMode === 'threads') {
           selectRelativeThread(1, threadRow);
         } else {
-          selectRelativeMessage(1, focusedRow);
+          selectRelativeMessage(1);
         }
         return;
       }
@@ -293,7 +284,7 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
         if (listMode === 'threads') {
           selectRelativeThread(-1, threadRow);
         } else {
-          selectRelativeMessage(-1, focusedRow);
+          selectRelativeMessage(-1);
         }
         return;
       }
@@ -347,11 +338,6 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
         }
       }
 
-      // After a cancelled context menu or a bulk operation, row focus can
-      // intentionally differ from the reader. Commands act on the focused row.
-      const selected = memberRow ? optionsRef.current.threadMessages?.find((item) => item.id === Number(memberRow.dataset.messageId))
-        : focusedRow
-        ? messages.find((message) => message.id === Number(focusedRow.getAttribute('data-message-id'))) : readerMessage;
       if (!selected) return;
       if (key === 'a' && !event.shiftKey) {
         event.preventDefault();
@@ -374,11 +360,11 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
         else setStatus('这封邮件没有可更改的已读状态');
       } else if (key === 'e') {
         event.preventDefault();
-        if (canArchiveMessageRole(selected.folder_role)) runSafely(moveMessage(selected, 'archive'));
+        if (canArchiveMessageRole(selected.folder_role)) runSafely(moveSelected('archive'));
         else setStatus('这封邮件无法归档');
       } else if (key === '#' || key === 'delete' || key === 'backspace') {
         event.preventDefault();
-        if (canMoveMessageToTrashRole(selected.folder_role)) runSafely(moveMessage(selected, 'trash'));
+        if (canMoveMessageToTrashRole(selected.folder_role)) runSafely(moveSelected('trash'));
         else setStatus('废纸篓中的邮件需使用“永久删除”并确认');
       }
     }

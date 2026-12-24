@@ -55,7 +55,7 @@ export function uniqueMessageSummaries(items: MessageSummary[]) {
   return [...new Map(items.map((message) => [message.id, message])).values()];
 }
 
-type ChangedMessageField = 'folder' | 'snooze' | 'read' | 'star' | Pick<Label, 'id' | 'name'>;
+export type ChangedMessageField = 'folder' | 'snooze' | 'read' | 'star' | Pick<Label, 'id' | 'name'>;
 
 function undoSteps(message: MessageSummary, field: ChangedMessageField): UndoMessageStep[] {
   if (typeof field === 'object') {

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { VolumeX } from 'lucide-react';
+import {
+  MessageSquare,
+  Search,
+  VolumeX,
+} from './icons';
 import type { ThreadSummary } from '../app/types';
 import { formatDate, formatListDate } from '../mailUtils';
 import { calculateMessageWindow } from './messageListLayout';
@@ -28,8 +32,8 @@ function threadPreview(thread: ThreadSummary): string {
     return candidate;
   }
 
-  // A missing body snippet should still expose useful state without
-  // manufacturing a duplicate subject or bringing back count-only metadata.
+ // A missing body snippet should still expose useful state without
+ // manufacturing a duplicate subject or bringing back count-only metadata.
   if (thread.unread_count > 0) return `${thread.unread_count} 条未读`;
   return '';
 }
@@ -37,6 +41,10 @@ function threadPreview(thread: ThreadSummary): string {
 type ThreadListViewProps = {
   threads: ThreadSummary[];
   listStateKey?: string;
+  searchQuery?: string;
+  onClearSearch?: () => void;
+  onExpandSearch?: () => void;
+  onRefresh?: () => Promise<void>;
   activeThread: ThreadSummary | null;
   onOpenThread: (thread: ThreadSummary) => void;
   onOpenThreadMenu: (thread: ThreadSummary, x: number, y: number) => void;
@@ -45,6 +53,10 @@ type ThreadListViewProps = {
 export default function ThreadListView({
   threads,
   listStateKey = 'threads',
+  searchQuery = '',
+  onClearSearch,
+  onExpandSearch,
+  onRefresh,
   activeThread,
   onOpenThread,
   onOpenThreadMenu,
@@ -194,7 +206,7 @@ export default function ThreadListView({
             height: totalHeight,
             width: '100%',
           }}
-        >
+ >
           {visibleThreads.map(({ index, thread }) => {
             const hasUnread = thread.unread_count > 0;
             const sender = thread.participants.trim() || '未知发件人';
@@ -220,7 +232,7 @@ export default function ThreadListView({
                   height: layout[index].height,
                   transform: `translateY(${layout[index].top}px)`,
                 }}
-              >
+ >
                 <button
                   className={[
                     'thread-card',
@@ -246,7 +258,7 @@ export default function ThreadListView({
                       bounds.top + bounds.height / 2,
                     );
                   }}
-                >
+ >
                   {hasUnread && <span className="thread-unread-dot" aria-label="未读" />}
                   <div className="thread-topline">
                     <span className={hasUnread ? 'thread-sender is-unread' : 'thread-sender'} title={sender}>
@@ -265,7 +277,7 @@ export default function ThreadListView({
                     )}
                     {thread.is_muted && (
                       <span className="thread-muted-indicator" title="已静音" aria-label="已静音">
-                        <VolumeX size={12} aria-hidden="true" />
+                        <VolumeX size={16} aria-hidden="true" />
                         静音
                       </span>
                     )}
@@ -277,7 +289,20 @@ export default function ThreadListView({
           })}
         </div>
       )}
-      {threads.length === 0 && <div className="empty-state">没有会话</div>}
+      {threads.length === 0 && (
+        <div className="empty-state mailbox-empty-state">
+          <div className="empty-state-mark">
+            {searchQuery.trim() ? <Search size={20} /> : <MessageSquare size={20} />}
+          </div>
+          <strong>{searchQuery.trim() ? '未找到匹配会话' : '没有会话'}</strong>
+          <span>{searchQuery.trim() ? '仅搜索已同步到本机的邮件。' : '新会话会显示在这里。'}</span>
+          {searchQuery.trim() && <div className="empty-state-actions">
+            {onExpandSearch && <button type="button" className="mailbox-expand-search" onClick={onExpandSearch}>在全部账号中搜索</button>}
+            {onClearSearch && <button type="button" onClick={onClearSearch}>清空搜索和筛选</button>}
+            {onRefresh && <button type="button" onClick={() => { void onRefresh().catch(() => undefined); }}>刷新邮箱</button>}
+          </div>}
+        </div>
+      )}
     </div>
   );
 }

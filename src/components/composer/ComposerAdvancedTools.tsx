@@ -1,6 +1,15 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, FileSignature, FileText, LoaderCircle, Save, Trash2, X } from 'lucide-react';
+import { composerPopoverPosition } from './composerPopoverPosition';
+import {
+  Check,
+  FileSignature,
+  FileText,
+  LoaderCircle,
+  Save,
+  Trash2,
+  X,
+} from '../icons';
 import type {
   Account,
   ComposeTemplate,
@@ -10,7 +19,6 @@ import type {
 } from '../../app/types';
 import { useWheelContainment } from '../../hooks/useWheelContainment';
 import usePopoverPresence from '../../hooks/usePopoverPresence';
-import { observeComposerPopover } from './observeComposerPopover';
 import { CustomSelect } from '../settings/accounts/CustomSelect';
 
 export type ComposerPopoverMode = 'templates' | 'more' | null;
@@ -58,7 +66,7 @@ export function ComposerSenderContext({
     ?? availableIdentities[0]
     ?? null;
 
-  // Build sender options grouped by account without duplicate default identities
+ // Build sender options grouped by account without duplicate default identities
   const options: Array<{ value: string; label: string; meta?: string }> = [];
   const sameText = (left: string, right: string) => left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase();
 
@@ -87,8 +95,8 @@ export function ComposerSenderContext({
         const accountSource = ambiguousAccountName ? acc.email : accountLabel;
         const metaParts: string[] = sameText(label, identity.email) ? [] : [`<${identity.email}>`];
         if (accounts.length > 1) {
-          // The address already identifies ordinary senders. Only add an
-          // account source when it supplies distinct context for an alias.
+ // The address already identifies ordinary senders. Only add an
+ // account source when it supplies distinct context for an alias.
           if (!sameText(accountSource, label) && !sameText(accountSource, identity.email)) {
             metaParts.push(accountSource);
           }
@@ -123,7 +131,7 @@ export function ComposerSenderContext({
       <div
         className="composer-sender-selectors"
         title={selectedOption ? [selectedOption.label, selectedOption.meta].filter(Boolean).join(' ') : undefined}
-      >
+ >
         <CustomSelect
           active={active}
           ariaLabel="发件人"
@@ -146,7 +154,7 @@ export function ComposerSenderContext({
               });
             }
           }}
-        />
+ />
       </div>
     </section>
   );
@@ -188,7 +196,30 @@ export default function ComposerAdvancedTools({
 
   useLayoutEffect(() => {
     if (!mode) return undefined;
-    return observeComposerPopover(anchorRef?.current, popoverRef.current, 'start', setPosition);
+    const viewport = window.visualViewport;
+    const update = () => {
+      const anchor = anchorRef?.current;
+      const popover = popoverRef.current;
+      const next = anchor && popover ? composerPopoverPosition(anchor, popover, 'start') : null;
+      setPosition((current) => current?.top === next?.top && current?.left === next?.left ? current : next);
+    };
+    update();
+ // Font scaling and late content can resize a portal without changing any
+ // React dependency or the viewport. Keep its measured box at the anchor.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    if (popoverRef.current) observer?.observe(popoverRef.current);
+    if (anchorRef?.current) observer?.observe(anchorRef.current);
+    window.addEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    document.addEventListener('scroll', update, true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+      viewport?.removeEventListener('resize', update);
+      viewport?.removeEventListener('scroll', update);
+      document.removeEventListener('scroll', update, true);
+    };
   }, [anchorRef, mode, saveDialogOpen, templates.length, saveDraftBlockedReason, saveDraftFeedback?.message, templateSaveError]);
 
   useEffect(() => {
@@ -214,6 +245,7 @@ export default function ComposerAdvancedTools({
       closeRef.current();
     }
     function closeOnKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -267,10 +299,10 @@ export default function ComposerAdvancedTools({
       aria-label={presentationMode === 'more' ? '更多写信工具' : '邮件模板'}
       aria-hidden={!mode || undefined}
       {...(!mode ? { inert: '' } : {})}
-    >
+ >
       {presentationMode === 'templates' && <header>
         <strong>模板</strong>
-        <button type="button" aria-label="关闭浮层" title="关闭" disabled={saveDraftPending} onClick={onClose}><X size={16} /></button>
+        <button type="button" aria-label="关闭浮层" title="关闭" disabled={saveDraftPending} onClick={onClose}><X size={18} /></button>
       </header>}
 
       {presentationMode === 'templates' ? (
@@ -292,19 +324,19 @@ export default function ComposerAdvancedTools({
                       onApplyTemplate(template);
                       onClose();
                     }}
-                  >
-                    <FileText size={14} aria-hidden="true" />
+ >
+                    <FileText size={16} aria-hidden="true" />
                     <span>{template.name}</span>
                   </button>
                   <button type="button" aria-label={`删除模板 ${template.name}`} title={`删除模板 ${template.name}`} onClick={() => onDeleteTemplate(template)}>
-                    <Trash2 size={16} />
+                    <Trash2 size={18} />
                   </button>
                 </div>
               ))}
             </div>
           )}
           <button ref={saveEntryRef} type="button" className="composer-template-save-entry" onClick={() => { setTemplateSaveError(null); setSaveDialogOpen(true); }}>
-            <Save size={14} aria-hidden="true" />保存为模板…
+            <Save size={16} aria-hidden="true" />保存为模板…
           </button>
           {saveDialogOpen && (
             <div className="composer-template-save-dialog" role="dialog" aria-label="保存为模板">
@@ -318,7 +350,7 @@ export default function ComposerAdvancedTools({
                   value={templateName}
                   onChange={(event) => { setTemplateSaveError(null); onTemplateNameChange(event.target.value); }}
                   placeholder="例如：项目周报"
-                />
+ />
               </label>
               {templateSaveError && <p id={templateFeedbackId} className="composer-save-feedback" role="alert">{templateSaveError}</p>}
               <footer>
@@ -343,8 +375,8 @@ export default function ComposerAdvancedTools({
                       templateNameRef.current?.focus({ preventScroll: true });
                     }
                   }}
-                >
-                  <Check size={16} aria-hidden="true" />保存
+ >
+                  <Check size={18} aria-hidden="true" />保存
                 </button>
               </footer>
             </div>
@@ -360,11 +392,11 @@ export default function ComposerAdvancedTools({
               aria-busy={saveDraftPending || undefined}
               aria-describedby={saveDraftBlockedReason || saveDraftFeedback ? saveFeedbackId : undefined}
               onClick={() => { void onSaveDraft(); }}
-            >
+ >
               {saveDraftPending
-                ? <LoaderCircle className="spinning" size={14} aria-hidden="true" />
-                : <Save size={14} aria-hidden="true" />}
-              {saveDraftPending ? '正在保存…' : '保存到草稿箱并关闭'}
+                ? <LoaderCircle className="spinning" size={16} aria-hidden="true" />
+                : <Save size={16} aria-hidden="true" />}
+              {saveDraftPending ? '正在保存…' : '保存并关闭'}
             </button>
           ) : null}
           {onInsertSignature ? (
@@ -377,13 +409,13 @@ export default function ComposerAdvancedTools({
                 onInsertSignature();
                 onClose();
               }}
-            >
-              <FileSignature size={14} aria-hidden="true" />插入签名
+ >
+              <FileSignature size={16} aria-hidden="true" />插入签名
             </button>
           ) : null}
           {onOpenTemplates ? (
             <button type="button" role="menuitem" disabled={saveDraftPending} onClick={onOpenTemplates}>
-              <FileText size={14} aria-hidden="true" />插入模板…
+              <FileText size={16} aria-hidden="true" />插入模板…
             </button>
           ) : null}
           {!onSaveDraft && !onInsertSignature && !onOpenTemplates ? (

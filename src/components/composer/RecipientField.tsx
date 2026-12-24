@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type React from 'react';
-import { X } from 'lucide-react';
+import {
+  X,
+} from '../icons';
 import { useWheelContainment } from '../../hooks/useWheelContainment';
 import type { ContactSearchEntry } from './contactSuggestions';
 import { matchingContacts } from './contactSuggestions';
@@ -8,7 +10,6 @@ import {
   parseRecipientInput,
   parseRecipientToken,
   recipientErrorMessage,
-  recipientInputParts,
   type ParsedRecipientToken,
 } from './recipientAddresses';
 
@@ -28,17 +29,22 @@ const compositionEnterGuardMs = 80;
 
 function initialParse(value: string) {
   const parsed = parseRecipientInput(value);
-  const query = parsed.invalid.map((token) => token.raw).join(', ');
+  const lastToken = parsed.tokens[parsed.tokens.length - 1];
+  const hasTrailingSeparator = /[,，;；\n\t]\s*$/.test(value);
+  const query = lastToken && !lastToken.valid && !hasTrailingSeparator ? lastToken.raw : '';
   const chipLabels = Object.fromEntries(
     parsed.valid
-      .map((token) => [token.normalized, token.displayName])
+      .map((token) => {
+        const displayName = token.raw.match(/^(.+?)\s*<[^<>]+>$/)?.[1]?.trim().replace(/^(["'])(.*)\1$/, '$2') ?? '';
+        return [token.normalized, displayName];
+      })
       .filter(([, displayName]) => Boolean(displayName)),
   );
   return {
     chips: parsed.valid.map((token) => token.email),
     query,
     chipLabels,
-    validationMessage: recipientErrorMessage(parsed.invalid, parsed.duplicates.length),
+    validationMessage: recipientErrorMessage(parsed.invalid.length, parsed.duplicates.length),
   };
 }
 
@@ -98,6 +104,7 @@ export default function RecipientField({
   const [highlight, setHighlight] = useState(0);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const [validationMessage, setValidationMessage] = useState(initial.validationMessage);
+  const inputId = useId();
   const suggestionListId = useId();
   const errorId = useId();
   const lastValueRef = useRef(value);
@@ -119,7 +126,7 @@ export default function RecipientField({
   queryRef.current = query;
 
   const matches = useMemo(() => {
-    if (!query.trim() || /[,，;；\n\t]/.test(query)) return [];
+    if (!query.trim()) return [];
     const selectedEmails = new Set(chips.map((email) => email.toLowerCase()));
     return matchingContacts(contactSearchEntries, query, suggestionLimit * 2)
       .filter((contact) => {
@@ -150,44 +157,36 @@ export default function RecipientField({
     suggestionChosenRef.current = false;
   }, [value]);
 
-  function emit(nextChips: string[], nextLabels = chipLabelsRef.current, pending = queryRef.current) {
-    const next = [deriveValue(nextChips, nextLabels), pending.trim()].filter(Boolean).join(', ');
-    if (next === lastValueRef.current) return;
+  function emit(nextChips: string[], nextLabels = chipLabelsRef.current) {
+    const next = deriveValue(nextChips, nextLabels);
     lastValueRef.current = next;
     onChange(next);
   }
 
-  function commitTokens(tokens: ParsedRecipientToken[], tail?: string) {
+  function commitTokens(tokens: ParsedRecipientToken[]) {
     const validTokens = tokens.filter((token) => token.valid);
-    const invalid = tokens.filter((token) => !token.valid);
-    const pendingParts = invalid.map((token) => token.raw);
-    if (tail !== undefined) pendingParts.push(pendingParts.length ? tail.trimStart() : tail);
-    const pending = pendingParts.join(', ');
+    const invalidCount = tokens.length - validTokens.length;
     const { next, duplicates, addedTokens } = appendUnique(chipsRef.current, validTokens, blockedEmailSet);
     const nextLabels = { ...chipLabelsRef.current };
     for (const token of addedTokens) {
-      if (token.displayName) nextLabels[token.normalized] = token.displayName;
+      const displayName = token.raw.match(/^(.+?)\s*<[^<>]+>$/)?.[1]?.trim().replace(/^(["'])(.*)\1$/, '$2') ?? '';
+      if (displayName) nextLabels[token.normalized] = displayName;
     }
     chipsRef.current = next;
     chipLabelsRef.current = nextLabels;
-    queryRef.current = pending;
+    queryRef.current = '';
     setChips(next);
     setChipLabels(nextLabels);
-    setQuery(pending);
-    setValidationMessage(recipientErrorMessage(invalid, duplicates.length));
-    setSuggestionsDismissed(invalid.length > 0);
-    emit(next, nextLabels, pending);
+    setQuery('');
+    setValidationMessage(recipientErrorMessage(invalidCount, duplicates.length));
+    emit(next, nextLabels);
     setHighlight(0);
     suggestionChosenRef.current = false;
   }
 
   function commitEmail(raw: string) {
-    const { tokens } = parseRecipientInput(raw);
-    if (tokens.length > 1) {
-      commitTokens(tokens);
-      return;
-    }
-    const token = parseRecipientToken(raw.trim());
+    const normalizedRaw = raw.replace(/\t/g, '').trim();
+    const token = parseRecipientToken(normalizedRaw);
     if (!token.valid) {
       setValidationMessage('请选择匹配联系人，或输入完整邮箱地址');
       return;
@@ -214,14 +213,13 @@ export default function RecipientField({
     setHighlight(0);
     suggestionChosenRef.current = false;
     setSuggestionsDismissed(false);
-    setValidationMessage('');
-    emit(chipsRef.current, chipLabelsRef.current, nextQuery);
+    if (!nextQuery.trim()) setValidationMessage('');
   }
 
   function commitCurrentRecipient() {
     const raw = queryRef.current.trim();
-    // An explicitly typed complete address wins over a fuzzy default match.
-    // Arrow/pointer selection is the user's explicit choice of a suggestion.
+ // An explicitly typed complete address wins over a fuzzy default match.
+ // Arrow/pointer selection is the user's explicit choice of a suggestion.
     if (menuOpen && activeMatch && (suggestionChosenRef.current || !parseRecipientToken(raw).valid)) {
       commitEmail(activeMatch.email);
     } else if (raw) {
@@ -229,40 +227,21 @@ export default function RecipientField({
     }
   }
 
-  function updateInput(raw: string) {
-    const parts = recipientInputParts(raw);
-    if (parts.length === 1) {
+  function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const raw = event.target.value;
+    const nativeEvent = event.nativeEvent as InputEvent;
+    if (composingRef.current || nativeEvent.isComposing) {
       setQueryValue(raw);
       return;
     }
-    const completed = parts.slice(0, -1).filter((part) => part.trim()).map(parseRecipientToken);
-    if (completed.some((token) => token.valid)) {
-      commitTokens(completed, parts[parts.length - 1]);
+    const parts = raw.split(/[,，;；\n]/);
+    if (parts.length > 1) {
+      const committed = parts.slice(0, -1).map((part) => part.trim()).filter(Boolean);
+      commitTokens(committed.map(parseRecipientToken));
+      setQueryValue(parts[parts.length - 1] ?? '');
     } else {
       setQueryValue(raw);
-      setValidationMessage(recipientErrorMessage(completed));
-      setSuggestionsDismissed(true);
     }
-  }
-
-  function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
-    if (composingRef.current || (event.nativeEvent as InputEvent).isComposing) {
-      setQueryValue(event.target.value);
-    } else {
-      updateInput(event.target.value);
-    }
-  }
-
-  function handlePaste(event: React.ClipboardEvent<HTMLInputElement>) {
-    // Single-line inputs strip newlines before onChange. Parse the clipboard
-    // with the same delimiters as typed addresses before the browser does so.
-    const pasted = event.clipboardData.getData('text/plain');
-    if (!/[\r\n\t]/.test(pasted)) return;
-    event.preventDefault();
-    const input = event.currentTarget;
-    const start = input.selectionStart ?? input.value.length;
-    const end = input.selectionEnd ?? start;
-    updateInput(input.value.slice(0, start) + pasted + input.value.slice(end));
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -271,8 +250,8 @@ export default function RecipientField({
     if (event.key === 'Enter' && performance.now() - compositionEndedAtRef.current < compositionEnterGuardMs) return;
 
     if (event.key === 'Tab') {
-      // Commit only a visible forward suggestion; Shift+Tab goes back without
-      // silently choosing a contact. Leave focus traversal to the browser.
+ // Commit only a visible forward suggestion; Shift+Tab goes back without
+ // silently choosing a contact. Leave focus traversal to the browser.
       if (!event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
         const raw = queryRef.current.trim();
         if (menuOpen || (raw && parseRecipientToken(raw).valid)) commitCurrentRecipient();
@@ -327,22 +306,20 @@ export default function RecipientField({
 
   function handleBlur() {
     if (!composingRef.current) {
-      const parsed = parseRecipientInput(queryRef.current);
-      if (parsed.tokens.length) commitTokens(parsed.tokens);
+      const trimmed = queryRef.current.trim();
+      if (trimmed && parseRecipientToken(trimmed.replace(/\t/g, '')).valid) commitEmail(trimmed);
     }
     setFocused(false);
   }
 
   function chipDisplayName(email: string) {
-    const name = chipLabels[email.toLowerCase()];
-    if (name?.startsWith('"') && name.endsWith('"')) return name.slice(1, -1).replace(/\\(.)/g, '$1');
-    return name || contactForEmail(contactSearchEntries, email)?.name || email;
+    return chipLabels[email.toLowerCase()] || contactForEmail(contactSearchEntries, email)?.name || email;
   }
 
   return (
     <div className={`composer-recipient-field${menuOpen ? ' has-suggestions' : ''}`}>
-      <label className="composer-field-row">
-        <span>{label}</span>
+      <div className="composer-field-row">
+        <span><label htmlFor={inputId}>{label}</label></span>
         <div className="composer-recipient-editor">
           {chips.map((chip, index) => (
             <span className="composer-recipient-chip" key={`${chip}-${index}`}>
@@ -359,12 +336,13 @@ export default function RecipientField({
                   event.stopPropagation();
                   removeChip(index);
                 }}
-              >
-                <X size={16} />
+ >
+                <X size={18} />
               </button>
             </span>
           ))}
           <input
+            id={inputId}
             ref={inputRef}
             autoComplete="off"
             autoCorrect="off"
@@ -372,8 +350,6 @@ export default function RecipientField({
             spellCheck={false}
             data-gramm="false"
             role="combobox"
-            aria-label={label}
-            aria-invalid={validationMessage && parseRecipientInput(query).invalid.length > 0 ? true : undefined}
             aria-haspopup="listbox"
             aria-autocomplete="list"
             aria-controls={menuOpen ? suggestionListId : undefined}
@@ -383,7 +359,6 @@ export default function RecipientField({
             value={query}
             placeholder={chips.length === 0 ? placeholder : ''}
             onChange={handleInputChange}
-            onPaste={handlePaste}
             onKeyDown={handleKeyDown}
             onCompositionStart={() => {
               composingRef.current = true;
@@ -391,7 +366,7 @@ export default function RecipientField({
             onCompositionEnd={(event) => {
               composingRef.current = false;
               compositionEndedAtRef.current = performance.now();
-              updateInput(event.currentTarget.value);
+              setQueryValue(event.currentTarget.value);
             }}
             onFocus={() => {
               onFocus?.();
@@ -401,14 +376,9 @@ export default function RecipientField({
               setSuggestionsDismissed(false);
             }}
             onBlur={handleBlur}
-          />
-          {validationMessage && (
-            <span className="composer-recipient-error" id={errorId} role="status">
-              {validationMessage}
-            </span>
-          )}
+ />
         </div>
-      </label>
+      </div>
 
       {actions ? <div className="composer-recipient-actions">{actions}</div> : null}
 
@@ -419,7 +389,7 @@ export default function RecipientField({
           id={suggestionListId}
           role="listbox"
           aria-label={`${label}匹配联系人`}
-        >
+ >
           <span aria-hidden="true">匹配联系人</span>
           {matches.map((contact, index) => (
             <button
@@ -436,14 +406,18 @@ export default function RecipientField({
                 setHighlight(index);
               }}
               onClick={() => commitEmail(contact.email)}
-            >
+ >
               <strong>{contact.name || contact.email}</strong>
               {contact.name && <small>{contact.email}</small>}
             </button>
           ))}
         </div>
       )}
-
+      {validationMessage && (
+        <p className="composer-recipient-error" id={errorId} role="status">
+          {validationMessage}
+        </p>
+      )}
     </div>
   );
 }

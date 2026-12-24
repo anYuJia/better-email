@@ -1,5 +1,8 @@
 import { memo } from 'react';
-import { AtSign, Plus } from 'lucide-react';
+import {
+  AtSign,
+  Plus,
+} from '../../icons';
 import type { Account } from '../../../app/types';
 import { providerPresetForEmail } from '../../../providerCatalog';
 import { SettingsButton } from '../shared';
@@ -33,7 +36,7 @@ const AccountRow = memo(function AccountRow({
       className={['settings-account-row', active ? 'active' : ''].filter(Boolean).join(' ')}
       role="listitem"
       aria-current={active ? 'true' : undefined}
-    >
+ >
       <button
         type="button"
         className="settings-account-row-main"
@@ -41,9 +44,9 @@ const AccountRow = memo(function AccountRow({
         disabled={switchDisabled && !active}
         title={switchDisabled && !active ? '请先保存或放弃当前账号的修改' : undefined}
         onClick={() => onSelect(account)}
-      >
+ >
         <span className="settings-account-row-icon" aria-hidden="true">
-          <AtSign size={16} />
+          <AtSign size={18} />
         </span>
         <span className="settings-account-row-copy">
           <strong>{account.display_name || account.email}</strong>
@@ -77,11 +80,11 @@ export default function AccountList({
           <SettingsButton
             variant="primary"
             size="sm"
-            icon={<Plus size={14} />}
+            icon={<Plus size={16} />}
             disabled={switchDisabled}
             title={switchDisabled ? '请先保存或放弃当前账号的修改' : undefined}
             onClick={onAdd}
-          >
+ >
             添加账号
           </SettingsButton>
         </span>
@@ -94,7 +97,7 @@ export default function AccountList({
             active={account.id === activeAccountId}
             switchDisabled={switchDisabled}
             onSelect={onSelect}
-          />
+ />
         ))}
       </div>
     </section>

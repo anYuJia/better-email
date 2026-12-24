@@ -46,6 +46,21 @@ describe('useMobileNavigation history consistency', () => {
     expect(result.current.mobileSearchOpen).toBe(false);
   });
 
+  it('preserves the drawer beneath Settings in the Back stack', async () => {
+    const callbacks = options();
+    const { result } = renderHook(() => useMobileNavigation({ isMobileApp: true, ...callbacks }));
+    act(() => result.current.navigateMobileScreen('mailbox'));
+    const drawerLength = window.history.length;
+    act(() => result.current.navigateMobileScreen('settings'));
+    expect(result.current.mobileScreen).toBe('settings');
+    expect(window.history.state.betterEmailScreen).toBe('settings');
+    expect(window.history.length).toBe(drawerLength + 1);
+    act(() => result.current.backMobileScreen());
+    await waitFor(() => expect(result.current.mobileScreen).toBe('mailbox'));
+    act(() => window.history.forward());
+    await waitFor(() => expect(result.current.mobileScreen).toBe('settings'));
+  });
+
   it('keeps a live reader and its history entry across a temporary desktop resize', () => {
     const callbacks = options();
     const { result, rerender } = renderHook(({ mobile }) => useMobileNavigation({ isMobileApp: mobile, ...callbacks }), { initialProps: { mobile: true } });

@@ -22,6 +22,7 @@
 
   .mobile-app-surface {
     position: relative;
+    top: var(--mobile-viewport-top, 0px);
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -60,8 +61,8 @@
   .mobile-screen-layer--mailbox {
     z-index: 2;
     background: transparent;
-    animation: none;
   }
+
   /* Inbox destination --------------------------------------------------- */
 
   .mobile-inbox-header {
@@ -572,10 +573,17 @@
     display: flex;
     align-items: stretch;
     justify-content: flex-start;
+  }
+
+  .mobile-sheet-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.48);
   }
 
   .mobile-mailbox-sheet {
+    position: relative;
     width: min(82vw, 336px);
     max-width: calc(100vw - 48px);
     height: 100%;
@@ -742,6 +750,11 @@
     color: var(--ui-text-tertiary);
     font-size: var(--ui-font-size-meta);
     line-height: 1.35;
+  }
+
+  .mobile-mailbox-row-copy .mobile-mailbox-account-address {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .mobile-mailbox-check,
@@ -949,6 +962,20 @@
     margin-bottom: env(safe-area-inset-bottom);
   }
 
+  .mobile-app-surface .quick-reply > footer {
+    flex-wrap: wrap;
+  }
+
+  .mobile-app-surface .quick-reply > footer > div {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+  }
+
+  .mobile-app-surface .quick-reply :is(footer button, .quick-reply-error button) {
+    min-height: var(--ui-control-height-touch);
+  }
+
   .quick-reply-entry {
     min-height: 48px;
     padding: 10px 12px;
@@ -963,14 +990,10 @@
 
   /* Full-screen compose ------------------------------------------------ */
 
-  .app-shell.is-mobile-app > .composer-backdrop,
-  .app-shell.is-mobile-app > .composer-loading-layer.is-mobile {
+  .app-shell.is-mobile-app > .composer-backdrop {
     top: var(--mobile-viewport-top, 0px);
     bottom: auto;
     height: var(--mobile-viewport-height, 100dvh);
-  }
-
-  .app-shell.is-mobile-app > .composer-backdrop {
     z-index: 1000;
     align-items: stretch;
     justify-content: stretch;
@@ -987,13 +1010,17 @@
     box-shadow: none;
   }
 
-  .app-shell.is-mobile-app .composer .composer-primary-fields {
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
+  .app-shell.is-mobile-app .composer .composer-editor-content {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
   }
 
   .app-shell.is-mobile-app .composer .composer-body-field {
-    min-height: 8em;
+    min-height: 112px;
   }
 
   .app-shell.is-mobile-app .composer header {
@@ -1266,6 +1293,7 @@
   }
 
   .mobile-settings-search {
+    position: relative;
     margin: 0 14px 16px;
   }
 
@@ -1285,6 +1313,31 @@
     outline: var(--ui-focus-outline);
     outline-offset: 1px;
   }
+
+  .mobile-settings-search input:has(+ button) {
+    padding-inline-end: calc(var(--ui-control-height-touch) + 4px);
+  }
+
+  .mobile-settings-search input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .mobile-settings-search button {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: var(--ui-control-height-touch);
+    border: 0;
+    border-radius: var(--ui-radius-control);
+    background: transparent;
+    color: var(--ui-text-secondary);
+  }
+
+  .mobile-settings-search button:hover { background: var(--ui-control-hover); }
+  .mobile-settings-search button:active { background: var(--ui-control-pressed); }
+  .mobile-settings-search button:focus-visible { outline: var(--ui-focus-outline); outline-offset: -2px; }
 
   .mobile-settings-search-results {
     margin-bottom: 20px;

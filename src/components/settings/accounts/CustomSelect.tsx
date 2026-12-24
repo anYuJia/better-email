@@ -7,9 +7,13 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+} from '../../icons';
 import { useWheelContainment } from '../../../hooks/useWheelContainment';
 import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter, pauseMenuExit } from '../../../app/transientMenuMotion';
+import { visualViewportBounds } from '../../../app/visualViewportBounds';
 
 type Option = {
   value: string;
@@ -23,18 +27,19 @@ type CustomSelectProps = {
   onChange: (val: string) => void;
   className?: string;
   ariaLabel?: string;
+  searchControl?: string;
   disabled?: boolean;
-  /** Inactive owning surfaces retain their trigger but remove body portals. */
+ /** Inactive owning surfaces retain their trigger but remove body portals. */
   active?: boolean;
   disabledValues?: readonly string[];
   dense?: boolean;
-  /**
+ /**
    * Menus are rendered in document.body. Consumers inside a modal must opt
    * into a layer above that modal instead of inheriting the ordinary settings
    * dropdown layer.
    */
   portalZIndex?: number;
-  /**
+ /**
    * Optional focus-scope owner for a body-portal menu. A modal that owns the
    * select can use this marker to include the menu in its focus trap even
    * though the menu is not a DOM descendant of the modal.
@@ -74,6 +79,7 @@ export function CustomSelect({
   onChange,
   className = '',
   ariaLabel,
+  searchControl,
   disabled = false,
   active = true,
   disabledValues = [],
@@ -81,9 +87,9 @@ export function CustomSelect({
   portalZIndex = customSelectPortalLayers.default,
   portalOwnerId,
 }: CustomSelectProps) {
-  // An unmatched value is a real empty state. Falling back to the first
-  // option can silently present another account while the selected value is
-  // still loading or has just been removed.
+ // An unmatched value is a real empty state. Falling back to the first
+ // option can silently present another account while the selected value is
+ // still loading or has just been removed.
   const activeOption = options.find((o) => o.value === value);
   const [open, setOpen] = useState(false);
   const [menuMounted, setMenuMounted] = useState(false);
@@ -145,8 +151,8 @@ export function CustomSelect({
     setOpen(false);
     motionOpenRef.current = false;
     resetTypeahead();
-    // Keep this exact listbox inert until its shared exit finishes. Reopening
-    // samples the painted frame instead of waiting another CSS-transition RAF.
+ // Keep this exact listbox inert until its shared exit finishes. Reopening
+ // samples the painted frame instead of waiting another CSS-transition RAF.
     exitMenu(menuRef.current, motionOwnerRef.current, finishMenuClose);
     if (restoreFocus && active && !triggerRef.current?.closest('[inert]')) {
       triggerRef.current?.focus();
@@ -297,15 +303,16 @@ export function CustomSelect({
 
   useLayoutEffect(() => {
     if (!open || !active) return undefined;
+    const viewport = window.visualViewport;
     const measure = (event?: Event) => {
-      // Scrolling options does not move the anchor. Re-measuring here would
-      // change placement and pull the active option back into view each frame.
+ // Scrolling options does not move the anchor. Re-measuring here would
+ // change placement and pull the active option back into view each frame.
       if (event?.type === 'scroll' && event.target instanceof Node && menuRef.current?.contains(event.target)) return;
       const trigger = triggerRef.current;
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
       const viewportWidth = Math.max(window.innerWidth, VIEWPORT_GUTTER * 2);
-      const viewportHeight = Math.max(window.innerHeight, VIEWPORT_GUTTER * 2);
+      const bounds = visualViewportBounds();
       const availableWidth = Math.max(viewportWidth - VIEWPORT_GUTTER * 2, 1);
       const menu = menuRef.current;
       const previousWidth = menu?.style.width ?? '';
@@ -325,30 +332,29 @@ export function CustomSelect({
         MENU_MAX_HEIGHT,
         Math.max(120, options.length * rowHeight + 8),
       );
-      const spaceBelow = Math.max(0, viewportHeight - rect.bottom - VIEWPORT_GUTTER);
-      const spaceAbove = Math.max(0, rect.top - VIEWPORT_GUTTER);
+      const spaceBelow = Math.max(0, bounds.bottom - rect.bottom - VIEWPORT_GUTTER);
+      const spaceAbove = Math.max(0, rect.top - bounds.top - VIEWPORT_GUTTER);
       const opensAbove = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
       const availableHeight = opensAbove ? spaceAbove : spaceBelow;
-      const maxHeight = Math.max(
-        120,
-        Math.min(MENU_MAX_HEIGHT, availableHeight - MENU_GAP),
-      );
+      const maxHeight = Math.min(MENU_MAX_HEIGHT, Math.max(1, bounds.bottom - bounds.top - 2 * VIEWPORT_GUTTER),
+        Math.max(120, availableHeight - MENU_GAP));
       const bottomTop = rect.bottom + MENU_GAP;
-      const top = opensAbove
-        ? Math.max(VIEWPORT_GUTTER, rect.top - maxHeight - MENU_GAP)
-        : Math.min(
-          bottomTop,
-          Math.max(VIEWPORT_GUTTER, viewportHeight - VIEWPORT_GUTTER - maxHeight),
-        );
+      const firstTop = bounds.top + VIEWPORT_GUTTER;
+      const lastTop = Math.max(firstTop, bounds.bottom - VIEWPORT_GUTTER - maxHeight);
+      const top = Math.min(lastTop, Math.max(firstTop, opensAbove ? rect.top - maxHeight - MENU_GAP : bottomTop));
       setPlacement((previous) => previous?.top === top && previous.left === left
         && previous.width === width && previous.maxHeight === maxHeight && previous.opensAbove === opensAbove
         ? previous : { top, left, width, maxHeight, opensAbove });
     };
     measure();
     window.addEventListener('resize', measure);
+    viewport?.addEventListener('resize', measure);
+    viewport?.addEventListener('scroll', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
       window.removeEventListener('resize', measure);
+      viewport?.removeEventListener('resize', measure);
+      viewport?.removeEventListener('scroll', measure);
       window.removeEventListener('scroll', measure, true);
     };
   }, [active, dense, open, optionContentSignature]);
@@ -387,16 +393,17 @@ export function CustomSelect({
       ) {
         return;
       }
-      // Clicking away is cancellation, not selection. In particular, a
-      // pointer may have only hovered an option and moved virtual focus there;
-      // committing that option here would silently change the setting.
+ // Clicking away is cancellation, not selection. In particular, a
+ // pointer may have only hovered an option and moved virtual focus there;
+ // committing that option here would silently change the setting.
       closeMenu();
     }
     function closeOnEscape(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         event.preventDefault();
-        // A select opened inside a portal modal owns the first Escape. Without
-        // this, the parent SettingsFrame / import dialog may close as well.
+ // A select opened inside a portal modal owns the first Escape. Without
+ // this, the parent SettingsFrame / import dialog may close as well.
         event.stopPropagation();
         closeMenu({ restoreFocus: true });
       }
@@ -441,7 +448,7 @@ export function CustomSelect({
             visibility: placement ? 'visible' : 'hidden',
             pointerEvents: placement && open ? undefined : 'none',
           }}
-        >
+ >
           {options.map((option, index) => {
             const selected = option.value === value;
             const active = index === activeIndex;
@@ -461,20 +468,20 @@ export function CustomSelect({
                   if (!optionDisabled) setActiveValue(option.value);
                 }}
                 onPointerDown={(event) => {
-                  // DOM focus stays on the combobox; aria-activedescendant
-                  // carries the virtual focus into this portalled listbox.
+ // DOM focus stays on the combobox; aria-activedescendant
+ // carries the virtual focus into this portalled listbox.
                   event.preventDefault();
                 }}
                 onClick={() => {
                   onChange(option.value);
                   closeMenu({ restoreFocus: true });
                 }}
-              >
+ >
                 <span>
                   <strong>{option.label}</strong>
                   {option.meta && <small>{option.meta}</small>}
                 </span>
-                {selected && <Check size={13} aria-hidden="true" />}
+                {selected && <Check size={16} aria-hidden="true" />}
               </button>
             );
           })}
@@ -496,10 +503,11 @@ export function CustomSelect({
         aria-controls={listboxId}
         aria-activedescendant={active && open && activeIndex >= 0 ? getOptionId(activeIndex) : undefined}
         aria-label={ariaLabel}
+        data-settings-search-control={searchControl}
         disabled={disabled || !active}
         onBlur={() => {
-          // Tab commits explicitly in handleKeyDown. Any other focus loss is
-          // treated like an outside dismissal and preserves the saved value.
+ // Tab commits explicitly in handleKeyDown. Any other focus loss is
+ // treated like an outside dismissal and preserves the saved value.
           if (open) closeMenu();
         }}
         onClick={() => {
@@ -510,12 +518,12 @@ export function CustomSelect({
           }
         }}
         onKeyDown={handleKeyDown}
-      >
+ >
         <span>
           <strong>{activeOption?.label ?? '未选择'}</strong>
           {activeOption?.meta && <small>{activeOption.meta}</small>}
         </span>
-        <ChevronDown size={14} aria-hidden="true" />
+        <ChevronDown size={16} aria-hidden="true" />
       </button>
       {menu}
     </div>

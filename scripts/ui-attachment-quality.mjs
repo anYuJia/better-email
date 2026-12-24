@@ -104,7 +104,7 @@ export async function runAttachmentQuality(cdp, api) {
     data.items.add(new File(['retry'], '恢复附件.txt', { type: 'text/plain' }));
     document.querySelector('.composer-body-field').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
   })()`);
-  await waitForExpression(cdp, "JSON.parse(localStorage.getItem('better-email.composerAutosave') || '{}').pending_attachments?.some(item => item.filename === '恢复附件.txt')");
+  await waitForExpression(cdp, "JSON.parse(localStorage.getItem('better-email:composer-recovery-v1') || '{}').payload?.pending_attachments?.some(item => item.filename === '恢复附件.txt')");
   await evalInPage(cdp, 'location.reload()');
   await waitForExpression(cdp, "document.querySelector('.message-card-main')");
   await clickButton(cdp, '写邮件', "document.querySelector('.sidebar')");
@@ -164,6 +164,108 @@ export async function runAttachmentQuality(cdp, api) {
     await captureScreenshot(cdp, `attachments-${w}x${h}-${theme}-${scale * 100}-send-failure`);
     results.push({ w, h, theme, scale, surface: 'send-failure', retryVisible: true });
     await closeComposer(cdp);
+  }
+  await setUiViewport(cdp, 390, 844);
+  await evalInPage(cdp, `history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
+  await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"1\"] .message-card-main')");
+  await evalInPage(cdp, "document.querySelector('.message-card[data-message-id=\"1\"] .message-card-main').click()");
+  await waitForExpression(cdp, "document.querySelector('.attachment-primary-button')");
+  await evalInPage(cdp, `(() => {
+    // Let the fixture's first attempt report 64 KB of resumable progress.
+    window.__betterEmailMockCommandOverride = (command) => command === 'download_attachment'
+      ? new Promise((resolve) => { window.__finishSlowDownload = () => resolve(null); }) : null;
+    const download = document.querySelector('.attachment-primary-button');
+    download.focus();
+    download.click();
+  })()`);
+  await waitForExpression(cdp, "document.querySelector('.attachment-primary-button[aria-busy=\"true\"]')?.textContent.includes('下载中') && typeof window.__finishSlowDownload === 'function'");
+  await evalInPage(cdp, 'window.__finishSlowDownload()');
+  await waitForExpression(cdp, "document.querySelector('.attachment-transfer-status')?.textContent.includes('已保留 64 KB') && document.querySelector('.attachment-primary-button:not(:disabled)')?.textContent.includes('重试')");
+  await captureScreenshot(cdp, 'attachments-390x844-interrupted-download');
+  await evalInPage(cdp, "window.__betterEmailMockCommandOverride = null; document.querySelector('.attachment-primary-button').click()");
+  await waitForExpression(cdp, "document.querySelector('.attachment-primary-button')?.textContent.includes('打开') && !document.querySelector('.attachment-transfer-status')");
+  results.push({ w: 390, h: 844, surface: 'interrupted-download', progressVisible: true, interruptedProgressReported: true, retryCompleted: true });
+
+  for (const { w, h, theme, scale } of cases) {
+    const label = `${w}x${h}-${theme}-${scale * 100}`;
+    await setUiViewport(cdp, w, h);
+    await evalInPage(cdp, `localStorage.setItem('better-email.theme-mode', '${theme}'); location.reload()`);
+    await waitForExpression(cdp, "document.querySelector('.message-card[data-message-id=\"2\"] .message-card-main')");
+    await evalInPage(cdp, `(() => {
+      window.__previewSaveAttempts = 0;
+      window.__betterEmailMockCommandOverride = (command, args) => {
+        const attachment = {
+          id: 99103, message_id: 2, filename: '设计校对与超长附件文件名-very-long-image-attachment.svg',
+          mime_type: 'image/svg+xml', size_bytes: 1200, local_path: '/tmp/better-email/better-email-inline-logo.svg',
+          is_inline: false, is_downloaded: true, content_id: '',
+        };
+        if (command === 'list_attachments' && args?.messageId === 2) return { value: [attachment] };
+        if (command === 'prepare_attachment_preview' && args?.attachmentId === attachment.id) return { value: attachment };
+        if (command === 'save_attachment_as' && args?.attachmentId === attachment.id) {
+          if (++window.__previewSaveAttempts === 1) throw new Error('目标位置暂时无法写入');
+          return { value: '已另存图片' };
+        }
+        return null;
+      };
+      document.querySelector('.message-card[data-message-id="2"] .message-card-main').click();
+    })()`);
+    await waitForExpression(cdp, "document.querySelector('.attachment-summary-toggle')?.textContent.includes('设计校对')");
+    await evalInPage(cdp, "document.querySelector('.attachment-summary-toggle').click()");
+    await waitForExpression(cdp, "document.querySelector('.attachment-more-button')");
+    await evalInPage(cdp, "window.__previewTrigger = document.querySelector('.attachment-more-button'); window.__previewTrigger.focus(); window.__previewTrigger.click()");
+    await waitForExpression(cdp, "document.querySelector('.context-menu [data-context-item=preview]')");
+    await evalInPage(cdp, "document.querySelector('.context-menu [data-context-item=preview]').click()");
+    await waitForExpression(cdp, "document.querySelector('.reader-image-preview-stage img')?.naturalWidth && !document.querySelector('.reader-image-preview-loading')");
+    if (scale !== 1) await evalInPage(cdp, `(() => {
+      for (const el of document.querySelectorAll('.reader-image-preview *')) {
+        el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * ${scale} + 'px';
+      }
+    })()`);
+    await waitForExpression(cdp, `(() => {
+      const image = document.querySelector('.reader-image-preview-stage img');
+      const percent = Math.round(100 * image.getBoundingClientRect().width / image.naturalWidth);
+      return document.querySelector('.reader-image-preview-zoom').textContent.trim() === percent + '%';
+    })()`);
+    const geometry = await evalInPage(cdp, `(() => {
+      const toolbar = document.querySelector('.reader-image-preview-toolbar');
+      const image = document.querySelector('.reader-image-preview-stage img');
+      const buttons = [...toolbar.querySelectorAll('button')].map(button => ({ button, rect: button.getBoundingClientRect() }));
+      const touch = buttons.every(({ rect }) => Math.min(rect.width, rect.height) >= 44);
+      const reachable = buttons.every(({ button, rect }) => rect.left >= 0 && rect.top >= 0
+        && rect.right <= innerWidth && rect.bottom <= innerHeight
+        && button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)));
+      return { touch, reachable, fittedWidth: image.getBoundingClientRect().width, naturalWidth: image.naturalWidth,
+        overflow: toolbar.scrollWidth > toolbar.clientWidth + 1 };
+    })()`);
+    if (!geometry.reachable || geometry.overflow || (w <= 720 && (!geometry.touch || geometry.fittedWidth >= geometry.naturalWidth))) {
+      throw new Error(`Image preview toolbar ${label}: ${JSON.stringify(geometry)}`);
+    }
+    if ([1440, 390].includes(w) && theme === 'light') await captureScreenshot(cdp, `reader-preview-${label}-fit`);
+    await clickButton(cdp, '原始', "document.querySelector('.reader-image-preview-toolbar')");
+    await waitForExpression(cdp, `(() => {
+      const image = document.querySelector('.reader-image-preview-stage img');
+      return Math.abs(image.naturalWidth - image.getBoundingClientRect().width) < 1
+        && document.querySelector('.reader-image-preview-zoom').textContent.trim() === '100%';
+    })()`);
+    await evalInPage(cdp, `(() => {
+      window.__previewImage = document.querySelector('.reader-image-preview-stage img');
+      window.__previewSaveButton = [...document.querySelectorAll('.reader-image-preview-toolbar button')].find(button => button.textContent === '另存为');
+      window.__previewSaveButton.focus();
+      window.__previewSaveButton.click();
+    })()`);
+    await waitForExpression(cdp, "document.querySelector('.reader-image-preview-save-error')?.textContent.includes('目标位置暂时无法写入')");
+    if (!await evalInPage(cdp, "window.__previewImage.isConnected && document.activeElement === window.__previewSaveButton && !document.querySelector('.reader-image-preview-toolbar [aria-label=放大]').disabled")) {
+      throw new Error(`Save error interrupted image preview: ${label}`);
+    }
+    if (w === 390 && scale === 1.5) await captureScreenshot(cdp, `reader-preview-${label}-save-error`);
+    await evalInPage(cdp, "window.__previewSaveButton.click()");
+    await waitForExpression(cdp, "window.__previewSaveAttempts === 2 && !document.querySelector('.reader-image-preview-save-error') && !window.__previewSaveButton.hasAttribute('aria-busy')");
+    for (const type of ['keyDown', 'keyUp']) {
+      await cdp.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    }
+    await waitForExpression(cdp, "!document.querySelector('.reader-image-preview') && document.activeElement === window.__previewTrigger");
+    results.push({ w, h, theme, scale, surface: 'reader-image-preview', ...geometry, originalSizeVerified: true,
+      saveRetryPreservesPreview: true, restoreMenuFocus: true });
   }
   const report = { status: 'ok', scenarios: results.length, results };
   if (captureDir) writeFileSync(join(captureDir, 'attachment-report.json'), JSON.stringify(report, null, 2));

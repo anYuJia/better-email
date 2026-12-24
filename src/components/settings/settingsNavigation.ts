@@ -1,5 +1,3 @@
-import { generalSettingsLabels } from './generalSettingsLabels';
-import { sendUndoDelayOptions } from '../../app/notificationConfig';
 import {
   ContactRound,
   HardDrive,
@@ -15,8 +13,8 @@ import {
   Sparkles,
   UserRound,
   Workflow,
-  type LucideIcon,
-} from 'lucide-react';
+  type IconComponent,
+} from '../icons';
 
 export type SettingsSectionId =
   | 'general'
@@ -40,7 +38,7 @@ export type SettingsNavigationItem = {
   label: string;
   description: string;
   keywords?: string[];
-  icon: LucideIcon;
+  icon: IconComponent;
 };
 
 export type SettingsNavigationGroup = {
@@ -54,6 +52,7 @@ export type SettingsSearchEntry = {
   section: SettingsSectionId;
   keywords: string[];
   target?: string;
+  focusControl?: string;
 };
 
 export const accountScopedSections = new Set<SettingsSectionId>([
@@ -67,6 +66,8 @@ export const accountScopedSections = new Set<SettingsSectionId>([
   'rules',
   'templates',
 ]);
+
+export const bulkEditableAccountSettingsSections = new Set<SettingsSectionId>(['accounts', 'sync', 'privacy']);
 
 const sectionPresentation: Record<SettingsSectionId, Pick<SettingsNavigationItem, 'label' | 'description'>> = {
   general: {
@@ -307,15 +308,13 @@ export const settingsNavigationItems = settingsNavigationGroups.flatMap((group) 
 ));
 
 export const settingsSearchEntries: SettingsSearchEntry[] = [
-  { label: '界面外观', path: '偏好 › 通用', section: 'general', target: 'appearance', keywords: [generalSettingsLabels.theme, ...Object.values(generalSettingsLabels.themeModes), '亮色', '暗色', 'theme'] },
-  { label: '紧凑邮件列表', path: '偏好 › 通用 › 外观', section: 'general', target: 'list-density', keywords: ['密度', '紧凑', '标准', '邮件列表'] },
-  { label: generalSettingsLabels.sending, path: '偏好 › 通用', section: 'general', target: 'sending', keywords: [generalSettingsLabels.sendDelay, '发送延迟', '撤回', 'undo', ...sendUndoDelayOptions.flatMap(option => [option.label, `${option.value}秒`])] },
-  { label: generalSettingsLabels.notifications, path: '偏好 › 通用', section: 'general', target: 'notifications', keywords: ['提醒'] },
-  { label: generalSettingsLabels.vip, path: '偏好 › 通用', section: 'general', target: 'notifications', keywords: ['vip', '只提醒', '重点联系人'] },
-  { label: '免打扰时段', path: '偏好 › 通用', section: 'general', target: 'notifications', keywords: [generalSettingsLabels.quiet, '静音', '时间', 'dnd'] },
+  { label: '界面外观', path: '偏好 › 通用', section: 'general', target: 'appearance', keywords: ['主题', '系统', '亮色', '暗色', 'theme'] },
+  { label: '撤销发送', path: '偏好 › 通用', section: 'general', target: 'sending', focusControl: 'undo-send-delay', keywords: ['发送延迟', '撤回', 'undo', '5秒', '10秒'] },
+  { label: '只提醒 VIP', path: '偏好 › 通用', section: 'general', target: 'notifications', focusControl: 'vip-only', keywords: ['vip', '只提醒', '重点联系人'] },
+  { label: '免打扰时段', path: '偏好 › 通用', section: 'general', target: 'notifications', focusControl: 'quiet-hours', keywords: ['免打扰', '静音', '时间', 'dnd'] },
   { label: '账号信息', path: '偏好 › 邮箱账号', section: 'accounts', target: 'account-overview', keywords: ['添加账号', '删除账号', '邮箱', 'display name'] },
-  { label: '同步频率', path: '邮箱账号 › 同步', section: 'sync', target: 'sync-preferences', keywords: ['获取新邮件', '后台检查', 'sync'] },
-  { label: '自动下载附件', path: '邮箱账号 › 同步', section: 'sync', target: 'sync-preferences', keywords: ['附件', '自动下载', 'download'] },
+  { label: '同步频率', path: '邮箱账号 › 同步', section: 'sync', target: 'sync-preferences', focusControl: 'sync-frequency', keywords: ['获取新邮件', '后台检查', 'sync'] },
+  { label: '自动下载附件', path: '邮箱账号 › 同步', section: 'sync', target: 'sync-preferences', focusControl: 'auto-download', keywords: ['附件', '自动下载', 'download'] },
   { label: '跨邮箱发送提醒', path: '邮箱账号 › 账号信息', section: 'accounts', target: 'account-preferences', keywords: ['发送提醒', '跨账号', 'risk'] },
   { label: '收信与发信服务器', path: '邮箱账号 › 服务器与协议', section: 'providers', keywords: ['imap', 'pop3', 'smtp', '端口', 'ssl', 'tls'] },
   { label: '登录凭据与授权码', path: '邮箱账号 › 登录与安全', section: 'auth', keywords: ['密码', '授权码', 'oauth', 'token'] },

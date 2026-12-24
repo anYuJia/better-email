@@ -316,23 +316,27 @@ Use dividers and hierarchy instead.
 
 Icons must share:
 
-* one icon family
-* consistent stroke character
-* consistent visual size
+* one icon family: Tabler Icons, imported through `src/components/icons`
+* consistent stroke character: outline variant, 1.75 stroke width from `--ui-icon-stroke`
+* consistent visual size: only 16, 18 or 20px
 
 Desktop visible glyph:
 
-approximately 16–18px.
+16 or 18px. Disclosure marks may use 16px.
 
 Touch target may remain 32–40px.
 
 Mobile visible icon:
 
-approximately 20–24px.
+20px.
 
 Touch target:
 
 minimum approximately 44px.
+
+Do not import the icon package directly outside `src/components/icons`; do not
+pass `strokeWidth` at call sites, and do not hand-draw inline icons unless they
+are brand artwork.
 
 Do not mix filled, outlined, cartoon, and platform-specific icon styles arbitrarily.
 
@@ -641,7 +645,7 @@ Advanced:
 * advanced headers
 * AI writing tools
 
-Use progressive disclosure.
+Use progressive disclosure. Empty Cc/Bcc rows may be collapsed, but recipients already added must stay visible and editable. This applies to desktop and mobile.
 
 ---
 
@@ -875,7 +879,7 @@ Top:
 Fields:
 
 * recipient
-* Cc/Bcc when expanded
+* Cc/Bcc when expanded or when a recipient has already been added
 * subject
 
 Then body.
@@ -1324,8 +1328,10 @@ surface, and establishes the following shared implementation choices:
   remain at least 44px.
 * Control / popover / dialog corner radii are 8 / 10 / 12px. Flat mail and
   attachment rows do not become floating cards.
-* Lucide is the shared icon family, with 1.75 stroke width. Desktop icons use
-  16 or 18px; primary mobile icons use 20px. Disclosure marks may use 16px.
+* Tabler is the shared icon family (imported only through `src/components/icons`),
+  with 1.75 stroke width. Desktop icons use 16 or 18px; primary mobile icons use
+  20px. Disclosure marks may use 16px. Filled variants are reserved for clear
+  selected/active semantics.
 * Mail rows prioritize sender, subject and preview in that order. Avatars are
   small neutral identity cues. Mail / conversation uses a neutral segmented
   control. In narrow desktop list panes, filter and sort use labelled icon

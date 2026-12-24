@@ -700,13 +700,19 @@ body[data-settings-window-platform='macos']
 
 .settings-account-context {
   min-width: 0;
-  overflow: hidden;
-  color: var(--st-text-tertiary);
+  display: grid;
+  gap: 3px;
+  color: var(--st-text-secondary);
   font-size: var(--st-font-size-aux);
   font-weight: 600;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.settings-account-context small {
+  color: var(--st-text-secondary);
+  font-size: inherit;
+  font-weight: 400;
 }
 
 .settings-page-content {

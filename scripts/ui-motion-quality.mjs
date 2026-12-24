@@ -419,13 +419,34 @@ export async function runMotionQuality(cdp, api) {
     if (mobileReturn.some(f => f.present && (f.animations > 0 || (f.translate && !['none', '0px', '0px 0px'].includes(f.translate))))) throw new Error('Mobile inbox replays entry on return');
     if (!mobileReturn.at(-1)?.present) throw new Error('Mobile inbox did not return');
 
-    const drawerEnter = await trace('mobile mailbox drawer enter', '.mobile-sheet-backdrop', () => click('[aria-label="打开邮箱导航"]'));
-    assertInterpolated(drawerEnter, ['opacity'], 'Mailbox drawer enter');
-    const drawerExit = await trace('mobile mailbox drawer exit', '.mobile-sheet-backdrop', () => click('[aria-label="关闭邮箱导航"]'));
-    assertInterpolated(drawerExit, ['opacity'], 'Mailbox drawer exit');
-    if (drawerExit.at(-1)?.present) throw new Error('Mailbox drawer remained after exit');
-
-    await click('[aria-label="打开邮箱导航"]');
+    const drawer = '.mobile-mailbox-sheet';
+    const drawerEnter = await trace('mobile mailbox drawer enter', drawer, () => click('[aria-label="打开邮箱导航"]'));
+    assertInterpolated(drawerEnter, ['opacity', 'translate'], 'Mailbox drawer enter');
+    const drawerReversal = await evalInPage(cdp, `new Promise((resolve) => {
+      const sheet = document.querySelector('${drawer}');
+      const started = performance.now();
+      let exitOpacity;
+      let reopenedOpacity;
+      history.back();
+      function sample(time) {
+        const current = document.querySelector('${drawer}');
+        const opacity = current && Number(getComputedStyle(current).opacity);
+        const drawerActive = history.state?.betterEmailScreen === 'mailbox';
+        if (exitOpacity === undefined && !drawerActive && opacity > 0 && opacity < 0.8) {
+          exitOpacity = opacity;
+          history.forward();
+        }
+        if (exitOpacity !== undefined && drawerActive && reopenedOpacity === undefined) reopenedOpacity = opacity;
+        if (time - started < 400) requestAnimationFrame(sample);
+        else resolve({ exitOpacity, reopenedOpacity, opacity, drawerActive, retained: current === sheet });
+      }
+      requestAnimationFrame(sample);
+    })`);
+    if (!drawerReversal.drawerActive || !drawerReversal.retained || drawerReversal.opacity !== 1
+      || !(drawerReversal.reopenedOpacity > 0 && drawerReversal.reopenedOpacity < 0.95)) {
+      throw new Error('The mailbox drawer did not reverse from a partially painted frame: ' + JSON.stringify(drawerReversal));
+    }
+    continuityChecks.push({ name: 'mailbox drawer reverses from its current frame', ...drawerReversal });
     await clickButton(cdp, '设置', "document.querySelector('.mobile-mailbox-footer')");
     await waitForExpression(cdp, "document.querySelector('.mobile-settings-root') && !document.querySelector('.mobile-settings-root').closest('[inert]')");
     const settingsPush = await trace('mobile settings detail push', '.settings-modal', () => click('[aria-label="打开账号设置"]'), 550);
@@ -446,7 +467,10 @@ export async function runMotionQuality(cdp, api) {
     assertStationary(nestedPush, 'Mobile settings ready content');
     if (nestedPush.some(f => f.fixedProbeLeft !== undefined && Math.abs(f.fixedProbeLeft - 18) > 0.1)) throw new Error('Settings motion moved a fixed descendant');
     await captureScreenshot(cdp, 'motion-mobile-settings-detail');
-    const nestedPop = await trace('mobile settings nested return ready content', '.settings-ready-content', () => click('.settings-mobile-back'));
+    const nestedPop = await trace('mobile settings nested return ready content', '.settings-ready-content', async () => {
+      await click('.settings-mobile-back');
+      await waitForExpression(cdp, "document.querySelector('[data-settings-page=\"accounts\"] .settings-ready-content')");
+    }, 900);
     assertInterpolated(nestedPop, ['opacity'], 'Mobile settings return content');
     assertStationary(nestedPop, 'Mobile settings return content');
     const settingsPop = await trace('mobile settings detail pop', '.settings-modal', () => click('.settings-mobile-back'));
@@ -457,6 +481,10 @@ export async function runMotionQuality(cdp, api) {
     const settingsReduced = await trace('mobile settings reduced motion', '.settings-modal', () => click('[aria-label="打开账号设置"]'));
     if (settingsReduced.some(f => f.present && (f.animations > 0 || (f.left !== 'auto' && Number.parseFloat(f.left) !== 0)))) throw new Error('Reduced motion still shifts mobile settings');
     await click('.settings-mobile-back');
+    await waitForExpression(cdp, "document.querySelector('.mobile-settings-root') && !document.querySelector('.settings-modal')");
+    const drawerReduced = await trace('mobile mailbox drawer reduced motion', drawer, () => click('.mobile-settings-root [aria-label="返回邮箱"]'));
+    if (!drawerReduced.at(-1)?.present || drawerReduced.some(f => f.present && (f.animations > 0 || f.opacity !== '1'))) throw new Error('Reduced motion still animates the mailbox drawer');
+    await waitForExpression(cdp, "!document.querySelector('.mobile-settings-root') && document.activeElement?.getAttribute('aria-label') === '关闭邮箱导航'");
     await cdp.send('Emulation.setEmulatedMedia', { features: [] });
   } finally {
     clearInterval(recorder);

@@ -1,10 +1,10 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { invoke } from '../../tauriBridge';
 import type { Message, Attachment } from '../../app/types';
 import { IPC } from '../../ipc/commands';
 
 export type PreviewImage = { src: string; alt: string; attachmentId: number | null };
-export type AttachmentContextMenu = { attachment: Attachment; x: number; y: number } | null;
+export type AttachmentContextMenu = { attachment: Attachment; x: number; y: number; trigger?: HTMLElement } | null;
 
 const IMAGE_PREVIEW_MIN_ZOOM = 0.25;
 const IMAGE_PREVIEW_MAX_ZOOM = 8;
@@ -22,8 +22,11 @@ export default function useImagePreview(
   onStatus?: (message: string) => void,
 ) {
   const [imagePreview, setImagePreview] = useState<PreviewImage | null>(null);
-  const [imagePreviewZoom, setImagePreviewZoom] = useState(1);
-  const [imagePreviewFit, setImagePreviewFit] = useState(true);
+  const [nativeZoom, setNativeZoom] = useState<number | null>(null);
+  const [fitScale, setFitScale] = useState(1);
+  const imagePreviewFit = nativeZoom === null;
+  const imagePreviewZoom = nativeZoom ?? fitScale;
+  const imagePreviewScale = imagePreviewZoom / fitScale;
   const [imagePreviewPan, setImagePreviewPan] = useState({ x: 0, y: 0 });
   const [isImagePreviewPanning, setIsImagePreviewPanning] = useState(false);
   const [imagePreviewLoading, setImagePreviewLoading] = useState(false);
@@ -39,12 +42,9 @@ export default function useImagePreview(
   const imageContextMenuFocusReturnRef = useRef<HTMLElement | null>(null);
 
   const resetImagePreview = useCallback(() => {
-    setImagePreviewZoom(1);
-    setImagePreviewFit(true);
+    setNativeZoom(null);
     setImagePreviewPan({ x: 0, y: 0 });
     setIsImagePreviewPanning(false);
-    setImagePreviewLoading(false);
-    setImagePreviewError(null);
     imagePreviewDragRef.current = null;
   }, []);
 
@@ -74,6 +74,8 @@ export default function useImagePreview(
   const closeImagePreview = useCallback(() => {
     imagePreviewCloseRequestedRef.current = true;
     setImagePreview(null);
+    setImagePreviewLoading(false);
+    setImagePreviewError(null);
     resetImagePreview();
   }, [resetImagePreview]);
 
@@ -81,6 +83,8 @@ export default function useImagePreview(
     imagePreviewCloseRequestedRef.current = false;
     imagePreviewFocusReturnRef.current = focusReturn instanceof HTMLElement ? focusReturn : null;
     setImagePreview(image);
+    setFitScale(1);
+    setImagePreviewError(null);
     resetImagePreview();
     setImagePreviewLoading(true);
   }, [resetImagePreview]);
@@ -92,7 +96,7 @@ export default function useImagePreview(
 
   const clampImagePreviewPan = useCallback((
     pan: { x: number; y: number },
-    zoom = imagePreviewZoom,
+    scale: number,
   ) => {
     const stage = imagePreviewStageRef.current;
     const image = imagePreviewImageRef.current;
@@ -102,32 +106,47 @@ export default function useImagePreview(
     const baseHeight = image.offsetHeight;
     const stageWidth = stage.clientWidth;
     const stageHeight = stage.clientHeight;
-    const maxX = Math.max(0, (baseWidth * zoom - stageWidth) / 2);
-    const maxY = Math.max(0, (baseHeight * zoom - stageHeight) / 2);
+    const maxX = Math.max(0, (baseWidth * scale - stageWidth) / 2);
+    const maxY = Math.max(0, (baseHeight * scale - stageHeight) / 2);
 
-    return {
-      x: Math.min(maxX, Math.max(-maxX, pan.x)),
-      y: Math.min(maxY, Math.max(-maxY, pan.y)),
-    };
-  }, [imagePreviewZoom]);
+    const x = Math.min(maxX, Math.max(-maxX, pan.x));
+    const y = Math.min(maxY, Math.max(-maxY, pan.y));
+    return x === pan.x && y === pan.y ? pan : { x, y };
+  }, []);
 
   const updateImagePreviewPan = useCallback((
     updater: (pan: { x: number; y: number }) => { x: number; y: number },
   ) => {
-    setImagePreviewPan((pan) => clampImagePreviewPan(updater(pan)));
-  }, [clampImagePreviewPan]);
+    setImagePreviewPan((pan) => clampImagePreviewPan(updater(pan), imagePreviewScale));
+  }, [clampImagePreviewPan, imagePreviewScale]);
 
   const zoomImagePreview = useCallback((delta: number) => {
-    setImagePreviewFit(false);
-    setImagePreviewZoom((zoom) => {
-      const nextZoom = Math.min(
-        IMAGE_PREVIEW_MAX_ZOOM,
-        Math.max(IMAGE_PREVIEW_MIN_ZOOM, Number((zoom + delta).toFixed(3))),
-      );
-      setImagePreviewPan((pan) => clampImagePreviewPan(pan, nextZoom));
-      return nextZoom;
-    });
-  }, [clampImagePreviewPan]);
+    const nextZoom = Math.min(
+      Math.max(1, fitScale * IMAGE_PREVIEW_MAX_ZOOM),
+      Math.max(fitScale * IMAGE_PREVIEW_MIN_ZOOM, imagePreviewZoom + delta * fitScale),
+    );
+    setNativeZoom(nextZoom);
+  }, [fitScale, imagePreviewZoom]);
+
+  const measureImage = useCallback(() => {
+    const image = imagePreviewImageRef.current;
+    if (!image?.naturalWidth || !image.offsetWidth) return;
+    const width = Number.parseFloat(getComputedStyle(image).width) || image.offsetWidth;
+    setFitScale(width / image.naturalWidth);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (imagePreviewFit) return;
+    setImagePreviewPan((pan) => clampImagePreviewPan(pan, imagePreviewScale));
+  }, [clampImagePreviewPan, imagePreviewFit, imagePreviewScale]);
+
+  useEffect(() => {
+    const stage = imagePreviewStageRef.current;
+    if (!stage || !imagePreview || imagePreviewLoading || imagePreviewError || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measureImage);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [imagePreview, imagePreviewLoading, imagePreviewError, measureImage]);
 
   useEffect(() => {
     // 模态期间底层不可交互：全局快捷键（写邮件等）不得穿透。
@@ -147,6 +166,7 @@ export default function useImagePreview(
     if (!imagePreview && !imageContextMenu && !attachmentContextMenu) return undefined;
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         // 预览/上下文菜单是当前的模态交互。先在捕获阶段消费 Escape，
         // 避免 Settings、ContextMenu 等窗口级监听器同时关闭底层界面。
@@ -157,7 +177,7 @@ export default function useImagePreview(
         setImageContextMenu(null);
         setAttachmentContextMenu(null);
       }
-      if (!imagePreview) return;
+      if (!imagePreview || imagePreviewLoading || imagePreviewError) return;
       if (event.key === '+' || event.key === '=') {
         event.preventDefault();
         zoomImagePreview(IMAGE_PREVIEW_BUTTON_ZOOM_STEP);
@@ -172,7 +192,7 @@ export default function useImagePreview(
       }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
         event.preventDefault();
-        setImagePreviewFit(false);
+        if (imagePreviewFit) return;
         updateImagePreviewPan((pan) => ({
           x: pan.x + (
             event.key === 'ArrowLeft'
@@ -196,6 +216,9 @@ export default function useImagePreview(
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [
     imagePreview,
+    imagePreviewLoading,
+    imagePreviewError,
+    imagePreviewFit,
     imageContextMenu,
     attachmentContextMenu,
     zoomImagePreview,
@@ -207,6 +230,7 @@ export default function useImagePreview(
   ]);
 
   const handleImagePreviewWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
+    if (imagePreviewLoading) return;
     const shouldZoom = event.metaKey || event.ctrlKey;
     if (shouldZoom) {
       event.preventDefault();
@@ -221,15 +245,14 @@ export default function useImagePreview(
         y: pan.y - event.deltaY * IMAGE_PREVIEW_WHEEL_PAN_RATIO,
       }));
     }
-  }, [imagePreviewFit, zoomImagePreview, updateImagePreviewPan]);
+  }, [imagePreviewFit, imagePreviewLoading, zoomImagePreview, updateImagePreviewPan]);
 
   const handleImagePreviewPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    setImagePreviewFit(false);
+    if (event.button !== 0 || imagePreviewFit || imagePreviewLoading) return;
     setIsImagePreviewPanning(true);
     imagePreviewDragRef.current = { x: event.clientX, y: event.clientY };
     event.currentTarget.setPointerCapture(event.pointerId);
-  }, []);
+  }, [imagePreviewFit, imagePreviewLoading]);
 
   const handleImagePreviewPointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if (!isImagePreviewPanning || !imagePreviewDragRef.current) return;
@@ -289,18 +312,19 @@ export default function useImagePreview(
         .trim();
       // 用户取消系统「另存为」对话框不是失败：保持当前预览不变，不进入错误态。
       if (/已取消|cancelled|canceled/i.test(message)) return;
-      setImagePreviewError(message || '图片另存为失败，请重试。');
+      return message || '请检查保存位置后重试。';
     }
-  }, [downloadImage, setImagePreviewError]);
+  }, [downloadImage]);
 
   const savePreviewImageAs = useCallback(async () => {
     if (!imageContextMenu) return;
     try {
-      await saveImageAs(imageContextMenu);
+      const error = await saveImageAs(imageContextMenu);
+      if (error) onStatus?.(`图片另存为失败：${error}`);
     } finally {
       setImageContextMenu(null);
     }
-  }, [imageContextMenu, saveImageAs, setImageContextMenu]);
+  }, [imageContextMenu, onStatus, saveImageAs, setImageContextMenu]);
 
   const copyPreviewImageSource = useCallback(async () => {
     if (!imageContextMenu) return;
@@ -396,21 +420,21 @@ export default function useImagePreview(
   }, [zoomImagePreview]);
 
   const showOriginalSize = useCallback(() => {
-    setImagePreviewZoom(1);
-    setImagePreviewFit(false);
+    setNativeZoom(1);
     setImagePreviewPan({ x: 0, y: 0 });
   }, []);
 
   const handleImageLoad = useCallback(() => {
     setImagePreviewLoading(false);
     setImagePreviewError(null);
-    setImagePreviewPan((pan) => clampImagePreviewPan(pan));
-  }, [clampImagePreviewPan]);
+    measureImage();
+  }, [measureImage]);
 
   return {
     imagePreview,
     setImagePreview,
     imagePreviewZoom,
+    imagePreviewScale,
     imagePreviewFit,
     imagePreviewPan,
     isImagePreviewPanning,

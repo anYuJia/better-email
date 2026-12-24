@@ -1,8 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+} from '../icons';
 import { createPortal } from 'react-dom';
+import { composerPopoverPosition } from './composerPopoverPosition';
 import { useWheelContainment } from '../../hooks/useWheelContainment';
-import { observeComposerPopover } from './observeComposerPopover';
 import usePopoverPresence from '../../hooks/usePopoverPresence';
 
 type ComposerSchedulePickerProps = {
@@ -82,8 +88,8 @@ function dateFromParts(day: string, time: TimeParts) {
 function roundScheduleSeed() {
   const date = new Date();
   date.setSeconds(0, 0);
-  // Always advance at an exact quarter boundary; rounding 11:45:16 to
-  // 11:45:00 would leave an expired schedule that cannot be confirmed.
+ // Always advance at an exact quarter boundary; rounding 11:45:16 to
+ // 11:45:00 would leave an expired schedule that cannot be confirmed.
   date.setMinutes(Math.ceil((date.getMinutes() + 1) / 15) * 15);
   if (date.getMinutes() === 60) date.setHours(date.getHours() + 1, 0, 0, 0);
   return date;
@@ -129,6 +135,7 @@ function TimeSelect({ active, ariaLabel, value, options, onChange }: TimeSelectP
       setOpen(false);
     }
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key !== 'Escape') return;
       event.stopImmediatePropagation();
       event.preventDefault();
@@ -160,7 +167,7 @@ function TimeSelect({ active, ariaLabel, value, options, onChange }: TimeSelectP
             setOpen(true);
           }
         }}
-      >
+ >
         {pad(value)}
       </button>
       {visible && (
@@ -176,7 +183,7 @@ function TimeSelect({ active, ariaLabel, value, options, onChange }: TimeSelectP
                 setOpen(false);
                 triggerRef.current?.focus({ preventScroll: true });
               }}
-            >
+ >
               {pad(option)}
             </button>
           ))}
@@ -234,7 +241,28 @@ export default function ComposerSchedulePicker({
 
   useLayoutEffect(() => {
     if (!visible) return undefined;
-    return observeComposerPopover(triggerRef.current ?? anchorRef?.current, popoverRef.current, 'end', setPosition);
+    const viewport = window.visualViewport;
+    function updatePosition() {
+      const anchor = triggerRef.current ?? anchorRef?.current;
+      const popover = popoverRef.current;
+      if (!anchor || !popover) return;
+      const next = composerPopoverPosition(anchor, popover, 'end');
+      setPosition((current) => current?.top === next.top && current.left === next.left ? current : next);
+    }
+    updatePosition();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updatePosition);
+    if (popoverRef.current) observer?.observe(popoverRef.current);
+    window.addEventListener('resize', updatePosition);
+    viewport?.addEventListener('resize', updatePosition);
+    viewport?.addEventListener('scroll', updatePosition);
+    document.addEventListener('scroll', updatePosition, true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updatePosition);
+      viewport?.removeEventListener('resize', updatePosition);
+      viewport?.removeEventListener('scroll', updatePosition);
+      document.removeEventListener('scroll', updatePosition, true);
+    };
   }, [anchorRef, visible]);
 
   function focusAnchor() {
@@ -256,6 +284,7 @@ export default function ComposerSchedulePicker({
       closeWithoutCommit();
     }
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key !== 'Escape') return;
       if (event.target instanceof Node && popoverRef.current?.querySelector('.composer-schedule-time-options')?.contains(event.target)) return;
       event.preventDefault();
@@ -272,9 +301,9 @@ export default function ComposerSchedulePicker({
 
   function openPicker() {
     if (!active) return;
-    // A stale autosaved schedule must not reopen on a time that can no longer
-    // be confirmed. Start from the next quarter-hour when the saved value has
-    // already passed, while preserving an active schedule for normal edits.
+ // A stale autosaved schedule must not reopen on a time that can no longer
+ // be confirmed. Start from the next quarter-hour when the saved value has
+ // already passed, while preserving an active schedule for normal edits.
     const current = committedDate && committedDate.getTime() > Date.now()
       ? committedDate
       : roundScheduleSeed();
@@ -313,7 +342,7 @@ export default function ComposerSchedulePicker({
       aria-hidden={!visible || undefined}
       {...(!visible ? { inert: '' } : {})}
       style={{ top: position?.top ?? -10000, left: position?.left ?? -10000 }}
-    >
+ >
       <header className="composer-schedule-picker-header">
         <div className="composer-schedule-picker-header-copy">
           <strong>{draftDateValue ? displayValue(draftDateValue) : '定时发送'}</strong>
@@ -327,18 +356,18 @@ export default function ComposerSchedulePicker({
             setError('');
           }}>今天</button>
           <button type="button" className="composer-schedule-picker-confirm" onClick={confirmSchedule}>
-            <Check size={16} aria-hidden="true" />确定
+            <Check size={18} aria-hidden="true" />确定
           </button>
         </div>
       </header>
 
       <div className="composer-schedule-picker-monthbar">
         <button type="button" aria-label="上个月" onClick={() => setViewMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}>
-          <ChevronLeft size={16} />
+          <ChevronLeft size={18} />
         </button>
         <strong>{monthLabel}</strong>
         <button type="button" aria-label="下个月" onClick={() => setViewMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}>
-          <ChevronRight size={16} />
+          <ChevronRight size={18} />
         </button>
       </div>
 
@@ -365,7 +394,7 @@ export default function ComposerSchedulePicker({
                 setViewMonth(startOfMonth(day));
                 setError('');
               }}
-            >
+ >
               {day.getDate()}
             </button>
           );
@@ -373,7 +402,7 @@ export default function ComposerSchedulePicker({
       </div>
 
       <div className="composer-schedule-picker-time">
-        <span><Clock3 size={14} aria-hidden="true" />发送时间</span>
+        <span><Clock3 size={16} aria-hidden="true" />发送时间</span>
         <div className="composer-schedule-picker-time-fields">
           <TimeSelect active={visible} ariaLabel="小时" value={draftTime.hour} options={Array.from({ length: 24 }, (_, hour) => hour)} onChange={(hour) => { setDraftTime((current) => ({ ...current, hour })); setError(''); }} />
           <b>:</b>
@@ -396,8 +425,8 @@ export default function ComposerSchedulePicker({
           aria-expanded={visible}
           disabled={!active}
           onClick={() => (open ? closeWithoutCommit() : openPicker())}
-        >
-          <CalendarDays size={14} aria-hidden="true" />
+ >
+          <CalendarDays size={16} aria-hidden="true" />
           {compactTriggerLabel ? (
             <>
               <span className="composer-schedule-label-full">{triggerLabel ?? displayValue(committedDate)}</span>

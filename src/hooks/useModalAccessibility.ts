@@ -1,13 +1,12 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
-import { registerMobileOverlay } from '../app/mobileOverlayHistory';
-
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
   'input:not([disabled]):not([type="hidden"])',
   'select:not([disabled])',
   'textarea:not([disabled])',
+  'summary',
   '[contenteditable="true"]',
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
@@ -25,20 +24,22 @@ type UseModalAccessibilityOptions = {
   initialFocusRef?: RefObject<HTMLElement>;
   onEscape?: () => void;
   escapeDisabled?: boolean;
-  ownsNavigation?: boolean;
   focusTrapDisabled?: boolean;
 };
 
 function isAvailableFocusTarget(element: HTMLElement): boolean {
   if (element.matches(':disabled') || element.hasAttribute('disabled')
     || element.closest('[inert], [hidden], [aria-hidden="true"]')) return false;
+  if (element.localName === 'summary' && !element.hasAttribute('tabindex')
+    && !element.matches('details > summary:first-of-type')) return false;
   for (let ancestor: HTMLElement | null = element; ancestor; ancestor = ancestor.parentElement) {
+    if (ancestor instanceof HTMLDetailsElement && !ancestor.open
+      && !ancestor.querySelector(':scope > summary')?.contains(element)) return false;
     const style = window.getComputedStyle(ancestor);
     if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
   }
   return true;
 }
-
 
 function getFocusableElements(dialog: HTMLElement): HTMLElement[] {
   return Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
@@ -59,7 +60,6 @@ export default function useModalAccessibility({
   initialFocusRef,
   onEscape,
   escapeDisabled = false,
-  ownsNavigation = false,
   focusTrapDisabled = false,
 }: UseModalAccessibilityOptions) {
   const onEscapeRef = useRef(onEscape);
@@ -180,13 +180,9 @@ export default function useModalAccessibility({
 
     // Bubble phase lets an open combobox or other nested control consume the
     // first Escape before the containing modal sees it.
-    const releaseBack = !ownsNavigation && onEscapeRef.current
-      ? registerMobileOverlay(modalDialog, () => { if (!escapeDisabledRef.current) onEscapeRef.current?.(); })
-      : undefined;
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      releaseBack?.();
       document.removeEventListener('keydown', handleKeyDown);
 
       for (const state of backgroundStates.reverse()) {
@@ -214,5 +210,5 @@ export default function useModalAccessibility({
         previouslyFocused.focus({ preventScroll: true });
       }
     };
-  }, [backdropRef, dialogRef, initialFocusRef, open, ownsNavigation]);
+  }, [backdropRef, dialogRef, initialFocusRef, open]);
 }

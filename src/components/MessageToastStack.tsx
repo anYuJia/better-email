@@ -1,5 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Check, Info, X } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Check,
+  Info,
+  X,
+} from './icons';
 import type { PendingSendUndo } from './UndoSnackbarStack';
 import { formatDate } from '../mailUtils';
 
@@ -31,7 +36,7 @@ function groupToasts(toasts: MessageToast[]): GroupedToast[] {
   for (const toast of toasts) {
     const groupKey = JSON.stringify([toast.tone ?? 'success', toast.text.trim()]);
     const previous = groups.get(groupKey);
-    // A repeated result remains one announcement, while its visual count updates.
+ // A repeated result remains one announcement, while its visual count updates.
     groups.delete(groupKey);
     groups.set(groupKey, { ...toast, text: toast.text.trim(), groupKey, count: (previous?.count ?? 0) + 1 });
   }
@@ -94,9 +99,9 @@ export default function MessageToastStack({
   onDismissSend,
 }: MessageToastStackProps) {
   const [slotCount, setSlotCount] = useState(visibleSlots);
-  const listRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const ownsFocusRef = useRef(false);
+  const focusOwnerRef = useRef<'undo' | 'list' | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(() =>
     pendingSendUndo ? remainingSeconds(pendingSendUndo.expiresAt) : 0,
   );
@@ -121,12 +126,16 @@ export default function MessageToastStack({
     };
   }, []);
 
-  useLayoutEffect(() => () => {
-    if (ownsFocusRef.current && previousFocusRef.current?.isConnected
-      && (document.activeElement === document.body || listRef.current?.contains(document.activeElement))) {
-      previousFocusRef.current.focus({ preventScroll: true });
-    }
-  }, [hasRenderedToasts]);
+  const restoreFocus = useCallback((owner: 'undo' | 'list') => {
+    const previous = previousFocusRef.current;
+    if (focusOwnerRef.current !== owner || !previous?.isConnected
+      || previous.closest('[inert], [hidden], [aria-hidden="true"]') || previous.matches(':disabled')) return;
+    const active = document.activeElement;
+    if (active === document.body || stackRef.current?.contains(active)) previous.focus({ preventScroll: true });
+  }, []);
+
+  useLayoutEffect(() => () => restoreFocus('list'), [hasRenderedToasts, restoreFocus]);
+  useLayoutEffect(() => () => restoreFocus('undo'), [restoreFocus]);
 
   useEffect(() => {
     if (!pendingSendUndo) return undefined;
@@ -137,8 +146,9 @@ export default function MessageToastStack({
   }, [pendingSendUndo]);
 
   useLayoutEffect(() => {
+    if (!pendingSendUndo) restoreFocus('undo');
     setRenderedUndo((current) => reconcileUndo(current, pendingSendUndo));
-  }, [pendingSendUndo]);
+  }, [pendingSendUndo, restoreFocus]);
 
   useLayoutEffect(() => {
     setRenderedToasts((current) => reconcileToasts(current, visibleToasts, toastCapacity));
@@ -165,7 +175,7 @@ export default function MessageToastStack({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-        >
+ >
           邮件将在 {pendingSendUndo.delaySeconds} 秒后发送。主题：{pendingSendUndo.subject}。可选择撤回发送。
         </span>
       )}
@@ -176,17 +186,30 @@ export default function MessageToastStack({
           role={toast.tone === 'error' ? 'alert' : 'status'}
           aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}
           aria-atomic="true"
-        >
+ >
           {toast.text}
         </span>
       ))}
       {hasVisualToast && (
-        <div className="message-toast-stack" aria-live="off">
+        <div
+          ref={stackRef}
+          className="message-toast-stack"
+          aria-live="off"
+          onFocusCapture={(event) => {
+            focusOwnerRef.current = event.target.closest('.message-toast-undo') ? 'undo' : 'list';
+            if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) {
+              previousFocusRef.current = event.relatedTarget;
+            }
+          }}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) focusOwnerRef.current = null;
+          }}
+ >
           {renderedUndo && (
             <section
               className={`message-toast message-toast-undo${renderedUndo.leaving ? ' leaving' : ''}`}
               aria-hidden={renderedUndo.leaving || undefined}
-            >
+ >
               <div className="message-toast-undo-main">
                 <strong>
                   邮件将在 <b key={secondsLeft} className="message-toast-count">{secondsLeft}</b> 秒后发送
@@ -199,7 +222,7 @@ export default function MessageToastStack({
                 撤回发送
               </button>
               <button type="button" className="message-toast-close" aria-label="关闭发送提示" disabled={renderedUndo.leaving} onClick={onDismissSend}>
-                <X size={13} />
+                <X size={16} />
               </button>
               <span
                 className="message-toast-progress"
@@ -207,25 +230,15 @@ export default function MessageToastStack({
                   '--ui-animation-send-undo-progress-duration': `${renderedUndo.delaySeconds}s`,
                 } as React.CSSProperties}
                 aria-hidden="true"
-              />
+ />
             </section>
           )}
           {renderedToasts.length > 0 && <div
-            ref={listRef}
             className="message-toast-list"
             role="region"
             aria-label="最近通知"
             tabIndex={0}
-            onFocusCapture={(event) => {
-              ownsFocusRef.current = true;
-              if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) {
-                previousFocusRef.current = event.relatedTarget;
-              }
-            }}
-            onBlurCapture={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) ownsFocusRef.current = false;
-            }}
-          >
+ >
           {renderedToasts.slice(0, toastCapacity).map((toast) => (
             <div
               key={toast.groupKey}
@@ -233,13 +246,13 @@ export default function MessageToastStack({
               className={`message-toast toast-${toast.tone ?? 'success'}${toast.leaving ? ' leaving' : ''}${
                 renderedUndo?.leaving && !toast.leaving ? ' toast-delayed' : ''
               }`}
-            >
+ >
               {toast.tone === 'error' ? (
-                <AlertCircle size={15} strokeWidth={2.2} aria-hidden="true" />
+                <AlertCircle size={16}  aria-hidden="true" />
               ) : toast.tone === 'info' ? (
-                <Info size={15} strokeWidth={2.2} aria-hidden="true" />
+                <Info size={16}  aria-hidden="true" />
               ) : (
-                <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                <Check size={16}  aria-hidden="true" />
               )}
               <span className="message-toast-text">{toast.text}</span>
               {toast.count > 1 && <span className="message-toast-repeat" aria-label={`重复 ${toast.count} 次`}>×{toast.count}</span>}

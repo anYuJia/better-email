@@ -16,7 +16,7 @@ import {
   StarOff,
   Tag,
   Trash2,
-} from 'lucide-react';
+} from './icons';
 import { movableFoldersForBulk } from '../app/appConfig';
 import { canSnoozeRole } from '../app/snooze';
 import {
@@ -78,18 +78,18 @@ export function buildBulkMessageContextItems({
   const movableFolders = movableFoldersForBulk(folders, movableMessages);
   const iconForAction = (item: MessageCollectionActionEntry) => {
     switch (item.action) {
-      case 'read': return <MailOpen size={15} />;
-      case 'unread': return <Mail size={15} />;
-      case 'star': return <Star size={15} />;
-      case 'unstar': return <StarOff size={15} />;
+      case 'read': return <MailOpen size={16} />;
+      case 'unread': return <Mail size={16} />;
+      case 'star': return <Star size={16} />;
+      case 'unstar': return <StarOff size={16} />;
       case 'snooze':
-      case 'unsnooze': return <Clock size={15} />;
-      case 'archive': return <Archive size={15} />;
+      case 'unsnooze': return <Clock size={16} />;
+      case 'archive': return <Archive size={16} />;
       case 'restore':
-      case 'not-spam': return <RotateCcw size={15} />;
-      case 'spam': return <ShieldAlert size={15} />;
+      case 'not-spam': return <RotateCcw size={16} />;
+      case 'spam': return <ShieldAlert size={16} />;
       case 'trash':
-      case 'permanent-delete': return <Trash2 size={15} />;
+      case 'permanent-delete': return <Trash2 size={16} />;
     }
   };
   const actionItems = actionState.entries.map((item, index, items): ContextMenuItem => {
@@ -101,9 +101,9 @@ export function buildBulkMessageContextItems({
           ? `${scope}-star-state`
           : `${scope}-${item.action}`,
       label: item.label,
-      // The menu heading already describes the whole selection. Show a second
-      // line only when an action applies to a subset instead of repeating
-      // “N 封邮件” on every row.
+ // The menu heading already describes the whole selection. Show a second
+ // line only when an action applies to a subset instead of repeating
+ // “N 封邮件” on every row.
       detail: item.messages.length === actionState.totalCount ? undefined : actionDetail,
       tooltip: `${item.label} · ${actionDetail}`,
       icon: iconForAction(item),
@@ -127,7 +127,7 @@ export function buildBulkMessageContextItems({
     collectionItems.push({
       id: `${scope}-move`,
       label: '移动到',
-      icon: <FolderInput size={15} />,
+      icon: <FolderInput size={16} />,
       children: movableFolders.map((folder) => ({
         id: `${scope}-move-${folder.id}`,
         label: folder.name,
@@ -139,7 +139,7 @@ export function buildBulkMessageContextItems({
     collectionItems.push({
       id: `${scope}-labels`,
       label: '标签',
-      icon: <Tag size={15} />,
+      icon: <Tag size={16} />,
       children: labels.map((label) => ({
         id: `${scope}-label-${label.id}`,
         label: label.name,
@@ -181,7 +181,7 @@ export function buildSingleMessageContextItems({
     {
       id: 'open',
       label: '打开邮件',
-      icon: <MailOpen size={15} />,
+      icon: <MailOpen size={16} />,
       onSelect: () => onSelectMessage(message.id),
     },
     ...(canReplyToMessageRole(message.folder_role)
@@ -189,20 +189,20 @@ export function buildSingleMessageContextItems({
           {
             id: 'reply',
             label: '回复',
-            icon: <Reply size={15} />,
+            icon: <Reply size={16} />,
             shortcut: 'R',
             onSelect: () => onComposeFromMessage(message, 'reply'),
           },
           {
             id: 'reply-all',
             label: '回复全部',
-            icon: <ReplyAll size={15} />,
+            icon: <ReplyAll size={16} />,
             onSelect: () => onComposeFromMessage(message, 'replyAll'),
           },
           {
             id: 'forward',
             label: '转发',
-            icon: <Forward size={15} />,
+            icon: <Forward size={16} />,
             shortcut: 'F',
             onSelect: () => onComposeFromMessage(message, 'forward'),
           },
@@ -212,7 +212,7 @@ export function buildSingleMessageContextItems({
       ? [{
           id: 'read-state',
           label: message.is_read ? '标为未读' : '标为已读',
-          icon: message.is_read ? <Mail size={15} /> : <MailOpen size={15} />,
+          icon: message.is_read ? <Mail size={16} /> : <MailOpen size={16} />,
           shortcut: 'M',
           separatorBefore: canReplyToMessageRole(message.folder_role),
           onSelect: () => onRunMessageAction(message, message.is_read ? 'unread' : 'read'),
@@ -221,7 +221,7 @@ export function buildSingleMessageContextItems({
     {
       id: 'star-state',
       label: message.is_starred ? '取消星标' : '添加星标',
-      icon: message.is_starred ? <StarOff size={15} /> : <Star size={15} />,
+      icon: message.is_starred ? <StarOff size={16} /> : <Star size={16} />,
       shortcut: 'S',
       onSelect: () => onRunMessageAction(message, message.is_starred ? 'unstar' : 'star'),
     },
@@ -230,7 +230,7 @@ export function buildSingleMessageContextItems({
           {
             id: 'restore',
             label: '恢复到收件箱',
-            icon: <RotateCcw size={15} />,
+            icon: <RotateCcw size={16} />,
             separatorBefore: true,
             onSelect: () => onRunMessageAction(message, 'restore'),
           },
@@ -240,7 +240,7 @@ export function buildSingleMessageContextItems({
             {
               id: 'unsnooze',
               label: '取消稍后处理',
-              icon: <Clock size={15} />,
+              icon: <Clock size={16} />,
               separatorBefore: true,
               onSelect: () => onRunMessageAction(message, 'unsnooze'),
             },
@@ -250,7 +250,7 @@ export function buildSingleMessageContextItems({
               {
                 id: 'snooze',
                 label: '稍后处理',
-                icon: <Clock size={15} />,
+                icon: <Clock size={16} />,
                 separatorBefore: true,
                 onSelect: () => onRunMessageAction(message, 'snooze'),
               },
@@ -261,7 +261,7 @@ export function buildSingleMessageContextItems({
           {
             id: 'archive',
             label: '归档',
-            icon: <Archive size={15} />,
+            icon: <Archive size={16} />,
             shortcut: 'E',
             onSelect: () => onRunMessageAction(message, 'archive'),
           },
@@ -271,7 +271,7 @@ export function buildSingleMessageContextItems({
       ? [{
           id: 'move',
           label: '移动到',
-          icon: <FolderInput size={15} />,
+          icon: <FolderInput size={16} />,
           children: movableFolders.map((folder) => ({
             id: `move-${folder.id}`,
             label: folder.name,
@@ -283,7 +283,7 @@ export function buildSingleMessageContextItems({
       ? [{
           id: 'labels',
           label: '标签',
-          icon: <Tag size={15} />,
+          icon: <Tag size={16} />,
           children: labels.map((label) => ({
             id: `label-${label.id}`,
             label: label.name,
@@ -296,20 +296,20 @@ export function buildSingleMessageContextItems({
     {
       id: 'copy-message-info',
       label: '复制信息',
-      icon: <Copy size={15} />,
+      icon: <Copy size={16} />,
       separatorBefore: true,
       children: [
         {
           id: 'copy-sender',
           label: '发件人邮箱',
-          icon: <AtSign size={15} />,
+          icon: <AtSign size={16} />,
           disabled: !message.sender_email.trim(),
           onSelect: () => onRunMessageAction(message, 'copy-sender'),
         },
         {
           id: 'copy-subject',
           label: '邮件主题',
-          icon: <FileText size={15} />,
+          icon: <FileText size={16} />,
           disabled: !message.subject.trim(),
           onSelect: () => onRunMessageAction(message, 'copy-subject'),
         },
@@ -320,7 +320,7 @@ export function buildSingleMessageContextItems({
           {
             id: 'not-spam',
             label: '不是垃圾邮件',
-            icon: <RotateCcw size={15} />,
+            icon: <RotateCcw size={16} />,
             separatorBefore: true,
             onSelect: () => onRunMessageAction(message, 'not-spam'),
           },
@@ -330,7 +330,7 @@ export function buildSingleMessageContextItems({
             {
               id: 'spam',
               label: '标为垃圾邮件',
-              icon: <ShieldAlert size={15} />,
+              icon: <ShieldAlert size={16} />,
               separatorBefore: true,
               onSelect: () => onRunMessageAction(message, 'spam'),
             },
@@ -341,7 +341,7 @@ export function buildSingleMessageContextItems({
           {
             id: 'permanent-delete',
             label: '永久删除',
-            icon: <Trash2 size={15} />,
+            icon: <Trash2 size={16} />,
             danger: true,
             separatorBefore: true,
             onSelect: () => onRunMessageAction(message, 'permanent-delete'),
@@ -351,7 +351,7 @@ export function buildSingleMessageContextItems({
           {
             id: 'trash',
             label: '移到废纸篓',
-            icon: <Trash2 size={15} />,
+            icon: <Trash2 size={16} />,
             danger: true,
             separatorBefore: true,
             onSelect: () => onRunMessageAction(message, 'trash'),

@@ -351,3 +351,32 @@ fn persistent_http_sse_returns_before_the_server_closes_the_stream() {
     assert!(server.join().unwrap(), "client waited for stream closure");
     assert!(error.contains("协议版本"), "actual error: {error}");
 }
+
+#[test]
+fn non_object_tool_arguments_return_error_without_panic() {
+    let tool = serde_json::json!({
+        "name": "test_tool",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": { "type": "string" }
+            }
+        }
+    });
+    let non_objects = vec![
+        serde_json::json!(null),
+        serde_json::json!("raw string"),
+        serde_json::json!(12345),
+        serde_json::json!([1, 2, 3]),
+        serde_json::json!(true),
+    ];
+    for arg in non_objects {
+        let result = super::validate_tool_arguments(&tool, &arg);
+        assert!(result.is_err(), "non-object arg {arg:?} must return Err");
+        let err = result.unwrap_err();
+        assert!(
+            err.contains("JSON 对象"),
+            "expected friendly error, got: {err}"
+        );
+    }
+}

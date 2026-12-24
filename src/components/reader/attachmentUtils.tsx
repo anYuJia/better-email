@@ -4,7 +4,7 @@ import {
   FileImage,
   FileText,
   FileVideo,
-} from 'lucide-react';
+} from '../icons';
 import type { Attachment } from '../../app/types';
 
 export function attachmentKind(attachment: Attachment) {
@@ -31,11 +31,11 @@ export function attachmentIcon(attachment: Attachment) {
   if (/\.pdf$/i.test(filename)) return <span className="attachment-file-type-mark">PDF</span>;
   if (/\.(doc|docx|rtf)$/i.test(filename)) return <span className="attachment-file-type-mark">DOC</span>;
   if (kind === 'archive') return <span className="attachment-file-type-mark">ZIP</span>;
-  if (kind === 'image') return <FileImage size={15} strokeWidth={1.9} />;
-  if (kind === 'audio') return <FileAudio size={15} strokeWidth={1.9} />;
-  if (kind === 'video') return <FileVideo size={15} strokeWidth={1.9} />;
-  if (kind === 'document') return <FileText size={15} strokeWidth={1.9} />;
-  return <File size={15} strokeWidth={1.9} />;
+  if (kind === 'image') return <FileImage size={16} />;
+  if (kind === 'audio') return <FileAudio size={16} />;
+  if (kind === 'video') return <FileVideo size={16} />;
+  if (kind === 'document') return <FileText size={16} />;
+  return <File size={16} />;
 }
 
 export function attachmentTypeDescription(attachment: Attachment) {

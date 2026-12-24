@@ -9,7 +9,7 @@ import {
   UserPlus,
   Users,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type {
   Account,
@@ -302,24 +302,24 @@ export default function ContactAutomationSettings({
       actions={
         <div className="contact-primary-actions">
           <SettingsBadge tone="neutral">{visibleContacts.length} 位联系人</SettingsBadge>
-          <SettingsButton size="sm" variant="primary" icon={<UserPlus size={14} />} onClick={() => { triggerRef.current = document.activeElement as HTMLElement; setDialog('create'); }}>
+          <SettingsButton size="sm" variant="primary" icon={<UserPlus size={16} />} onClick={() => { triggerRef.current = document.activeElement as HTMLElement; setDialog('create'); }}>
             添加联系人
           </SettingsButton>
         </div>
       }
       dataSection="contacts"
-    >
+ >
       <div className="contact-transfer-actions" role="group" aria-label="联系人导入与导出">
         <SettingsButton
           size="sm"
           disabled={transferBusy}
           title="导入联系人"
-          icon={<FileUp size={14} />}
+          icon={<FileUp size={16} />}
           onClick={() => setImportDialogOpen(true)}
-        >
+ >
           导入联系人
         </SettingsButton>
-        <SettingsButton size="sm" disabled={transferBusy || visibleContacts.length === 0} icon={<FileDown size={14} />} onClick={onExportContacts}>
+        <SettingsButton size="sm" disabled={transferBusy || visibleContacts.length === 0} icon={<FileDown size={16} />} onClick={onExportContacts}>
           导出 vCard
         </SettingsButton>
       </div>
@@ -335,13 +335,13 @@ export default function ContactAutomationSettings({
           <div className="settings-contact-list-toolbar">
             <SettingsField className="settings-contact-search-field" label="搜索联系人">
               <div className="settings-contact-search">
-                <Search size={14} aria-hidden="true" />
+                <Search size={16} aria-hidden="true" />
                 <input
                   aria-label="搜索联系人"
                   value={contactQuery}
                   onChange={(event) => onContactQueryChange(event.target.value)}
                   placeholder="名称、邮箱或别名"
-                />
+ />
                 {contactQuery && (
                   <button
                     type="button"
@@ -349,8 +349,8 @@ export default function ContactAutomationSettings({
                     aria-label="清除搜索"
                     title="清除搜索"
                     onClick={() => onContactQueryChange('')}
-                  >
-                    <X size={12} />
+ >
+                    <X size={16} />
                   </button>
                 )}
               </div>
@@ -388,7 +388,7 @@ export default function ContactAutomationSettings({
                   </span>
                 </button>
                 <div className="contact-tool-actions">
-                  <SettingsButton size="sm" variant="ghost" aria-label={`编辑 ${displayName}`} title="编辑联系人" icon={<Pencil size={13} />} onClick={() => openEdit(contact)}>
+                  <SettingsButton size="sm" variant="ghost" aria-label={`编辑 ${displayName}`} title="编辑联系人" icon={<Pencil size={16} />} onClick={() => openEdit(contact)}>
                     <span className="contact-action-label">编辑</span>
                   </SettingsButton>
                 </div>
@@ -418,7 +418,7 @@ export default function ContactAutomationSettings({
             <header>
               <span className="settings-contact-dialog-mark"><UserPlus size={18} /></span>
               <span><strong id="contact-create-title">添加联系人</strong><small>填写姓名、邮箱和可选别名。</small></span>
-              <button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={17} /></button>
+              <button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></button>
             </header>
             <div className="settings-contact-create-fields">
               <SettingsField label="联系人名称"><input value={contactForm.name} onChange={(event) => { setCreateError(''); onContactFormChange({ ...contactForm, name: event.target.value }); }} placeholder="联系人名称" /></SettingsField>
@@ -429,7 +429,7 @@ export default function ContactAutomationSettings({
             </SettingsField>
             <SettingsSwitch label="设为 VIP" description="可配合通知策略只提醒重要联系人" checked={contactForm.vip} onChange={(vip) => { setCreateError(''); onContactFormChange({ ...contactForm, vip }); }} />
             {createError && <p className="settings-contact-save-error" role="alert">{createError}</p>}
-            <footer><SettingsButton onClick={closeContactDialog}>取消</SettingsButton><SettingsButton variant="primary" icon={<UserPlus size={14} />} onClick={() => { void handleCreateContact(); }}>确认添加</SettingsButton></footer>
+            <footer><SettingsButton onClick={closeContactDialog}>取消</SettingsButton><SettingsButton variant="primary" icon={<UserPlus size={16} />} onClick={() => { void handleCreateContact(); }}>确认添加</SettingsButton></footer>
           </section>
         </div>
       )}
@@ -442,7 +442,7 @@ export default function ContactAutomationSettings({
             <header>
               <span className="settings-contact-dialog-mark"><Users size={18} /></span>
               <span><strong id="contact-details-title">{selectedContact.name || selectedContact.email}</strong><small>{selectedContact.vip ? 'VIP 联系人' : '联系人详情'}</small></span>
-              <button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={17} /></button>
+              <button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></button>
             </header>
             <dl className="settings-contact-details">
               <div className="settings-contact-detail-primary">
@@ -462,12 +462,12 @@ export default function ContactAutomationSettings({
             </dl>
             <footer className="settings-contact-detail-actions">
               <span className="settings-contact-detail-actions-danger">
-                <SettingsButton size="sm" variant="danger-secondary" icon={<Trash2 size={14} />} onClick={() => { onDeleteContact(selectedContact); closeContactDialog(); }}>删除</SettingsButton>
+                <SettingsButton size="sm" variant="danger-secondary" icon={<Trash2 size={16} />} onClick={() => { onDeleteContact(selectedContact); closeContactDialog(); }}>删除</SettingsButton>
               </span>
               <span className="settings-contact-detail-actions-primary">
-                <SettingsButton variant="primary" icon={<Send size={14} />} onClick={() => onComposeToContact(selectedContact)}>写信</SettingsButton>
-                <SettingsButton size="sm" variant="secondary" icon={<Star size={14} />} onClick={() => toggleDetailVip(selectedContact)}>{selectedContact.vip ? '取消 VIP' : '设为 VIP'}</SettingsButton>
-                <SettingsButton size="sm" variant="secondary" icon={<Pencil size={14} />} onClick={() => openEdit(selectedContact)}>编辑</SettingsButton>
+                <SettingsButton variant="primary" icon={<Send size={16} />} onClick={() => onComposeToContact(selectedContact)}>写信</SettingsButton>
+                <SettingsButton size="sm" variant="secondary" icon={<Star size={16} />} onClick={() => toggleDetailVip(selectedContact)}>{selectedContact.vip ? '取消 VIP' : '设为 VIP'}</SettingsButton>
+                <SettingsButton size="sm" variant="secondary" icon={<Pencil size={16} />} onClick={() => openEdit(selectedContact)}>编辑</SettingsButton>
               </span>
             </footer>
           </section>
@@ -479,7 +479,7 @@ export default function ContactAutomationSettings({
           if (event.target === event.currentTarget) closeContactDialog();
         }}>
           <section ref={(node) => { dialogRef.current = node; }} className="settings-contact-dialog contact-edit-form" role="dialog" aria-modal="true" aria-labelledby="contact-edit-title">
-            <header><span className="settings-contact-dialog-mark"><Pencil size={18} /></span><span><strong id="contact-edit-title">编辑联系人</strong><small>修改显示名称与别名邮箱</small></span><button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={17} /></button></header>
+            <header><span className="settings-contact-dialog-mark"><Pencil size={18} /></span><span><strong id="contact-edit-title">编辑联系人</strong><small>修改显示名称与别名邮箱</small></span><button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></button></header>
             <div className="settings-contact-edit-email" role="group" aria-label="主邮箱">
               <span className="settings-contact-edit-email-label">主邮箱</span>
               <strong className="settings-contact-edit-email-value">{selectedContact.email}</strong>
@@ -511,7 +511,7 @@ export default function ContactAutomationSettings({
         onPickFile={() => { void startImport(); }}
         onConfirm={() => { void handleCommitImport(); }}
         onCancel={handleCloseImport}
-      />
+ />
     </SettingsSection>
   );
 }

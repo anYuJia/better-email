@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   Trash2,
   X,
-} from 'lucide-react';
+} from '../icons';
 import { buildProviderCredentialGuidance } from '../../app/providerCredentialGuidance';
 import type {
   Account,
@@ -71,10 +71,10 @@ export default function CredentialSecuritySettings({
       }
       className="settings-credential-panel"
       dataSection="auth"
-    >
+ >
       <div className="credential-guide-card">
         <span className="credential-guide-icon" aria-hidden="true">
-          <ShieldCheck size={17} />
+          <ShieldCheck size={18} />
         </span>
         <div>
           <strong>{guidance.title}</strong>
@@ -105,7 +105,7 @@ export default function CredentialSecuritySettings({
             type={secretVisible ? 'text' : 'password'}
             value={credentialSecret}
             onChange={(event) => onCredentialSecretChange(event.target.value)}
-          />
+ />
           <div className="credential-input-tools">
             {hasSecret && (
               <button
@@ -113,8 +113,8 @@ export default function CredentialSecuritySettings({
                 title="清空输入"
                 type="button"
                 onClick={() => onCredentialSecretChange('')}
-              >
-                <X size={14} />
+ >
+                <X size={16} />
               </button>
             )}
             <button
@@ -124,8 +124,8 @@ export default function CredentialSecuritySettings({
               title={secretVisible ? '隐藏凭据' : '显示凭据'}
               type="button"
               onClick={() => setSecretVisible((current) => !current)}
-            >
-              {secretVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+ >
+              {secretVisible ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
         </div>
@@ -134,7 +134,7 @@ export default function CredentialSecuritySettings({
       <ul className="credential-safety-points" aria-label="凭据安全说明">
         {guidance.checklist.map((item) => (
           <li key={item}>
-            <ShieldCheck size={13} />
+            <ShieldCheck size={16} />
             {item}
           </li>
         ))}
@@ -144,9 +144,9 @@ export default function CredentialSecuritySettings({
         <SettingsButton
           variant="danger-secondary"
           disabled={credentialBusy || !activeCredentialStatus || ['not_found', 'deleted'].includes(activeCredentialStatus.status)}
-          icon={<Trash2 size={14} />}
+          icon={<Trash2 size={16} />}
           onClick={onDeleteCredential}
-        >
+ >
           删除
         </SettingsButton>
         <SettingsButton
@@ -154,9 +154,9 @@ export default function CredentialSecuritySettings({
           disabled={credentialBusy}
           aria-busy={credentialBusy}
           title={hasSecret ? '保存到本地并验证登录' : '验证已保存的登录凭据'}
-          icon={<BadgeCheck size={14} />}
+          icon={<BadgeCheck size={16} />}
           onClick={hasSecret ? onStoreAndVerifyCredential : onVerifyCredential}
-        >
+ >
           {credentialBusy ? '正在保存并验证…' : hasSecret ? '保存并验证' : '验证登录'}
         </SettingsButton>
       </div>

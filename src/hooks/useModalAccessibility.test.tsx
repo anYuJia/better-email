@@ -61,6 +61,23 @@ describe('shared modal keyboard ownership', () => {
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(last);
   });
+
+  it('wraps through a disclosure trigger and skips its closed contents', () => {
+    render(<Modal label="写信">
+      <button>发送</button>
+      <details>
+        <summary>发送选项</summary>
+        <button>定时发送</button>
+      </details>
+    </Modal>);
+    const send = screen.getByRole('button', { name: '发送' });
+    const options = screen.getByText('发送选项');
+    expect(document.activeElement).toBe(send);
+    fireEvent.keyDown(send, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(options);
+    fireEvent.keyDown(options, { key: 'Tab' });
+    expect(document.activeElement).toBe(send);
+  });
 });
 
 function Harness() {

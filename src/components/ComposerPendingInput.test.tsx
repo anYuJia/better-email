@@ -11,8 +11,6 @@ import type { Account, OutboundAttachmentInput } from '../app/types';
 const bridge = vi.hoisted(() => ({
   invoke: vi.fn(),
   close: vi.fn(async () => undefined),
-  takePending: vi.fn(async (): Promise<unknown> => null),
-  nativeOpen: null as null | (() => void),
   nativeClose: null as null | ((event: { preventDefault: () => void }) => void),
 }));
 vi.mock('../tauriBridge', () => ({
@@ -26,11 +24,8 @@ vi.mock('../tauriBridge', () => ({
   showCurrentWindow: async () => undefined,
   startDraggingCurrentWindow: async () => undefined,
   emitToMain: async () => undefined,
-  listenCurrentWindow: async (name: string, handler: () => void) => {
-    if (name === 'composer-open') bridge.nativeOpen = handler;
-    return () => { if (name === 'composer-open') bridge.nativeOpen = null; };
-  },
-  takePendingComposerRequest: bridge.takePending,
+  listenCurrentWindow: async () => () => undefined,
+  takePendingComposerRequest: async () => null,
   localFileAssetUrl: async () => '',
   COMPOSER_CLOSED_EVENT: 'composer-closed',
   COMPOSER_CONTACTS_SETTINGS_EVENT: 'composer-contacts',
@@ -64,7 +59,7 @@ function Harness({ controllerRef, direct = false }: { controllerRef: MutableRefO
     closeOverlays: controller.closeComposer, clearSelection: noop, setStatus: noop,
     restoreUndoAction: done, toggleAllVisibleMessages: noop, openShortcuts: noop,
     composeNew: noop, setSelectedId: noop, runBulkAction: done,
-    composeFromMessage: noop, toggleStar: done, toggleRead: done, moveMessage: done,
+    composeFromMessage: noop, toggleStar: done, toggleRead: done, moveSelected: done,
   });
   return controller.isComposerOpen ? <ComposerWindow
     editorFlushRef={controller.editorFlushRef}
@@ -72,7 +67,7 @@ function Harness({ controllerRef, direct = false }: { controllerRef: MutableRefO
     minimized={controller.isComposerMinimized}
     draft={controller.draft} accounts={accounts} identities={[]} fallbackAccountId={1}
     contacts={[]} onAddContacts={() => ({ addedIds: [], skippedIds: [] })}
-    templates={[]} templateName="" richComposer dropActive={false} status="" autosave={null}
+    templates={[]} templateName="" richComposer dropActive={false} autosave={null}
     onMinimize={() => controller.setComposerMinimized(true)}
     onRestore={() => controller.setComposerMinimized(false)}
     onClose={controller.closeComposer} onDraftChange={controller.setDraft}
@@ -97,7 +92,6 @@ beforeEach(() => {
   vi.stubGlobal('requestAnimationFrame', vi.fn((callback: FrameRequestCallback) => { frames.push(callback); return frames.length; }));
   vi.stubGlobal('cancelAnimationFrame', vi.fn());
   bridge.close.mockClear();
-  bridge.takePending.mockReset().mockResolvedValue(null);
   bridge.invoke.mockReset();
   bridge.invoke.mockImplementation(async (command: string) => {
     if (command === 'load_composer_recovery') return { revision: 0, payload: null };
@@ -135,7 +129,7 @@ describe('pending rich input at business action boundaries', () => {
     // The minimal harness deliberately omits the derived disabled state, as
     // happens when an action races the import notification's React commit.
     fireEvent.click(screen.getByRole('button', { name: '更多写信工具' }));
-    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: '保存到草稿箱并关闭' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: '保存并关闭' })); });
     expect(screen.getByRole('menu', { name: '更多写信工具' })).not.toBeNull();
     expect(screen.getByText('附件仍在准备中，请等待完成后再发送或保存草稿。')).not.toBeNull();
     expect(bridge.invoke.mock.calls.some(([command]) => command === 'save_draft')).toBe(false);
@@ -143,7 +137,7 @@ describe('pending rich input at business action boundaries', () => {
 
     const attachment = { filename: '资料.txt', mime_type: 'text/plain', size_bytes: 4, local_path: '/tmp/mock/资料.txt' };
     await act(async () => { finishImport([attachment]); await importing; });
-    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: '保存到草稿箱并关闭' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: '保存并关闭' })); });
     expect(bridge.invoke).toHaveBeenCalledWith('save_draft', expect.objectContaining({ input: expect.objectContaining({
       body: '保留完整草稿', attachments: [attachment],
     }) }));
@@ -198,23 +192,6 @@ describe('pending rich input at business action boundaries', () => {
     },
   );
 
-  it.each(['to', 'cc', 'bcc'] as const)('preserves invalid %s in drafts and blocks all sending paths', async (field) => {
-    const controllerRef: MutableRefObject<Controller | null> = { current: null };
-    render(<Harness controllerRef={controllerRef} />);
-    const draft = { ...emptyDraft, account_id: 1, to: 'team@example.com', [field]: 'lead@example.com, broken-address' };
-    act(() => controllerRef.current!.openComposer(draft));
-    const label = { to: '收件人', cc: '抄送', bcc: '密送' }[field];
-    const input = screen.getByRole('combobox', { name: label }) as HTMLInputElement;
-    expect(input.value).toBe('broken-address');
-    expect(screen.getByRole('button', { name: '发送' }).hasAttribute('disabled')).toBe(true);
-    await act(async () => { await controllerRef.current!.requestSend(); await controllerRef.current!.queueDraft(); });
-    expect(bridge.invoke.mock.calls.some(([command]) => command === 'queue_outbox_message' || command === 'send_message')).toBe(false);
-    await act(async () => { await controllerRef.current!.saveDraft(); });
-    expect(bridge.invoke).toHaveBeenCalledWith('save_draft', expect.objectContaining({
-      input: expect.objectContaining({ [field]: 'lead@example.com, broken-address' }),
-    }));
-  });
-
   it('checks cross-account send risks using recipient changes from the same event', async () => {
     const controllerRef: MutableRefObject<Controller | null> = { current: null };
     render(<Harness controllerRef={controllerRef} />);
@@ -241,42 +218,11 @@ describe('pending rich input at business action boundaries', () => {
     expect(preventDefault).toHaveBeenCalledOnce();
     expect(bridge.close).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: '保存这封邮件？' })).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: '保存到草稿箱并关闭' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '保存并关闭' })));
     expect(bridge.invoke).toHaveBeenCalledWith('save_draft', expect.objectContaining({
       input: expect.objectContaining({ body: '原生关闭前的最后输入' }),
     }));
     expect(bridge.close).toHaveBeenCalledOnce();
-  });
-
-  it.each([2, 0])('recovers the correct sender in a prewarmed native window (requested account %s)', async requestedAccount => {
-    const originalUrl = location.href;
-    history.replaceState({}, '', '?prewarm=1');
-    try {
-      let finishRead!: (value: unknown) => void;
-      const normalInvoke = bridge.invoke.getMockImplementation()!;
-      bridge.invoke.mockImplementation(async (command: string, args?: Record<string, unknown>) => {
-        if (command === 'list_accounts') return accounts;
-        if (command === 'get_account') return args?.accountId === 2 ? accounts[1] : accounts[0];
-        if (command === 'load_composer_recovery' && args && args.accountId === (requestedAccount || null)) {
-          return new Promise(resolve => { finishRead = resolve; });
-        }
-        return normalInvoke(command, args);
-      });
-      await act(async () => { render(<StandaloneComposerApp />); });
-      expect(bridge.close).not.toHaveBeenCalled();
-      bridge.takePending.mockResolvedValueOnce({ draft: { ...emptyDraft, account_id: requestedAccount }, restoreAutosave: true });
-      await act(async () => { bridge.nativeOpen!(); });
-      if (requestedAccount) expect(bridge.invoke).toHaveBeenCalledWith('get_account', { accountId: 2 });
-      expect(bridge.close).not.toHaveBeenCalled();
-      await act(async () => { finishRead({ revision: 22, payload: {
-        draft: { ...emptyDraft, account_id: 2, subject: '第二个账号的信' }, saved_at: '2026-11-25',
-      } }); });
-      expect((screen.getByRole('textbox', { name: '主题' }) as HTMLInputElement).value).toBe('第二个账号的信');
-      expect(bridge.invoke).toHaveBeenCalledWith('list_identities', { accountId: 2 });
-      expect(bridge.close).not.toHaveBeenCalled();
-    } finally {
-      history.replaceState({}, '', originalUrl);
-    }
   });
 
   it('still closes a truly empty native composer exactly once', async () => {

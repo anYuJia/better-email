@@ -490,7 +490,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
 }
 
 .settings-modal .settings-account-add-dialog {
@@ -594,15 +594,24 @@
   background: var(--st-surface-muted);
 }
 
-.settings-modal .settings-account-add-dialog > .st-section-body {
+/* The add-account body and footer submit as one form. It stays a plain
+   column so the dialog keeps its own scroll container and sticky header. */
+.settings-modal .settings-account-add-dialog > .settings-account-add-form {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.settings-modal .settings-account-add-dialog > .settings-account-add-form > .st-section-body {
   padding: 16px;
 }
 
-.settings-modal .settings-account-add-dialog > .st-section-body.dialog-nested-body {
+.settings-modal .settings-account-add-dialog > .settings-account-add-form > .st-section-body.dialog-nested-body {
   padding-top: 0;
 }
 
-.settings-modal .settings-account-add-dialog > footer {
+.settings-modal .settings-account-add-dialog > .settings-account-add-form > footer {
   flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
@@ -974,8 +983,11 @@
 
 /* shadcn/Base UI Select: keep the same field geometry as shared settings
    controls. The settings foundation button reset is intentionally overridden
-   for this primitive; its popup is portaled outside this surface. */
-.settings-modal .provider-select-trigger {
+   for this primitive; its popup is portaled outside this surface.
+   .provider-select-trigger is the original server-page hook (also read by the
+   UI smoke suite); .settings-select-trigger is the shared class every Settings
+   page uses when it hosts a Base UI select. */
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -996,33 +1008,41 @@
   transition: var(--ui-transition-fast-color-background-border);
 }
 
-.settings-modal .provider-select-trigger--compact {
+.settings-modal :is(.provider-select-trigger--compact, .settings-select-trigger--compact) {
   width: fit-content;
   min-width: 88px;
 }
 
-.settings-modal .provider-select-trigger--wide {
+.settings-modal :is(.provider-select-trigger--wide, .settings-select-trigger--wide) {
   width: 100%;
 }
 
-.settings-modal .provider-select-trigger:hover,
-.settings-modal .provider-select-trigger[data-popup-open] {
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger):hover,
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger)[data-popup-open] {
   border-color: var(--st-border-strong);
   background: var(--st-surface);
 }
 
-.settings-modal .provider-select-trigger[data-popup-open] {
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger)[data-popup-open] {
   background: var(--st-surface-subtle);
 }
 
-.settings-modal .provider-select-trigger [data-slot="select-value"] {
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger) [data-slot="select-value"] {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.settings-modal .provider-select-trigger > svg {
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger) > svg {
   color: var(--st-text-secondary);
+}
+
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger):disabled {
+  color: var(--st-text-tertiary);
+  border-color: var(--st-border);
+  background: var(--st-surface-muted);
+  opacity: 0.62;
+  cursor: not-allowed;
 }
 
 /* Keep authentication cards aligned with the surrounding page sections. */
@@ -1441,7 +1461,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
 }
 
 .settings-modal .settings-confirm-dialog {
@@ -2327,7 +2347,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
   overscroll-behavior: contain;
 }
 
@@ -2667,7 +2687,7 @@
   padding: 16px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
 }
 
 /* 导入失败/解析失败/空文件/格式错误/超过大小限制等错误的可见反馈与重试入口。 */
@@ -2845,7 +2865,7 @@
   height: 16px;
   border-radius: 50%;
   background: var(--st-surface);
-  box-shadow: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.18);
+  box-shadow: var(--st-shadow-control);
   transition: var(--ui-transition-transform-compact);
 }
 
@@ -3477,7 +3497,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
   overscroll-behavior: contain;
 }
 

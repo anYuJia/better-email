@@ -210,3 +210,35 @@ it('shares one token-based size and state contract across every primitive', () =
   expect(read('src/components/ui/input.tsx')).toContain('aria-invalid:border-destructive');
   expect(read('src/components/ui/textarea.tsx')).toContain('aria-invalid:border-destructive');
 });
+
+it('keeps settings selections on one dropdown implementation per surface', () => {
+  const customSelectFiles = readdirSync('src/components/settings', { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.tsx') && !path.endsWith('.test.tsx'))
+    .filter((path) => path !== 'accounts/CustomSelect.tsx')
+    .filter((path) => read(`src/components/settings/${path}`).includes('CustomSelect'))
+    // CustomSelect stays only where its own contract is required: nested
+    // dialogs that own a portal focus scope, and rows whose option list
+    // carries an explicit empty "none" value Base UI Select reads as a
+    // placeholder. Everything else uses the shared ui/select.
+    .sort();
+  expect(customSelectFiles).toEqual([
+    'ContactImportDialog.tsx',
+    'RuleAutomationSettings.tsx',
+    'SyncOperationsSettings.tsx',
+    'accounts/AccountManageDialog.tsx',
+    'accounts/AddAccountDialog.tsx',
+  ]);
+
+  for (const page of [
+    'pages/SendingSettingsPage.tsx',
+    'pages/AuthenticationSettingsPage.tsx',
+    'pages/ProviderSettingsPage.tsx',
+    'TemplateSettings.tsx',
+    'RuleAutomationSettings.tsx',
+    'SyncOperationsSettings.tsx',
+  ]) {
+    const source = read(`src/components/settings/${page}`);
+    expect(source, page).toMatch(/from '\.\.\/(?:\.\.\/)?ui\/select'/);
+    expect(source, page).toMatch(/settings-select-trigger|provider-select-trigger/);
+  }
+});

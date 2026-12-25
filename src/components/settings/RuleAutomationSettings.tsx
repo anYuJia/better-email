@@ -31,6 +31,18 @@ import {
   SettingsSwitch,
 } from './shared';
 import { CustomSelect } from './accounts/CustomSelect';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/select';
+
+const ruleConditionFieldItems = ruleConditionFields.map((field) => ({
+  value: field.id,
+  label: field.label,
+}));
 
 type RuleAutomationSettingsProps = {
   accounts?: Account[];
@@ -165,15 +177,25 @@ export default function RuleAutomationSettings({
             <div className="settings-rule-condition-fields">
               <div className="settings-rule-select-field">
                 <span>字段</span>
-                <CustomSelect
-                  ariaLabel="规则条件字段"
+                <Select
+                  items={ruleConditionFieldItems}
                   value={ruleBuilderField}
-                  options={ruleConditionFields.map((field) => ({
-                    value: field.id,
-                    label: field.label,
-                  }))}
-                  onChange={(nextField) => onRuleConditionFieldChange(nextField as RuleConditionField)}
- />
+                  onValueChange={(nextField) => {
+                    if (nextField) onRuleConditionFieldChange(nextField as RuleConditionField);
+                  }}
+                >
+                  <SelectTrigger
+                    className="settings-select-trigger settings-select-trigger--wide"
+                    aria-label="规则条件字段"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ruleConditionFieldItems.map((field) => (
+                      <SelectItem key={field.value} value={field.value}>{field.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <label>
                 <span>包含</span>

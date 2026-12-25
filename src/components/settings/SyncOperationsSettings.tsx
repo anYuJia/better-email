@@ -17,6 +17,13 @@ import type { SettingsAccountValueChange, SettingsAccountValues } from './accoun
 import AccountScopeRequired from './shared/AccountScopeRequired';
 import DetachedPendingSettings from './DetachedPendingSettings';
 import { CustomSelect } from './accounts/CustomSelect';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/select';
 import { syncModeOptions } from './accounts/accountSettingsShared';
 import {
   SettingsButton,
@@ -116,6 +123,10 @@ export default function SyncOperationsSettings({
       imapMailboxDisplayName(left).localeCompare(imapMailboxDisplayName(right), 'zh-CN')
     ));
   const syncModeValue = accountScope === 'all' ? accountValues.sync_mode : accountForm?.sync_mode;
+  const syncFrequencyOptions = [
+    ...(syncModeValue === MIXED_ACCOUNT_SETTING_VALUE ? [mixedSyncOption] : []),
+    ...syncModeOptions,
+  ];
   const autoDownloadValue = accountScope === 'all'
     ? accountValues.auto_download_attachments
     : accountForm?.auto_download_attachments;
@@ -160,17 +171,27 @@ export default function SyncOperationsSettings({
             ? '不同邮箱账号当前设置不同。选择一个频率后会统一应用。'
             : '设置后台自动检查新邮件的频率。'}
           control={(
-            <CustomSelect
-              dense
-              ariaLabel="检查新邮件频率"
-              searchControl="sync-frequency"
+            <Select
+              items={syncFrequencyOptions}
               value={typeof syncModeValue === 'string' ? syncModeValue : MIXED_ACCOUNT_SETTING_VALUE}
-              options={[
-                ...(syncModeValue === MIXED_ACCOUNT_SETTING_VALUE ? [mixedSyncOption] : []),
-                ...syncModeOptions,
-              ]}
-              onChange={updateSyncMode}
- />
+              onValueChange={(nextMode) => {
+                if (nextMode) updateSyncMode(nextMode);
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                className="settings-select-trigger settings-select-trigger--compact"
+                aria-label="检查新邮件频率"
+                data-settings-search-control="sync-frequency"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {syncFrequencyOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
  />
         <SettingsSwitch

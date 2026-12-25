@@ -6,7 +6,10 @@
  */
 
 .settings-workspace,
-.settings-backdrop {
+.settings-backdrop,
+/* The contact import picker mounts in a body portal, outside the settings
+   workspace, but still reads the same scrim value. */
+.contact-import-backdrop {
   /* Surfaces */
   --st-canvas: var(--ui-bg);
   --st-surface: var(--ui-surface);
@@ -71,6 +74,12 @@
   --st-shadow-card: none;
   --st-shadow-float: var(--ui-shadow-popover);
   --st-shadow-modal: var(--ui-shadow-float);
+  /* Small lift for interactive controls (switch knobs, clickable picker
+     cards). Matches the shared switch thumb shadow in src/components/ui. */
+  --st-shadow-control: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.18);
+
+  /* Dimmed backdrop behind Settings dialogs, pickers and drawers. */
+  --st-scrim: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
 
   /* Controls */
   --st-control-height: var(--ui-control-height);

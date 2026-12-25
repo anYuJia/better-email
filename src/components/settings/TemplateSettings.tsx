@@ -30,7 +30,13 @@ import {
 import { aiErrorMessage, generateTemplate } from '../../app/aiService';
 import { loadAiServiceConfig } from '../../app/aiServiceConfig';
 import type { AiRequestError } from '../../app/types/ai';
-import { CustomSelect } from './accounts/CustomSelect';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/select';
 import {
   SettingsBadge,
   SettingsButton,
@@ -127,6 +133,13 @@ export default function TemplateSettings({
   }, [accountOptions]);
 
   const accounts = accountOptions ?? loadedAccounts;
+  const accountScopeItems = [
+    { value: '0', label: '全局（所有账号）' },
+    ...accounts.map((entry) => ({
+      value: String(entry.id),
+      label: `仅 ${entry.display_name || entry.email}（${entry.email}）`,
+    })),
+  ];
   const visibleTemplates = useMemo(
     () => templatesForAccount(templates, accountScope === 'all' ? null : accountScope),
     [accountScope, templates],
@@ -435,19 +448,26 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="适用账号" labelMode="static">
-            <CustomSelect
-              dense
-              ariaLabel="适用账号"
+            <Select
+              items={accountScopeItems}
               value={String(editor.account_id)}
-              options={[
-                { value: '0', label: '全局（所有账号）' },
-                ...accounts.map((entry) => ({
-                  value: String(entry.id),
-                  label: `仅 ${entry.display_name || entry.email}（${entry.email}）`,
-                })),
-              ]}
-              onChange={(nextValue) => setEditor({ ...editor, account_id: Number(nextValue) || 0 })}
- />
+              onValueChange={(nextValue) => {
+                if (nextValue === null) return;
+                setEditor({ ...editor, account_id: Number(nextValue) || 0 });
+              }}
+            >
+              <SelectTrigger
+                className="settings-select-trigger settings-select-trigger--wide"
+                aria-label="适用账号"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {accountScopeItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </SettingsField>
           <SettingsSwitch
             label="设为常用模板"

@@ -19,6 +19,7 @@ const addDialogProps = {
   matchedProviderLabel: '自定义邮箱',
   serverReady: true,
   onSubmit: vi.fn(),
+  onClose: vi.fn(),
   onSecretChange: vi.fn(),
   onSecretVisibleChange: vi.fn(),
   onManualConfigOpenChange: vi.fn(),
@@ -174,5 +175,48 @@ describe('AddAccountDialog', () => {
     expect(screen.queryByRole('dialog', { name: '添加邮箱' })).toBeNull();
     expect(screen.getByRole('region', { name: '设置' })).not.toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it('submits the account form from Enter in the credential field', () => {
+    const onSubmit = vi.fn();
+    render(<AddAccountDialog {...addDialogProps} onSubmit={onSubmit} />);
+    const secretInput = screen.getByPlaceholderText('输入授权码');
+
+    fireEvent.keyDown(secretInput, { key: 'Enter' });
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the 添加 button and Enter through the same guarded submit', () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(<AddAccountDialog {...addDialogProps} onSubmit={onSubmit} />);
+    const addButton = screen.getByRole('button', { name: '添加' });
+    expect(addButton.getAttribute('type')).toBe('submit');
+    expect(addButton.closest('form')).toBe(screen.getByRole('textbox', { name: '邮箱地址' }).closest('form'));
+
+    const emailInput = screen.getByRole('textbox', { name: '邮箱地址' });
+    fireEvent.keyDown(emailInput, { key: 'Enter' });
+    fireEvent.keyDown(emailInput, { key: 'Enter' });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    rerender(<AddAccountDialog {...addDialogProps} onSubmit={onSubmit} submitting submittingStage="正在验证" />);
+    expect(addButton.hasAttribute('disabled') || addButton.getAttribute('aria-busy') === 'true').toBe(true);
+    fireEvent.keyDown(emailInput, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: '添加中' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    rerender(<AddAccountDialog {...addDialogProps} onSubmit={onSubmit} />);
+    fireEvent.keyDown(emailInput, { key: 'Enter' });
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves Enter alone while composing and on the attachment checkbox row', () => {
+    const onSubmit = vi.fn();
+    render(<AddAccountDialog {...addDialogProps} onSubmit={onSubmit} />);
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: '邮箱地址' }), { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(screen.getByRole('checkbox', { name: /读取历史邮件附件信息/ }), { key: 'Enter' });
+
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

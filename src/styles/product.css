@@ -968,9 +968,9 @@
     white-space: normal;
   }
 
-  /* Secondary actions tucked into More menu on mobile */
+  /* Secondary actions tucked into More menu on mobile. Snooze stays in the
+     four-action bottom bar: reply / archive / snooze / more. */
   .app-shell.is-mobile-app .reader-actions .reader-star-action,
-  .app-shell.is-mobile-app .reader-actions .reader-snooze-action,
   .app-shell.is-mobile-app .reader-actions .reader-translate-action {
     display: none;
   }

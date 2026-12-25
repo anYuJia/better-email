@@ -3,8 +3,9 @@ import {
   Mail,
   X,
 } from './icons';
-import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import useModalAccessibility from '../hooks/useModalAccessibility';
+import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 import { useComposerStash } from '../app/composerStash';
 import type { ComposerSaveResult } from '../app/types';
 
@@ -77,6 +78,15 @@ export default function ComposerCloseConfirmDialog({
     onEscape: handleClose,
     escapeDisabled: pending,
   });
+
+  // Back dismisses this confirmation first, before the composer layer below it.
+  const handleCloseRef = useRef(handleClose);
+  handleCloseRef.current = handleClose;
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    return registerMobileOverlay(dialog, () => handleCloseRef.current());
+  }, []);
 
   return (
     <div

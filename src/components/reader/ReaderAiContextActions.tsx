@@ -1,5 +1,5 @@
 import { Button } from '../ui/button';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Loader2,
   MessageSquareText,
@@ -22,6 +22,9 @@ import { ContextMenuContent, type ContextMenuItem } from '../ContextMenu';
 type ReaderAiContextActionsProps = {
   message: Message;
   renderMenu?: (actions: ContextMenuItem[]) => ReactNode;
+  /** Touch layout: the reader's More menu hosts the AI commands instead. */
+  hideTrigger?: boolean;
+  onMenuActions?: (actions: ContextMenuItem[]) => void;
   onComposeFromMessage: (message: Message, mode: 'reply' | 'replyAll' | 'forward', prefillBody?: string) => void;
 };
 
@@ -65,6 +68,8 @@ function ReaderAiMenu({ items }: { items: ContextMenuItem[] }) {
 export default function ReaderAiContextActions({
   message,
   renderMenu,
+  hideTrigger = false,
+  onMenuActions,
   onComposeFromMessage,
 }: ReaderAiContextActionsProps) {
   const resultRef = useRef<HTMLElement>(null);
@@ -140,7 +145,9 @@ export default function ReaderAiContextActions({
     }
   }
 
-  const menuItems: ContextMenuItem[] = [
+  const actionHandlersRef = useRef({ summarize, generateReply });
+  actionHandlersRef.current = { summarize, generateReply };
+  const menuItems = useMemo<ContextMenuItem[]>(() => [
     {
       id: 'ai-summary',
       label: '总结邮件',
@@ -148,7 +155,7 @@ export default function ReaderAiContextActions({
         ? <Loader2 size={18} className="reader-translation-spinner" />
         : <MessageSquareText size={18} />,
       disabled: Boolean(busyAction),
-      onSelect: () => void summarize(),
+      onSelect: () => void actionHandlersRef.current.summarize(),
     },
     {
       id: 'ai-reply',
@@ -157,13 +164,23 @@ export default function ReaderAiContextActions({
         ? <Loader2 size={18} className="reader-translation-spinner" />
         : <WandSparkles size={18} />,
       disabled: Boolean(busyAction),
-      onSelect: () => void generateReply(),
+      onSelect: () => void actionHandlersRef.current.generateReply(),
     },
-  ];
+  ], [busyAction]);
+
+  useLayoutEffect(() => {
+    onMenuActions?.(menuItems);
+  }, [menuItems, onMenuActions]);
+  useEffect(() => () => {
+    onMenuActions?.([]);
+  }, [onMenuActions]);
+
+  const showTrigger = !hideTrigger || Boolean(renderMenu);
+  if (!showTrigger && !summary && !error) return null;
 
   return (
     <div className="reader-ai-context">
-      {renderMenu ? renderMenu(menuItems) : <ReaderAiMenu items={menuItems} />}
+      {renderMenu ? renderMenu(menuItems) : hideTrigger ? null : <ReaderAiMenu items={menuItems} />}
 
       {(summary || error) && (
         <aside

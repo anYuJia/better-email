@@ -117,6 +117,14 @@
 }
 
 @media (max-width: 720px) {
+  /* The touch toolbar folds AI into More: no standalone AI button competes
+     with reply / archive / snooze / more, and the wrapper boxes disappear so
+     they never add a phantom flex slot. */
+  .reader-ai-context-actions,
+  .reader-ai-context {
+    display: contents;
+  }
+
   .reader-ai-trigger span {
     display: none;
   }

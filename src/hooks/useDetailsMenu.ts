@@ -4,6 +4,7 @@ import { containWheelWithin } from '../app/wheelContainment';
 import { focusMenuItem, focusPastMenu, getMenuFocusTargets } from '../app/menuFocus';
 import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter, menuSurfaceDeactivatedEvent, pauseMenuExit } from '../app/transientMenuMotion';
 import { visualViewportBounds } from '../app/visualViewportBounds';
+import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 
 type UseDetailsMenuOptions = {
   floating?: boolean;
@@ -102,7 +103,14 @@ export function useDetailsMenu(
   const needsInitialFocusRef = useRef(false);
   const motionOpenRef = useRef(false);
   const lastPanelRef = useRef<HTMLElement | null>(null);
+  /** Mobile Back closes the open menu before the screen underneath it. */
+  const overlayReleaseRef = useRef<(() => void) | null>(null);
+  const releaseOverlayLayer = () => {
+    overlayReleaseRef.current?.();
+    overlayReleaseRef.current = null;
+  };
   useEffect(() => () => {
+    releaseOverlayLayer();
     finishMenuEnter(lastPanelRef.current);
     const owner = lastPanelRef.current?.parentElement;
     if (owner) cancelMenuExit(owner);
@@ -127,6 +135,9 @@ export function useDetailsMenu(
       && CSS.supports?.('selector(details::details-content)') && typeof panel.animate === 'function');
     if (retain) details.setAttribute('data-menu-exiting', '');
     details.removeAttribute('open');
+    // Release the Back layer before the browser's queued toggle event can
+    // race a reopen of the shared mobile overlay history entry.
+    releaseOverlayLayer();
     syncSummaryDisclosureState(details);
     if (retain) exitMenu(panel, details, finish);
     else {
@@ -266,8 +277,19 @@ export function useDetailsMenu(
       });
     }
 
+    function syncOverlayLayer() {
+      if (menu.hasAttribute('open') && !menu.hasAttribute('data-menu-exiting')) {
+        if (!overlayReleaseRef.current) {
+          overlayReleaseRef.current = registerMobileOverlay(menu, () => closeMenu());
+        }
+      } else {
+        releaseOverlayLayer();
+      }
+    }
+
     function handleToggle() {
       syncSummaryDisclosureState(menu);
+      syncOverlayLayer();
       if (!menu.hasAttribute('open')) {
         if (menu.hasAttribute('data-menu-exiting')) return;
         motionOpenRef.current = false;
@@ -408,6 +430,7 @@ export function useDetailsMenu(
     window.visualViewport?.addEventListener('scroll', handleVisualViewportChange);
     menu.addEventListener('wheel', handleWheel, { passive: false });
     syncSummaryDisclosureState(menu);
+    syncOverlayLayer();
     if (menu.hasAttribute('open')) scheduleFloatingPosition();
     return () => {
       clearPositionFrame();

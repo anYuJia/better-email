@@ -19,7 +19,7 @@ import type {
   ThreadSummary,
 } from '../app/types';
 import { messageDateGroup, type LocalDateTimeRange } from '../mailUtils';
-import ContextMenu from './ContextMenu';
+import ContextMenu, { type ContextMenuItem } from './ContextMenu';
 import MessageListToolbar from './MessageListToolbar';
 import MailboxLoadingPlaceholder from './MailboxLoadingPlaceholder';
 import MessageSelectionControls from './MessageSelectionControls';
@@ -29,6 +29,7 @@ import ThreadListView from './ThreadListView';
 import {
   buildBulkMessageContextItems,
   buildSingleMessageContextItems,
+  buildTouchSingleMessageContextItems,
   type BulkMessageAction,
   type ComposeMode,
   type MessageContextAction,
@@ -295,7 +296,7 @@ function MessageListPane({
   const isBulkContext = Boolean(messageMenu?.bulk && selectedMessages.length > 1);
 
   const messageContextItems = React.useMemo(() => {
-    const items = isBulkContext
+    let items: ContextMenuItem[] = isBulkContext
       ? buildBulkMessageContextItems({
           selectedMessages,
           folders,
@@ -322,6 +323,7 @@ function MessageListPane({
       icon: <ListChecks size={18}  aria-hidden="true" />,
       onSelect: () => { onEnterSelection(); onToggleMessageSelection(contextMessage.id, true); },
     });
+    if (mobile && contextMessage && !isBulkContext) items = buildTouchSingleMessageContextItems(items);
     return isBulkContext && bulkActionProgress
       ? items.map((item) => ({ ...item, disabled: true }))
       : items;

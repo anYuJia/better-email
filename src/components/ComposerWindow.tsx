@@ -35,6 +35,7 @@ import ComposerTransferStatus from './composer/ComposerTransferStatus';
 import { attachmentImportBlockReason, type AttachmentImportItem } from '../app/attachmentImports';
 import type { ComposerSendIssue } from '../hooks/useComposerSend';
 import useModalAccessibility from '../hooks/useModalAccessibility';
+import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 import useExitPresence from '../hooks/useExitPresence';
 import useComposerEditingSession from '../hooks/useComposerEditingSession';
 import useSurfaceMotion from '../hooks/useSurfaceMotion';
@@ -229,6 +230,7 @@ export default function ComposerWindow({
     !standaloneWindow || window.innerWidth < COMPOSER_CONTACTS_SPLIT_MIN_WIDTH);
   const [compactRecipients, setCompactRecipients] = useState(() => window.innerWidth <= 720);
   const backdropRef = useRef<HTMLDivElement | null>(null);
+  const requestCloseForOverlayRef = useRef<() => void>(() => onClose());
   const scheduleAnchorRef = useRef<HTMLButtonElement | null>(null);
   const templateButtonRef = useRef<HTMLButtonElement | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -375,6 +377,7 @@ export default function ComposerWindow({
     flushPendingRef.current?.();
     onClose();
   }
+  requestCloseForOverlayRef.current = requestClose;
 
   function closePopover() {
     const opener = popoverAnchorRef.current;
@@ -480,6 +483,16 @@ export default function ComposerWindow({
     backdropRef,
     focusTrapDisabled: sendRiskConfirm !== null || contactsOverlayOpen,
   });
+
+  // The system/browser Back button closes the mobile composer through the
+  // same requestClose path as the on-screen close button, so the draft
+  // confirmation (continue editing / save to drafts / discard) owns the exit.
+  useLayoutEffect(() => {
+    if (!open || standaloneWindow || minimized || !isMobileComposerViewport) return undefined;
+    const owner = backdropRef.current;
+    if (!owner) return undefined;
+    return registerMobileOverlay(owner, () => requestCloseForOverlayRef.current());
+  }, [isMobileComposerViewport, minimized, open, standaloneWindow]);
 
   function closeContacts() {
     setContactsOpen(false);

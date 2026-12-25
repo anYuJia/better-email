@@ -8,6 +8,7 @@ import {
   Forward,
   Mail,
   MailOpen,
+  MoreHorizontal,
   Reply,
   ReplyAll,
   RotateCcw,
@@ -358,4 +359,34 @@ export function buildSingleMessageContextItems({
           },
         ]),
   ];
+}
+
+/**
+ * Touch layouts keep the few tasks people reach for on a phone in the first
+ * group (select, open, reply, archive, snooze) and fold the rest into one
+ * clearly named secondary group. Keyboard shortcuts are still carried on the
+ * items; the menu hides keycaps on touch through CSS only.
+ */
+const touchPrimaryIds = ['select-message', 'open', 'reply', 'archive', 'snooze', 'unsnooze', 'restore'];
+
+export function buildTouchSingleMessageContextItems(items: ContextMenuItem[]): ContextMenuItem[] {
+  const remaining = [...items];
+  const primary = touchPrimaryIds.flatMap((id) => {
+    const index = remaining.findIndex((item) => item.id === id);
+    return index >= 0 ? [{ ...remaining.splice(index, 1)[0], separatorBefore: false }] : [];
+  });
+  const secondary = remaining.filter((item) => !item.danger);
+  const danger = remaining.filter((item) => item.danger);
+  const result: ContextMenuItem[] = [...primary];
+  if (secondary.length > 0) {
+    result.push({
+      id: 'touch-more-actions',
+      label: '更多操作',
+      icon: <MoreHorizontal size={16} />,
+      separatorBefore: result.length > 0,
+      children: secondary.map(({ separatorBefore: _separatorBefore, ...item }) => item),
+    });
+  }
+  for (const item of danger) result.push({ ...item, separatorBefore: true });
+  return result;
 }

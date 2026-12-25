@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Folder, Label, MessageSummary } from '../app/types';
-import { buildBulkMessageContextItems, buildSingleMessageContextItems } from './messageContextMenu';
+import { buildBulkMessageContextItems, buildSingleMessageContextItems, buildTouchSingleMessageContextItems } from './messageContextMenu';
 
 const folders: Folder[] = [
   { id: 101, account_id: 1, name: '收件箱', role: 'inbox', unread_count: 0, is_virtual: false },
@@ -124,5 +124,41 @@ describe('bulk message context state', () => {
 
     expect(items.some((item) => item.id === 'thread-archive' && item.label === '归档')).toBe(true);
     expect(items.some((item) => item.label.includes('批量'))).toBe(false);
+  });
+});
+
+describe('touch single-message menu layout', () => {
+  it('keeps select, open, reply, archive and snooze first and folds the rest into one group', () => {
+    const base = buildItems(messageWithRole('inbox'));
+    const items = buildTouchSingleMessageContextItems([
+      { id: 'select-message', label: '选择邮件', onSelect: vi.fn() },
+      ...base,
+    ]);
+    const ids = items.map((item) => item.id);
+    expect(ids.slice(0, 4)).toEqual(['select-message', 'open', 'reply', 'archive']);
+    // 稍后处理 follows the primary group and 更多操作 carries everything else.
+    expect(ids).toEqual(['select-message', 'open', 'reply', 'archive', 'snooze', 'touch-more-actions', 'trash']);
+    const more = items.find((item) => item.id === 'touch-more-actions');
+    expect(more?.label).toBe('更多操作');
+    const childIds = more?.children?.map((item) => item.id) ?? [];
+    expect(childIds).toEqual(['reply-all', 'forward', 'read-state', 'star-state', 'copy-message-info', 'spam']);
+    // Shortcuts stay on the items; touch layouts hide keycaps through CSS.
+    expect(more?.children?.find((item) => item.id === 'star-state')?.shortcut).toBe('S');
+    // Commands inside the secondary group do not paint desktop separators.
+    expect(more?.children?.some((item) => item.separatorBefore)).toBe(false);
+    expect(items.find((item) => item.id === 'trash')?.separatorBefore).toBe(true);
+  });
+
+  it('replaces snooze with unsnooze for snoozed mail without losing the primary spot', () => {
+    const items = buildTouchSingleMessageContextItems(buildItems(messageWithRole('snoozed')));
+    expect(items.map((item) => item.id)).toEqual(['open', 'reply', 'archive', 'unsnooze', 'touch-more-actions', 'trash']);
+  });
+
+  it('keeps restore as a primary touch action in trash', () => {
+    const items = buildTouchSingleMessageContextItems(buildItems(messageWithRole('trash')));
+    const ids = items.map((item) => item.id);
+    expect(ids.indexOf('restore')).toBeGreaterThan(-1);
+    expect(ids.indexOf('restore')).toBeLessThan(ids.indexOf('touch-more-actions'));
+    expect(items[items.length - 1]?.id).toBe('permanent-delete');
   });
 });

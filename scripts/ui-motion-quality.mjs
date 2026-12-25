@@ -447,6 +447,13 @@ export async function runMotionQuality(cdp, api) {
       throw new Error('The mailbox drawer did not reverse from a partially painted frame: ' + JSON.stringify(drawerReversal));
     }
     continuityChecks.push({ name: 'mailbox drawer reverses from its current frame', ...drawerReversal });
+    const drawerExit = await trace('mobile mailbox drawer exit', drawer, () => evalInPage(cdp, 'history.back()'));
+    assertInterpolated(drawerExit, ['opacity', 'translate'], 'Mailbox drawer exit');
+    if (!drawerExit.some(f => f.present && f.inert)) throw new Error('Mailbox drawer kept interaction while exiting');
+    if (drawerExit.at(-1)?.present) throw new Error('Mailbox drawer remained mounted after its exit');
+    await waitForExpression(cdp, "!document.querySelector('.mobile-mailbox-sheet') && !history.state?.betterEmailOverlay && history.state?.betterEmailScreen === 'mail'");
+    await click('[aria-label="打开邮箱导航"]');
+    await waitForExpression(cdp, "document.querySelector('.mobile-mailbox-sheet') && !document.querySelector('.mobile-mailbox-sheet').closest('[inert]') && document.querySelector('.mobile-mailbox-sheet').getAnimations().length === 0");
     await clickButton(cdp, '设置', "document.querySelector('.mobile-mailbox-footer')");
     await waitForExpression(cdp, "document.querySelector('.mobile-settings-root') && !document.querySelector('.mobile-settings-root').closest('[inert]')");
     const settingsPush = await trace('mobile settings detail push', '.settings-modal', () => click('[aria-label="打开账号设置"]'), 550);
@@ -485,6 +492,11 @@ export async function runMotionQuality(cdp, api) {
     const drawerReduced = await trace('mobile mailbox drawer reduced motion', drawer, () => click('.mobile-settings-root [aria-label="返回邮箱"]'));
     if (!drawerReduced.at(-1)?.present || drawerReduced.some(f => f.present && (f.animations > 0 || f.opacity !== '1'))) throw new Error('Reduced motion still animates the mailbox drawer');
     await waitForExpression(cdp, "!document.querySelector('.mobile-settings-root') && document.activeElement?.getAttribute('aria-label') === '关闭邮箱导航'");
+    const drawerReducedClose = await trace('mobile mailbox drawer reduced close', drawer, () => click('.mobile-mailbox-sheet .mobile-sheet-header button'));
+    if (drawerReducedClose.some(f => f.present && (f.animations > 0 || (f.opacity !== '0' && f.opacity !== '1'))) || drawerReducedClose.at(-1)?.present) {
+      throw new Error('Reduced motion still animated or retained the closed mailbox drawer');
+    }
+    await waitForExpression(cdp, "!document.querySelector('.mobile-mailbox-sheet') && document.activeElement?.getAttribute('aria-label') === '打开邮箱导航'");
     await cdp.send('Emulation.setEmulatedMedia', { features: [] });
   } finally {
     clearInterval(recorder);

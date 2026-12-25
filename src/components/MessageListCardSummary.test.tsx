@@ -52,6 +52,7 @@ function renderCard(
   message: MessageSummary,
   options: {
     isSelected?: boolean;
+    isCurrentMessage?: boolean;
     isSelectionMode?: boolean;
     appShell?: boolean;
     onToggleMessageSelection?: (messageId: number, checked: boolean) => void;
@@ -61,7 +62,7 @@ function renderCard(
     <div className={options.appShell ? 'app-shell' : undefined} style={{ width: 340 }}>
       <MessageListCard
         message={message}
-        isCurrentMessage={false}
+        isCurrentMessage={options.isCurrentMessage ?? false}
         isSelected={options.isSelected ?? false}
         isDragging={false}
         isNew={false}
@@ -153,6 +154,21 @@ describe('message list summary single-line rendering', () => {
     expect(container.querySelector('.message-card .message-chips')?.textContent).not.toContain('项目通知');
   });
 
+  it('marks the reader-open row is-current and keeps the unread dot on hover/selection', () => {
+    const { container } = renderCard(messageWithLongPreview({ id: 3 }), {
+      isCurrentMessage: true,
+      appShell: true,
+    });
+    const card = container.querySelector('.message-card')!;
+    expect(card.classList.contains('is-current')).toBe(true);
+    expect(card.classList.contains('selected')).toBe(false);
+    // Unread rows keep the dot element; the stylesheet no longer hides it on
+    // hover/focus (guarded by messageListDeAiContract).
+    expect(card.classList.contains('is-unread')).toBe(true);
+    expect(container.querySelector('.message-unread-dot')).not.toBeNull();
+    expect(container.querySelector('.message-card-main')?.getAttribute('aria-current')).toBe('true');
+  });
+
   it('reveals a square upper-left checkbox in selection mode without shifting row content', () => {
     const onToggleMessageSelection = vi.fn();
     injectCascade();
@@ -169,6 +185,9 @@ describe('message list summary single-line rendering', () => {
 
     expect(card.classList.contains('is-selection-mode')).toBe(true);
     expect(card.classList.contains('is-selected')).toBe(true);
+    // One row-state vocabulary: checked rows are is-selected, never the
+    // retired legacy class.
+    expect(card.classList.contains('selected')).toBe(false);
     expect(checkbox.tabIndex).toBe(0);
     expect(checkbox.checked).toBe(true);
     expect(getComputedStyle(selection).left).toBe('16px');

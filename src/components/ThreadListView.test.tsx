@@ -134,7 +134,7 @@ describe('ThreadListView 虚拟化', () => {
     const cards = container.querySelectorAll<HTMLElement>('.thread-card');
     expect(cards.length).toBe(2);
 
-    expect(cards[0].className).toContain('selected');
+    expect(cards[0].className).toContain('is-current');
     expect(cards[0].className).toContain('is-unread');
     expect(cards[1].className).toContain('is-read');
     const items = container.querySelectorAll('[role="listitem"]');

@@ -120,7 +120,7 @@ body[data-image-preview-modal='1'] .window-chrome {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-text);
-  font-size: 14px;
+  font-size: var(--ui-font-size-base);
   font-weight: 600;
   letter-spacing: normal;
   white-space: nowrap;
@@ -176,7 +176,7 @@ body[data-image-preview-modal='1'] .window-chrome {
   height: 22px;
   flex: 0 0 auto;
   display: block;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm);
   object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
@@ -316,7 +316,7 @@ body[data-image-preview-modal='1'] .window-chrome {
   min-width: 42px;
   justify-content: flex-end;
   color: var(--ui-text-tertiary);
-  font-size: 11.5px;
+  font-size: var(--ui-font-size-2xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -361,7 +361,7 @@ body[data-image-preview-modal='1'] .window-chrome {
   max-width: 124px;
   overflow: hidden;
   color: var(--ui-text-secondary);
-  font-size: 11.5px;
+  font-size: var(--ui-font-size-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -399,7 +399,7 @@ body[data-image-preview-modal='1'] .window-chrome {
 
 .window-control-close:hover,
 .window-control-close:focus-visible {
-  color: var(--color-text-on-accent);
+  color: var(--ui-text-on-accent);
   background: var(--ui-danger);
 }
 

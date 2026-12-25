@@ -5,20 +5,20 @@
 .global-tooltip {
   box-sizing: border-box;
   position: fixed;
-  z-index: var(--ui-z-tooltip, 10000);
+  z-index: var(--ui-z-tooltip);
   max-width: min(300px, calc(100vw - 24px));
   max-height: calc(100dvh - 20px);
   overflow: hidden;
   padding: 6px 10px;
   border: 1px solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-control, 8px);
+  border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-tooltip);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.45;
-  letter-spacing: 0;
+  font-size: var(--ui-font-size-xs);
+  font-weight: var(--ui-font-weight-medium);
+  line-height: var(--ui-line-height-base);
+  letter-spacing: var(--ui-letter-spacing);
   pointer-events: none;
   animation: var(--ui-animation-global-tooltip-in);
   white-space: normal;

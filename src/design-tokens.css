@@ -1,16 +1,44 @@
 /*
- * Better Email design tokens
+ * Better Email design tokens — the single source of truth for colour,
+ * typography, spacing, radius, elevation, motion and layering.
  *
- * Primitives establish the palette and rhythm. Semantic tokens express intent.
- * Component CSS should consume the `--ui-*` semantic layer or its local mapping,
- * never introduce a page-specific colour, radius, shadow, or timing value.
+ * Three layers; each layer only consumes the one below it:
+ *   1. Primitives        hue anchors (--primitive-hue-*) and the raw scales.
+ *   2. Semantic roles    --color-*: the only place palette values resolve.
+ *                        Dark mode re-maps these roles on :root[data-theme="dark"].
+ *   3. UI aliases        --ui-*: what component CSS consumes.
+ *
+ * Rules:
+ *   - Component CSS consumes the --ui-* layer, never a raw colour literal,
+ *     a bare radius, a shadow or a duration.
+ *   - A value shared by two surfaces is a token, not a copy.
+ *   - Dark mode is a token re-map, not a second set of component overrides.
+ *
+ * Scales (complete, ordered — pick the nearest step, never invent one):
+ *   Font size   2xs 11 · xs 12 · sm 13 · base 14 · lg 15 · xl 16 ·
+ *               2xl 18 · 3xl 20 · 4xl 22 · 5xl 24 · 6xl 28      (px)
+ *   Line height none 1 · tight 1.25 · compact 1.4 · base 1.45 ·
+ *               body 1.55 · reader 1.6
+ *   Weight      regular 400 · medium 500 · semibold 600 · bold 700
+ *   Space       0 · 1 4 · 2 8 · 3 12 · 4 16 · 5 20 · 6 24 · 7 32 ·
+ *               8 40 · 9 48 · 10 64                        (px)
+ *   Radius      xs 4 · sm 6 · control 8 · panel 10 · modal 12 · pill 999 (px)
+ *   Shadow      none · subtle · popover · float · tooltip  (transient only)
+ *   Motion      instant 80 · fast 120 · hover 160 · normal 180 · settle 220 ·
+ *               slow 240 · spin 800 · loop 1600                (ms)
+ *   Layer       base 0 · sticky 20 · composer 1000 · overlay 1400 · popover 2500 ·
+ *               chrome 3000 · scrollbar 3200 · dialog 10000 · tooltip 10000 ·
+ *               toast 10001
  */
 
 :root {
   color-scheme: light;
 
-  /* Primitive palette: neutral workspace and white reading paper.
-     The green is reserved for primary actions, selection and keyboard focus. */
+  /* ---------------------------------------------------------------------
+   * 1 · Primitives — hue anchors.
+   * The neutral is a cool slate; the accent is the restrained emerald used
+   * for primary actions, selection cues and keyboard focus.
+   * --------------------------------------------------------------------- */
   --primitive-hue-neutral: 255;
   --primitive-hue-paper: 255;
   --primitive-hue-accent: 161;
@@ -19,7 +47,10 @@
   --primitive-hue-warning: 78;
   --primitive-hue-danger: 29;
 
-  /* Semantic colour roles */
+  /* ---------------------------------------------------------------------
+   * 2 · Semantic colour roles (light)
+   * --------------------------------------------------------------------- */
+  /* Surfaces, quietest to loudest */
   --color-canvas: oklch(0.982 0.003 var(--primitive-hue-neutral));
   --color-surface-sidebar: oklch(0.977 0.001 var(--primitive-hue-neutral));
   --color-surface-list: oklch(0.991 0.001 var(--primitive-hue-neutral));
@@ -29,6 +60,7 @@
   --color-surface-hover: oklch(0.945 0.003 var(--primitive-hue-neutral));
   --color-surface-selected: oklch(0.943 0.013 var(--primitive-hue-accent));
 
+  /* Text */
   --color-text-primary: oklch(0.235 0.012 var(--primitive-hue-neutral));
   --color-text-secondary: oklch(0.445 0.012 var(--primitive-hue-neutral));
   /* Small metadata must remain readable on every persistent and selected
@@ -37,9 +69,11 @@
   --color-text-on-accent: oklch(0.985 0.004 var(--primitive-hue-neutral));
   --color-text-accent: oklch(0.43 0.16 var(--primitive-hue-accent));
 
+  /* Lines */
   --color-border-subtle: oklch(0.916 0.005 var(--primitive-hue-neutral));
   --color-border-strong: oklch(0.845 0.009 var(--primitive-hue-neutral));
-  /* Primary actions use a muted green with readable white labels. */
+
+  /* Accent (restrained emerald) and status */
   --color-focus: oklch(0.52 0.15 var(--primitive-hue-accent));
   --color-accent: oklch(0.49 0.093 var(--primitive-hue-accent));
   --color-accent-hover: oklch(0.455 0.093 var(--primitive-hue-accent));
@@ -57,27 +91,80 @@
   --color-danger-hover: oklch(0.46 0.17 var(--primitive-hue-danger));
   --color-danger-soft: oklch(0.96 0.035 var(--primitive-hue-danger));
 
-  /* Native typography. Text surfaces use the platform text face; explicit
-     CJK fallbacks keep mixed Chinese/Latin runs visually consistent. Display
-     faces are intentionally excluded from body copy and application chrome. */
+  /* Scrims — modal backdrops dim the workspace without hiding it. */
+  --color-scrim: oklch(0.13 0.012 var(--primitive-hue-neutral) / 0.5);
+  --color-scrim-soft: oklch(0.13 0.012 var(--primitive-hue-neutral) / 0.38);
+  --color-scrim-strong: oklch(0.16 0 var(--primitive-hue-neutral) / 0.56);
+  --color-overlay: oklch(0.18 0.012 var(--primitive-hue-neutral));
+
+  /* Loading skeleton shimmer */
+  --color-skeleton-sweep: oklch(1 0 0 / 0.6);
+  --color-skeleton-sweep-edge: oklch(1 0 0 / 0);
+
+  /* Initials-avatar tones — quiet neutral identity cues. */
+  --color-avatar-tone-0-fg: var(--color-text-secondary);
+  --color-avatar-tone-0-bg: var(--color-surface-muted);
+  --color-avatar-tone-1-fg: var(--color-text-secondary);
+  --color-avatar-tone-1-bg: var(--color-surface-muted);
+  --color-avatar-tone-2-fg: var(--color-text-secondary);
+  --color-avatar-tone-2-bg: var(--color-surface-muted);
+  --color-avatar-tone-3-fg: var(--color-text-secondary);
+  --color-avatar-tone-3-bg: var(--color-surface-muted);
+  --color-avatar-tone-4-fg: var(--color-text-secondary);
+  --color-avatar-tone-4-bg: var(--color-surface-muted);
+  --color-avatar-tone-5-fg: var(--color-text-secondary);
+  --color-avatar-tone-5-bg: var(--color-surface-muted);
+
+  /* ---------------------------------------------------------------------
+   * 3 · Typography
+   * Native system stack. Explicit CJK fallbacks keep mixed Chinese/Latin runs
+   * visually consistent; display faces are excluded from body copy and chrome.
+   * --------------------------------------------------------------------- */
   --ui-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif;
-  --ui-font-size-aux: 12px;
-  --ui-font-size-meta: 12.5px;
-  --ui-font-size-secondary: 13.5px;
-  --ui-font-size-body: 14px;
-  --ui-font-size-reader: 15px;
-  --ui-font-size-section: 16px;
-  --ui-font-size-title: 24px;
+  --ui-font-mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Font-size ladder */
+  --ui-font-size-2xs: 11px;
+  --ui-font-size-xs: 12px;
+  --ui-font-size-sm: 13px;
+  --ui-font-size-base: 14px;
+  --ui-font-size-lg: 15px;
+  --ui-font-size-xl: 16px;
+  --ui-font-size-2xl: 18px;
+  --ui-font-size-3xl: 20px;
+  --ui-font-size-4xl: 22px;
+  --ui-font-size-5xl: 24px;
+  --ui-font-size-6xl: 28px;
+
+  /* Role aliases — existing sheets read these; the ladder above is canonical. */
+  --ui-font-size-aux: var(--ui-font-size-xs);
+  --ui-font-size-meta: var(--ui-font-size-sm);
+  --ui-font-size-secondary: var(--ui-font-size-sm);
+  --ui-font-size-body: var(--ui-font-size-base);
+  --ui-font-size-reader: var(--ui-font-size-lg);
+  --ui-font-size-section: var(--ui-font-size-xl);
+  --ui-font-size-title: var(--ui-font-size-5xl);
+
   --ui-font-weight-regular: 400;
   --ui-font-weight-medium: 500;
   --ui-font-weight-semibold: 600;
+  --ui-font-weight-bold: 700;
+
+  --ui-line-height-none: 1;
   --ui-line-height-tight: 1.25;
   --ui-line-height-compact: 1.4;
-  --ui-line-height: 1.45;
+  --ui-line-height-base: 1.45;
   --ui-line-height-body: 1.55;
   --ui-line-height-reader: 1.6;
-  --ui-letter-spacing: normal;
+  --ui-line-height: var(--ui-line-height-base);
 
+  --ui-letter-spacing: normal;
+  --ui-letter-spacing-caps: 0.08em;
+
+  /* ---------------------------------------------------------------------
+   * 4 · Space ladder (4px rhythm)
+   * --------------------------------------------------------------------- */
+  --ui-space-0: 0;
   --ui-space-1: 4px;
   --ui-space-2: 8px;
   --ui-space-3: 12px;
@@ -86,10 +173,14 @@
   --ui-space-6: 24px;
   --ui-space-7: 32px;
   --ui-space-8: 40px;
+  --ui-space-9: 48px;
+  --ui-space-10: 64px;
 
-  /* Compact desktop density without microscopic controls. Dense controls are
-     still visually 32px tall, while the default 36px tier leaves room for a
-     40px pointer target where adjacent actions do not collide. */
+  /* ---------------------------------------------------------------------
+   * 5 · Icons and controls
+   * Compact desktop density without microscopic controls: dense controls are
+   * 32px tall, the default tier is 36px, comfortable 40px, touch 44px.
+   * --------------------------------------------------------------------- */
   --ui-icon-stroke: 1.75;
   --ui-icon-size: 18px;
   --ui-icon-size-compact: 16px;
@@ -99,19 +190,18 @@
   --ui-control-height-comfortable: 40px;
   --ui-control-height-touch: 44px;
   --ui-control-padding-inline: 10px;
+  --ui-control-press-scale: 0.98;
   --ui-dropdown-max-width: 560px;
 
-  /* Transient menu anatomy. Context menus, toolbar overflow menus, compact
-     dropdowns and selects share these measurements so the same command does
-     not change visual language between mail surfaces. */
+  /* Transient menu anatomy shared by context menus, overflow menus,
+     compact dropdowns and selects. */
   --ui-menu-width: 232px;
   --ui-menu-padding: 5px;
   --ui-menu-item-height: 34px;
   --ui-menu-item-padding-inline: 9px;
   --ui-menu-item-radius: var(--ui-radius-control);
 
-  /* Integrated native titlebar geometry. The app shell owns this row, so
-     panes do not need scattered top-padding compensation. */
+  /* Integrated native titlebar geometry. The app shell owns this row. */
   --app-titlebar-height: 64px;
   --titlebar-border: var(--color-border-subtle);
   --global-search-width: clamp(420px, 34vw, 480px);
@@ -119,19 +209,34 @@
   --titlebar-macos-safe-left: var(--titlebar-macos-controls-width);
   --window-control-width: 46px;
 
-  /* Radius scale: small (controls, rows), control-sized affordances, panels,
-     modals; 999px is reserved for true pills (badges, status, segmented chips). */
+  /* ---------------------------------------------------------------------
+   * 6 · Radius ladder
+   * 999px is reserved for true pills (badges, status dots, segmented chips).
+   * --------------------------------------------------------------------- */
+  --ui-radius-xs: 4px;
   --ui-radius-sm: 6px;
   --ui-radius-control: 8px;
   --ui-radius-panel: 10px;
   --ui-radius-modal: 12px;
   --ui-radius-pill: 999px;
 
-  /* Elevation belongs to transient layers only. The short first shadow makes
-     menus feel attached; the second gives dialogs depth without a haze. */
+  /* ---------------------------------------------------------------------
+   * 7 · Elevation — transient layers only. Default workspace surfaces are
+   * flat; dividers and hierarchy separate ordinary sections.
+   * --------------------------------------------------------------------- */
+  --ui-shadow-none: none;
+  --ui-shadow-subtle: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.05);
   --ui-shadow-popover: 0 1px 2px oklch(0.2 0 var(--primitive-hue-neutral) / 0.07), 0 4px 14px oklch(0.2 0 var(--primitive-hue-neutral) / 0.09);
   --ui-shadow-float: 0 2px 4px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.07), 0 18px 44px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.12);
   --ui-shadow-tooltip: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.10), 0 5px 14px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.14);
+  /* Drawer edge (mobile mailbox sheet) — horizontal elevation, not a page card. */
+  --ui-shadow-drawer: 10px 0 28px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.10);
+
+  /* Legacy name kept for the many `box-shadow: var(--ui-box-shadow-none)`
+     resets; it is the same as --ui-shadow-none. */
+  --ui-box-shadow-none: var(--ui-shadow-none);
+  --ui-box-shadow-subtle-edge: var(--ui-shadow-subtle);
+  --ui-box-shadow-accent-soft-outline: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 14%, transparent);
 
   --ui-focus-outline: 1px solid var(--color-focus);
   --ui-focus-ring: 0 0 0 3px oklch(0.55 0.18 var(--primitive-hue-accent) / 0.14);
@@ -139,89 +244,62 @@
   --ui-scrollbar-thumb: oklch(0.78 0.012 var(--primitive-hue-neutral));
   --ui-scrollbar-thumb-hover: oklch(0.67 0.014 var(--primitive-hue-neutral));
 
-  /* Motion: surface transitions retain their established speeds. Controls use
-     a quick press and a slightly longer release so feedback feels responsive.
-     --ui-motion-loop and --ui-motion-spin are functional periods for infinite
-     keyframe animations (shimmer, dot pulse, spinner rotation), not feel. */
+  /* ---------------------------------------------------------------------
+   * 8 · Motion
+   * Four surface speeds plus three tactile periods. --ui-motion-loop and
+   * --ui-motion-spin are functional periods for infinite keyframes.
+   * --------------------------------------------------------------------- */
+  --ui-motion-none: 0ms;
   --ui-motion-instant: 80ms;
   --ui-motion-fast: 120ms;
-  --ui-motion-normal: 180ms;
-  --ui-motion-slow: 240ms;
-  --ui-motion-loop: 1600ms;
-  --ui-motion-spin: 800ms;
-  --ui-motion-none: 0ms;
   --ui-motion-hover: 160ms;
-  --ui-motion-press: 80ms;
+  --ui-motion-normal: 180ms;
   --ui-motion-settle: 220ms;
-  --ui-motion-menu-enter: var(--ui-motion-normal);
-  --ui-motion-menu-exit: var(--ui-motion-fast);
-  /* Historic aliases retained during migration so existing var() references
-     keep resolving; all collapse onto the four core speeds. */
-  --ui-motion-standard: var(--ui-motion-normal);
-  --ui-motion-short: var(--ui-motion-fast);
-  --ui-motion-compact: var(--ui-motion-fast);
-  --ui-motion-mid: var(--ui-motion-fast);
-  --ui-motion-quiet: var(--ui-motion-fast);
-  --ui-motion-pop: var(--ui-motion-slow);
-  --ui-motion-glance: var(--ui-motion-instant);
+  --ui-motion-slow: 240ms;
+  --ui-motion-spin: 800ms;
+  --ui-motion-loop: 1600ms;
+  --ui-motion-press: 80ms;
 
   --ui-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ui-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
-  --ui-ease-toast-in: cubic-bezier(0.21, 1.02, 0.73, 1);
-  --ui-ease-toast-out: cubic-bezier(0.55, 0, 0.55, 0.2);
-  --ui-ease-pop-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ui-ease-control: cubic-bezier(0.22, 1, 0.36, 1);
   --ui-ease-press: cubic-bezier(0.3, 0, 0.6, 1);
+  --ui-ease-toast-in: cubic-bezier(0.21, 1.02, 0.73, 1);
+  --ui-ease-toast-out: cubic-bezier(0.55, 0, 0.55, 0.2);
 
+  /* Composite transitions: property list + speed + ease. */
+  --ui-transition-none: none;
+  --ui-transition-fast-color-background: color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard);
+  --ui-transition-fast-color-background-border: color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), border-color var(--ui-motion-fast) var(--ui-ease-standard);
+  --ui-transition-standard-color-bg-border-box-shadow-opacity: color var(--ui-motion-normal) var(--ui-ease-standard), border-color var(--ui-motion-normal) var(--ui-ease-standard), background-color var(--ui-motion-normal) var(--ui-ease-standard), box-shadow var(--ui-motion-normal) var(--ui-ease-standard), opacity var(--ui-motion-normal) var(--ui-ease-standard);
   --ui-transition-transform-fast: transform var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-transform-short: transform var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-transform-compact: transform var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-transform-quiet: transform var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-transform-quiet-emphasis: transform var(--ui-motion-fast) var(--ui-ease-emphasized);
   --ui-transition-transform-pop: transform var(--ui-motion-slow) var(--ui-ease-standard), opacity var(--ui-motion-slow) var(--ui-ease-standard);
   --ui-transition-opacity-fast: opacity var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-box-shadow-opacity-fast: box-shadow var(--ui-motion-fast) var(--ui-ease-standard), opacity var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-bg-color-opacity-transform-fast: background-color var(--ui-motion-fast) var(--ui-ease-standard), opacity var(--ui-motion-fast) var(--ui-ease-standard), transform var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-fast-color-background: color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-fast-color-background-border: border-color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), color var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-fast-color-background-border-shadow: border-color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), color var(--ui-motion-fast) var(--ui-ease-standard), box-shadow var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-fast-border-shadow: border-color var(--ui-motion-fast) var(--ui-ease-standard), box-shadow var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-fast-opacity-color-bg: opacity var(--ui-motion-fast) var(--ui-ease-standard), color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-border-color-fast: border-color var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-color-fast: color var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-bg-fast: background var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-bg-box-shadow-fast: background-color var(--ui-motion-fast) var(--ui-ease-standard), box-shadow var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-bg-color-standard: background-color var(--ui-motion-normal) var(--ui-ease-standard);
-  --ui-transition-standard-color-background-inverse: background-color var(--ui-motion-normal) var(--ui-ease-standard), color var(--ui-motion-normal) var(--ui-ease-standard);
-  --ui-transition-standard-color-bg-border-box-shadow-opacity: color var(--ui-motion-normal) var(--ui-ease-standard), border-color var(--ui-motion-normal) var(--ui-ease-standard), background-color var(--ui-motion-normal) var(--ui-ease-standard), box-shadow var(--ui-motion-normal) var(--ui-ease-standard), opacity var(--ui-motion-normal) var(--ui-ease-standard);
-  --ui-transition-bg-border-color-standard-emphasis: background-color var(--ui-motion-normal) var(--ui-ease-emphasized), border-color var(--ui-motion-normal) var(--ui-ease-emphasized);
-  --ui-transition-bg-color-slow: background-color var(--ui-motion-slow) var(--ui-ease-standard);
-  --ui-transition-slow-color-background: color var(--ui-motion-slow) var(--ui-ease-standard), background-color var(--ui-motion-slow) var(--ui-ease-standard);
+  --ui-transition-bg-color-opacity-transform-fast: background-color var(--ui-motion-fast) var(--ui-ease-standard), opacity var(--ui-motion-fast) var(--ui-ease-standard), transform var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-mid-color-background-border: color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), border-color var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-mid-color-background-border-opacity: color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), border-color var(--ui-motion-fast) var(--ui-ease-standard), opacity var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-bg-border-short: border-color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-bg-short: background var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-bg-box-shadow-short: background var(--ui-motion-fast) var(--ui-ease-standard), box-shadow var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-color-bg-short: color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-color-bg-shadow-short: color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), box-shadow var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-short-bg-border-box-shadow: border-color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), box-shadow var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-transition-short-bg-border-shadow-transform: border-color var(--ui-motion-fast) var(--ui-ease-standard), background-color var(--ui-motion-fast) var(--ui-ease-standard), box-shadow var(--ui-motion-fast) var(--ui-ease-standard), transform var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-bg-shadow-quiet-emphasis: background-color var(--ui-motion-fast) var(--ui-ease-emphasized), box-shadow var(--ui-motion-fast) var(--ui-ease-emphasized);
   --ui-transition-border-color-quiet-emphasis-shadow: border-color var(--ui-motion-fast) var(--ui-ease-emphasized), box-shadow var(--ui-motion-fast) var(--ui-ease-emphasized);
-  --ui-transition-border-shadow-transform-quiet-emphasis: border-color var(--ui-motion-fast) var(--ui-ease-emphasized), box-shadow var(--ui-motion-fast) var(--ui-ease-emphasized), transform var(--ui-motion-fast) var(--ui-ease-emphasized);
-  --ui-transition-quiet-bg-border-shadow: background var(--ui-motion-fast) var(--ui-ease-standard), border-color var(--ui-motion-fast) var(--ui-ease-standard), box-shadow var(--ui-motion-fast) var(--ui-ease-standard);
-  --ui-transition-width-standard-ease-out: width var(--ui-motion-normal) ease-out;
-  --ui-transition-none: none;
+  --ui-transition-bg-color-slow: background-color var(--ui-motion-slow) var(--ui-ease-standard);
+  --ui-transition-slow-color-background: color var(--ui-motion-slow) var(--ui-ease-standard), background-color var(--ui-motion-slow) var(--ui-ease-standard);
 
-  --ui-box-shadow-none: none;
-  --ui-box-shadow-subtle-border: 0 4px 14px rgba(30, 41, 59, 0.05);
-  --ui-box-shadow-subtle-edge: 0 1px 2px rgba(30, 41, 59, 0.04);
-  --ui-box-shadow-accent-soft-outline: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 14%, transparent);
-  --ui-box-shadow-surface-outline: 0 0 0 2px var(--ui-surface);
+  /* Compatibility aliases still read by component sheets (settings, account
+     switcher). New CSS uses the canonical names above. */
+  --ui-motion-duration-fast: var(--ui-motion-fast);
+  --ui-transition-transform-compact: var(--ui-transition-transform-fast);
+  --ui-transition-transform-quiet: var(--ui-transition-transform-fast);
 
+  /* Keyframe shorthands consumed as `animation:` values. */
   --ui-animation-none: none;
   --ui-animation-fill-backwards: backwards;
-  --ui-animation-context-menu-enter: context-menu-enter var(--ui-motion-fast) var(--ui-ease-standard);
   --ui-animation-global-tooltip-in: global-tooltip-in var(--ui-motion-instant) ease-out both;
   --ui-animation-message-toast-in: message-toast-in var(--ui-motion-slow) var(--ui-ease-toast-in);
   --ui-animation-message-toast-out: message-toast-out var(--ui-motion-slow) var(--ui-ease-toast-out) forwards;
@@ -231,23 +309,34 @@
   --ui-animation-send-undo-timing: linear;
   --ui-animation-send-undo-fill-mode: forwards;
   --ui-animation-send-undo-progress-duration: var(--ui-motion-slow);
-  --ui-animation-settings-backdrop-fade: settings-backdrop-fade var(--ui-motion-normal) ease-out both;
-  --ui-animation-settings-modal-pop: settings-modal-pop var(--ui-motion-slow) var(--ui-ease-emphasized) both;
-  --ui-animation-settings-floating-bar-slide: settings-floating-bar-slide var(--ui-motion-slow) var(--ui-ease-emphasized) both;
-  --ui-animation-settings-dot-pulse: settings-dot-pulse var(--ui-motion-loop) linear infinite;
-  --ui-animation-settings-page-enter: settings-page-enter var(--ui-motion-fast) ease-out both;
   --ui-animation-shimmer: shimmer var(--ui-motion-loop) infinite var(--ui-ease-standard);
   --ui-animation-spinner: ui-spin var(--ui-motion-spin) linear infinite;
 
-  /* Semantic surface roles. Component CSS consumes these --ui-* tokens (or
-     their legacy aliases below); the --color-* primitives above are the only
-     place raw palette values are resolved. */
+  /* ---------------------------------------------------------------------
+   * 9 · Layering — only these global layers are names; the 1–80 range stays
+   * local to the component that stacks it.
+   * --------------------------------------------------------------------- */
+  --ui-z-base: 0;
+  --ui-z-sticky: 20;
+  --ui-z-composer: 1000;
+  --ui-z-overlay: 1400;
+  --ui-z-popover: 2500;
+  --ui-z-chrome: 3000;
+  --ui-z-scrollbar: 3200;
+  --ui-z-dialog: 10000;
+  --ui-z-tooltip: 10000;
+  --ui-z-toast: 10001;
+
+  /* ---------------------------------------------------------------------
+   * 10 · Semantic UI aliases — what component CSS consumes.
+   * --------------------------------------------------------------------- */
   --ui-bg: var(--color-canvas);
   --ui-sidebar: var(--color-surface-sidebar);
   --ui-list: var(--color-surface-list);
   --ui-reader: var(--color-surface-reader);
   --ui-surface: var(--color-surface-raised);
   --ui-surface-muted: var(--color-surface-muted);
+  --ui-surface-hover: var(--color-surface-hover);
   --ui-control-bg: var(--color-surface-raised);
   --ui-control-hover: var(--color-surface-hover);
   --ui-control-pressed: color-mix(in oklch, var(--color-surface-hover) 88%, var(--color-text-primary));
@@ -255,6 +344,7 @@
   --ui-text-secondary: var(--color-text-secondary);
   --ui-text-tertiary: var(--color-text-tertiary);
   --ui-border: var(--color-border-subtle);
+  --ui-border-subtle: var(--color-border-subtle);
   --ui-border-strong: var(--color-border-strong);
   --ui-accent: var(--color-accent);
   --ui-accent-hover: var(--color-accent-hover);
@@ -270,78 +360,57 @@
   --ui-danger: var(--color-danger);
   --ui-danger-hover: var(--color-danger-hover);
   --ui-danger-bg: var(--color-danger-soft);
+  --ui-text-danger: var(--ui-danger);
   --ui-warning: var(--color-warning);
   --ui-warning-bg: var(--color-warning-soft);
   --ui-warning-border: var(--color-warning-border);
+  --ui-scrim: var(--color-scrim);
+  --ui-scrim-soft: var(--color-scrim-soft);
+  --ui-scrim-strong: var(--color-scrim-strong);
+  --ui-overlay: var(--color-overlay);
+  --ui-skeleton-sweep: var(--color-skeleton-sweep);
+  --ui-skeleton-sweep-edge: var(--color-skeleton-sweep-edge);
+  --ui-avatar-tone-0-fg: var(--color-avatar-tone-0-fg);
+  --ui-avatar-tone-0-bg: var(--color-avatar-tone-0-bg);
+  --ui-avatar-tone-1-fg: var(--color-avatar-tone-1-fg);
+  --ui-avatar-tone-1-bg: var(--color-avatar-tone-1-bg);
+  --ui-avatar-tone-2-fg: var(--color-avatar-tone-2-fg);
+  --ui-avatar-tone-2-bg: var(--color-avatar-tone-2-bg);
+  --ui-avatar-tone-3-fg: var(--color-avatar-tone-3-fg);
+  --ui-avatar-tone-3-bg: var(--color-avatar-tone-3-bg);
+  --ui-avatar-tone-4-fg: var(--color-avatar-tone-4-fg);
+  --ui-avatar-tone-4-bg: var(--color-avatar-tone-4-bg);
+  --ui-avatar-tone-5-fg: var(--color-avatar-tone-5-fg);
+  --ui-avatar-tone-5-bg: var(--color-avatar-tone-5-bg);
 
-  /* Workspace sub-surfaces: default aliases resolved by the app-shell layer
-     in styles/layout.css; the dark theme re-maps them in styles/dark-mode.css. */
+  /* ---------------------------------------------------------------------
+   * 11 · Workspace sub-surfaces and quiet list states
+   * --------------------------------------------------------------------- */
   --workspace-sidebar: var(--ui-sidebar);
   --workspace-list: var(--ui-list);
   --workspace-reader: var(--ui-reader);
   --workspace-toolbar: var(--ui-list);
   --workspace-chrome: var(--ui-sidebar);
   --workspace-search: color-mix(in oklab, var(--workspace-chrome) 97%, var(--ui-text));
-  --workspace-control: var(--ui-surface-muted);
-  --workspace-control-active: var(--ui-surface);
 
   /* Quiet list states use luminance before colour. */
   --quiet-row-hover: var(--color-surface-hover);
   --quiet-row-selected: var(--color-surface-selected);
-  --quiet-row-selected-border: transparent;
-  --quiet-row-shadow: inset 0 1px 0 oklch(0.99 0.004 var(--primitive-hue-paper) / 0.72);
 
-  /* Legacy compatibility tokens */
-  --app-bg: var(--ui-bg);
-  --surface: var(--ui-surface);
-  --surface-solid: var(--ui-surface);
-  --surface-soft: var(--ui-surface-muted);
-  --surface-hover: var(--ui-control-hover);
+  /* ---------------------------------------------------------------------
+   * 12 · Legacy compatibility — names still read outside the token layer
+   * (settings-tokens.css, component loading sheets). Do not add to this list.
+   * --------------------------------------------------------------------- */
   --surface-active: var(--quiet-row-selected);
-  --surface-0: var(--ui-bg);
-  --surface-1: var(--ui-surface-muted);
-  --surface-2: var(--ui-surface);
-
-  --text: var(--ui-text);
-  --text-soft: var(--ui-text-secondary);
-  --muted: var(--ui-text-tertiary);
-  --muted-2: var(--ui-text-tertiary);
-  --ink-0: var(--ui-text);
-  --ink-1: var(--ui-text-secondary);
-  --ink-2: var(--ui-text-tertiary);
-
-  --line: var(--ui-border);
-  --line-strong: var(--ui-border-strong);
-  --line-soft: var(--ui-border);
-  --hairline: var(--ui-border);
-
-  --accent: var(--ui-accent);
-  --accent-strong: var(--ui-accent-hover);
-  --accent-soft: var(--ui-accent-soft);
-  --success: var(--ui-success);
-  --green: var(--ui-success);
-  --blue: var(--ui-accent);
-  --blue-soft: var(--ui-accent-soft);
-
-  --shadow-sm: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.05);
-  --shadow-md: var(--ui-shadow-float);
-  --shadow-lg: var(--ui-shadow-popover);
-  --control-h: var(--ui-control-height);
-  --glass: oklch(0.996 0.003 var(--primitive-hue-paper) / 0.82);
-  --glass-strong: oklch(0.996 0.003 var(--primitive-hue-paper) / 0.94);
-  --control-bg: var(--ui-control-bg);
-  --panel-shadow: var(--ui-shadow-popover);
-  --float-shadow: var(--ui-shadow-float);
+  --z-composer: var(--ui-z-composer);
+  --z-dialog: var(--ui-z-dialog);
 }
 
 /*
- * Dark mode: re-map semantic colour roles. The dark theme layer
- * (styles/dark-mode.css) re-themes legacy sheets that hard-code light
- * surfaces, and re-resolves the app-shell workspace sub-surfaces. The
- * resolved theme is applied to <html data-theme="dark"> by the inline
- * bootstrap script (and kept in sync by useThemeMode), so a manual
- * light/dark/system preference is honoured without a flash of the wrong
- * theme.
+ * Dark mode: re-map the semantic colour roles only. Same roles, same accent
+ * hue; luminance ordering is preserved rather than inverted. The resolved
+ * theme is applied to <html data-theme="dark"> by the inline bootstrap script
+ * (and kept in sync by useThemeMode).
  */
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -385,6 +454,29 @@
   --color-danger-hover: oklch(0.77 0.15 var(--primitive-hue-danger));
   --color-danger-soft: oklch(0.32 0.05 var(--primitive-hue-danger));
 
+  /* Dialogs dim the dark workspace with a deeper, slightly heavier scrim. */
+  --color-scrim: oklch(0.13 0.012 var(--primitive-hue-neutral) / 0.6);
+  --color-scrim-strong: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.9);
+
+  /* A white sweep blooms against the dark reader; keep it faint. */
+  --color-skeleton-sweep: oklch(0.78 0.014 var(--primitive-hue-neutral) / 0.16);
+  --color-skeleton-sweep-edge: oklch(0.78 0.014 var(--primitive-hue-neutral) / 0);
+
+  /* Dark roster gets distinct muted hues for list scannability (light stays
+     neutral). */
+  --color-avatar-tone-0-fg: oklch(0.80 0.045 250);
+  --color-avatar-tone-0-bg: oklch(0.315 0.028 250);
+  --color-avatar-tone-1-fg: oklch(0.80 0.040 305);
+  --color-avatar-tone-1-bg: oklch(0.312 0.026 305);
+  --color-avatar-tone-2-fg: oklch(0.80 0.040 152);
+  --color-avatar-tone-2-bg: oklch(0.310 0.026 152);
+  --color-avatar-tone-3-fg: oklch(0.83 0.045 var(--primitive-hue-warning));
+  --color-avatar-tone-3-bg: oklch(0.320 0.030 var(--primitive-hue-warning));
+  --color-avatar-tone-4-fg: oklch(0.80 0.035 225);
+  --color-avatar-tone-4-bg: oklch(0.312 0.022 225);
+  --color-avatar-tone-5-fg: oklch(0.80 0.040 15);
+  --color-avatar-tone-5-bg: oklch(0.312 0.025 15);
+
   --ui-focus-outline: 1px solid var(--color-focus);
   --ui-focus-ring: 0 0 0 3px oklch(0.72 0.17 var(--primitive-hue-accent) / 0.20);
   --ui-image-outline: oklch(1 0 0 / 0.10);
@@ -394,8 +486,4 @@
   --ui-shadow-popover: 0 1px 3px oklch(0.05 0 var(--primitive-hue-neutral) / 0.38), 0 6px 18px oklch(0.04 0 var(--primitive-hue-neutral) / 0.43);
   --ui-shadow-float: 0 3px 8px oklch(0.05 0.01 var(--primitive-hue-neutral) / 0.46), 0 22px 52px oklch(0.03 0.01 var(--primitive-hue-neutral) / 0.56);
   --ui-shadow-tooltip: 0 1px 2px oklch(0.05 0.01 var(--primitive-hue-neutral) / 0.52), 0 5px 14px oklch(0.04 0.01 var(--primitive-hue-neutral) / 0.58);
-
-  --quiet-row-shadow: inset 0 1px 0 oklch(0.35 0.010 var(--primitive-hue-neutral) / 0.4);
-  --glass: oklch(0.27 0.016 var(--primitive-hue-neutral) / 0.82);
-  --glass-strong: oklch(0.27 0.016 var(--primitive-hue-neutral) / 0.94);
 }

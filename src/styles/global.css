@@ -108,7 +108,7 @@ body :not([popover], [popover] *)::-webkit-scrollbar-thumb {
   display: none !important;
   min-height: 30px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-pill);
   background: transparent !important;
   background-clip: padding-box;
   box-shadow: none;
@@ -154,7 +154,7 @@ body [popover] *::-webkit-scrollbar-thumb {
 
 .auto-scrollbar-thumb {
   position: fixed;
-  z-index: 3200;
+  z-index: var(--ui-z-scrollbar);
   display: block;
   pointer-events: none;
   cursor: grab;
@@ -181,7 +181,7 @@ body [popover] *::-webkit-scrollbar-thumb {
 
 .app-error-boundary {
   min-height: 100vh;
-  padding: 32px;
+  padding: var(--ui-space-7);
   display: grid;
   place-items: center;
   background: var(--ui-bg);
@@ -201,24 +201,24 @@ body [popover] *::-webkit-scrollbar-thumb {
 }
 
 .app-error-eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 var(--ui-space-2);
   color: var(--ui-accent);
   font-size: var(--ui-font-size-aux);
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: var(--ui-font-weight-semibold);
+  letter-spacing: var(--ui-letter-spacing-caps);
   text-transform: uppercase;
 }
 
 .app-error-card h1 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--ui-space-3);
   font-size: var(--ui-font-size-title);
-  line-height: 1.2;
+  line-height: var(--ui-line-height-tight);
 }
 
 .app-error-card p {
-  margin: 0 0 16px;
+  margin: 0 0 var(--ui-space-4);
   color: var(--ui-text-secondary);
-  line-height: 1.6;
+  line-height: var(--ui-line-height-reader);
 }
 
 .app-error-card pre,
@@ -231,8 +231,8 @@ body [popover] *::-webkit-scrollbar-thumb {
 }
 
 .app-error-card pre {
-  margin: 0 0 16px;
-  padding: 12px;
+  margin: 0 0 var(--ui-space-4);
+  padding: var(--ui-space-3);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-muted);
@@ -246,12 +246,12 @@ body [popover] *::-webkit-scrollbar-thumb {
 .app-error-card summary {
   cursor: pointer;
   color: var(--ui-text-secondary);
-  font-weight: 600;
+  font-weight: var(--ui-font-weight-semibold);
 }
 
 .app-error-card code {
   margin-top: 10px;
-  padding: 12px;
+  padding: var(--ui-space-3);
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-muted);
   color: var(--ui-text-secondary);
@@ -264,13 +264,13 @@ body [popover] *::-webkit-scrollbar-thumb {
 }
 
 .app-error-actions button {
-  min-height: 36px;
-  padding: 0 16px;
+  min-height: var(--ui-control-height);
+  padding: 0 var(--ui-space-4);
   border: none;
   border-radius: var(--ui-radius-control);
   background: var(--ui-accent);
-  color: var(--color-text-on-accent);
-  font-weight: 600;
+  color: var(--ui-text-on-accent);
+  font-weight: var(--ui-font-weight-semibold);
 }
 
 .app-error-actions button:hover {

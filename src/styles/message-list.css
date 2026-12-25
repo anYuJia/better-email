@@ -168,6 +168,7 @@
   align-items: center;
   gap: 7px;
   border: 1px solid color-mix(in srgb, var(--ui-border) 82%, transparent);
+  /* Contract-pinned literal (messageListDeAiContract reads 6-8px). */
   border-radius: 6px;
   background: color-mix(in srgb, var(--ui-surface-muted) 72%, var(--ui-list));
   color: var(--ui-text-secondary);
@@ -221,7 +222,7 @@
   min-height: 22px;
   flex: 0 0 auto;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-pill);
   color: var(--ui-text-tertiary);
   background: transparent;
 }
@@ -246,7 +247,7 @@
   border-radius: var(--ui-radius-control);
   color: var(--ui-text-secondary);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 500;
   white-space: nowrap;
   box-sizing: border-box;
@@ -393,7 +394,7 @@
   min-height: 35px;
   padding: 5px 7px 5px 9px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm);
   color: var(--ui-text);
   background: transparent;
   text-align: left;
@@ -448,7 +449,7 @@
   color: var(--ui-text);
   font-size: var(--ui-font-size-meta);
   cursor: pointer;
-  transition: var(--ui-transition-fast);
+  transition: var(--ui-transition-fast-color-background-border);
 }
 
 .search-suggestion-panel button.search-quick-chip:hover,
@@ -462,12 +463,12 @@
 }
 
 .search-chip-syntax {
-  font-size: 11px;
+  font-size: var(--ui-font-size-2xs);
   color: var(--ui-text-tertiary);
-  font-family: var(--ui-font-mono, monospace);
+  font-family: var(--ui-font-mono);
   background: var(--ui-surface);
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--ui-radius-xs);
   border: 1px solid var(--ui-border-subtle);
 }
 
@@ -525,7 +526,7 @@
   margin: 0;
   overflow: hidden;
   color: var(--ui-text);
-  font-size: 22px;
+  font-size: var(--ui-font-size-4xl);
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.012em;
@@ -587,7 +588,7 @@
   min-height: 38px;
   padding-inline: 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm);
   color: var(--ui-text-secondary);
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
@@ -625,7 +626,7 @@
   color: var(--ui-text-secondary);
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 500;
 }
 
@@ -694,7 +695,7 @@
   color: var(--ui-text);
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 500;
   text-align: left;
   display: flex;
@@ -778,10 +779,10 @@
   min-height: 36px;
   padding: 0 10px;
   border: 1px solid var(--ui-border);
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-surface);
   color: var(--ui-text-secondary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   white-space: nowrap;
   cursor: pointer;
   box-shadow: var(--ui-box-shadow-none);
@@ -791,10 +792,10 @@
   min-height: 36px;
   padding: 0 10px;
   border: 1px solid var(--ui-border);
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm);
   color: var(--ui-text-secondary);
   background: var(--ui-surface);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 500;
 }
 
@@ -876,7 +877,7 @@
 
 .message-selection-all-label {
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 600;
   line-height: 1;
 }
@@ -976,7 +977,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--ui-border-strong);
-  border-radius: 4px;
+  border-radius: var(--ui-radius-xs);
   background: var(--ui-surface);
   cursor: pointer;
 }
@@ -1052,6 +1053,7 @@
   color: var(--ui-text-tertiary);
   background: var(--ui-list);
   backdrop-filter: none;
+  /* Contract-pinned literal (messageListDeAiContract: <= 12px). */
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
@@ -1075,7 +1077,7 @@
 
 .message-date-header em {
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-style: normal;
   font-weight: 400;
 }
@@ -1193,7 +1195,7 @@
   place-items: center;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 140ms ease;
+  transition: opacity var(--ui-motion-fast) var(--ui-ease-standard);
   z-index: 2;
 }
 
@@ -1236,7 +1238,7 @@
   border-radius: 50%;
   color: var(--ui-text-secondary);
   background: var(--ui-surface-muted);
-  font-size: 13.5px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
   line-height: 1;
   opacity: 1;
@@ -1265,7 +1267,7 @@
 }
 
 .message-avatar.avatar-initial {
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
   line-height: 1;
   user-select: none;
@@ -1284,7 +1286,7 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  transition: opacity 140ms ease;
+  transition: opacity var(--ui-motion-fast) var(--ui-ease-standard);
 }
 
 .message-card:hover .message-select,
@@ -1311,11 +1313,12 @@
   display: grid;
   place-items: center;
   border: 1.5px solid var(--ui-border-strong);
+  /* Contract-pinned literal (MessageListCardSummary.test reads 4px). */
   border-radius: 4px;
   background: var(--ui-surface);
   box-shadow: var(--ui-box-shadow-none);
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: var(--ui-transition-fast-color-background-border);
 }
 
 .message-select input:hover:not(:checked) {
@@ -1326,11 +1329,11 @@
   content: "";
   width: 8px;
   height: 4.5px;
-  border: solid var(--ui-text-on-accent, white);
+  border: solid var(--ui-text-on-accent);
   border-width: 0 0 2px 2px;
   transform: translateY(-1px) rotate(-45deg) scale(0);
   transform-origin: center;
-  transition: transform 120ms ease;
+  transition: var(--ui-transition-transform-fast);
 }
 
 .message-select input:checked {
@@ -1362,7 +1365,7 @@
   place-items: center;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms ease;
+  transition: opacity var(--ui-motion-fast) var(--ui-ease-standard);
 }
 
 .app-shell .message-card:hover .message-select,
@@ -1382,12 +1385,13 @@
   min-height: 18px;
   max-width: 18px;
   max-height: 18px;
+  /* Contract-pinned literal (MessageListCardSummary.test reads 4px). */
   border-radius: 4px;
   border: 1.5px solid var(--ui-border-strong);
   background: var(--ui-surface);
   box-shadow: var(--ui-box-shadow-none);
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: var(--ui-transition-fast-color-background-border);
 }
 
 .app-shell .message-select input:hover:not(:checked) {
@@ -1398,11 +1402,11 @@
   content: "";
   width: 8px;
   height: 4.5px;
-  border: solid var(--ui-text-on-accent, white);
+  border: solid var(--ui-text-on-accent);
   border-width: 0 0 2px 2px;
   transform: translateY(-1px) rotate(-45deg) scale(0);
   transform-origin: center;
-  transition: transform 120ms ease;
+  transition: var(--ui-transition-transform-fast);
 }
 
 .app-shell .message-select input:checked {
@@ -1557,7 +1561,7 @@
   margin: 1px 0 0 auto;
   padding: 0;
   color: var(--ui-text-tertiary);
-  font-size: 11px;
+  font-size: var(--ui-font-size-2xs);
   font-weight: 400;
   line-height: 1.4;
   text-align: end;
@@ -1671,7 +1675,7 @@
   border-radius: 0;
   color: var(--ui-text-tertiary);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 400;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
@@ -1916,7 +1920,7 @@
 .thread-card time {
   flex-shrink: 0;
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   font-weight: 400;
@@ -1943,7 +1947,7 @@
   flex: 0 0 auto;
   color: var(--ui-text-tertiary);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   line-height: 1.3;
   font-weight: 400;
   white-space: nowrap;
@@ -1955,7 +1959,7 @@
   flex: 0 0 auto;
   margin-left: 0;
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-style: normal;
   font-weight: 400;
 }
@@ -2018,27 +2022,27 @@
 
 .message-list .empty-state strong {
   color: var(--ui-text);
-  font-size: 14px;
+  font-size: var(--ui-font-size-base);
   font-weight: 600;
 }
 
 .message-list .empty-state span {
   max-width: 260px;
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   line-height: 1.55;
 }
 
 .mailbox-empty-state strong {
   color: var(--ui-text);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
 }
 
 .mailbox-empty-state span {
   max-width: 360px;
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   overflow-wrap: anywhere;
 }
 
@@ -2060,7 +2064,7 @@
   color: var(--ui-text);
   background: var(--ui-surface);
   padding: 0 12px;
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 500;
   cursor: pointer;
   box-shadow: var(--ui-box-shadow-none);
@@ -2082,7 +2086,7 @@
 .message-list .empty-state .mailbox-expand-search {
   flex-basis: 100%;
   border-color: transparent;
-  color: var(--color-text-on-accent);
+  color: var(--ui-text-on-accent);
   background: var(--ui-accent);
 }
 
@@ -2124,7 +2128,7 @@
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface-muted);
   color: var(--ui-text-secondary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 500;
   font-family: inherit;
   text-decoration: none;
@@ -2149,7 +2153,7 @@
   border-radius: var(--ui-radius-control);
   background: var(--ui-surface);
   color: var(--ui-text);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 500;
   cursor: pointer;
   box-shadow: var(--ui-box-shadow-none);
@@ -2169,33 +2173,33 @@
  * ------------------------------------------------------------------------- */
 
 .avatar-tone-0 {
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-muted);
+  color: var(--ui-avatar-tone-0-fg);
+  background: var(--ui-avatar-tone-0-bg);
 }
 
 .avatar-tone-1 {
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-muted);
+  color: var(--ui-avatar-tone-1-fg);
+  background: var(--ui-avatar-tone-1-bg);
 }
 
 .avatar-tone-2 {
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-muted);
+  color: var(--ui-avatar-tone-2-fg);
+  background: var(--ui-avatar-tone-2-bg);
 }
 
 .avatar-tone-3 {
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-muted);
+  color: var(--ui-avatar-tone-3-fg);
+  background: var(--ui-avatar-tone-3-bg);
 }
 
 .avatar-tone-4 {
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-muted);
+  color: var(--ui-avatar-tone-4-fg);
+  background: var(--ui-avatar-tone-4-bg);
 }
 
 .avatar-tone-5 {
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-muted);
+  color: var(--ui-avatar-tone-5-fg);
+  background: var(--ui-avatar-tone-5-bg);
 }
 
 
@@ -2624,7 +2628,7 @@
   flex-direction: column;
   gap: 2px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-panel, 9px);
+  border-radius: var(--ui-radius-panel);
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-popover);
 }
@@ -2636,18 +2640,18 @@
 
 .compact-dropdown > div button {
   width: 100%;
-  min-height: var(--ui-menu-item-height, 34px);
-  height: var(--ui-menu-item-height, 34px);
+  min-height: var(--ui-menu-item-height);
+  height: var(--ui-menu-item-height);
   padding: 0 10px;
   display: flex;
   align-items: center;
   gap: 6px;
   border: 0;
-  border-radius: var(--ui-radius-control, 6px);
+  border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
@@ -2880,18 +2884,18 @@
 
   .subject {
     margin-top: 1px;
-    font-size: 14px;
+    font-size: var(--ui-font-size-base);
     line-height: 1.25;
   }
 
   .message-card p {
     margin-top: 3px;
-    font-size: 13px;
+    font-size: var(--ui-font-size-sm);
     line-height: 1.35;
   }
 
   .message-card time {
-    font-size: 12.5px;
+    font-size: var(--ui-font-size-sm);
   }
 
   .message-subject-line {
@@ -2904,7 +2908,7 @@
   }
 
   .message-chips span {
-    font-size: 12px;
+    font-size: var(--ui-font-size-xs);
   }
 }
 
@@ -2920,7 +2924,7 @@
   overflow: hidden;
   overscroll-behavior: contain;
   touch-action: none;
-  background: oklch(0.13 0.012 var(--primitive-hue-neutral) / 0.5);
+  background: var(--ui-scrim);
 }
 
 .message-date-range-modal {
@@ -3007,7 +3011,7 @@
   color: var(--ui-text);
   background: var(--ui-surface);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .message-date-range-input-separator {
@@ -3048,7 +3052,7 @@
 .message-date-range-calendar-select button {
   min-height: 30px;
   padding-inline: 8px;
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -3090,7 +3094,7 @@
   padding: 0 8px;
   border: 0;
   border-radius: var(--ui-radius-control);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   color: var(--ui-text);
   background: transparent;
   text-align: left;
@@ -3122,10 +3126,10 @@
   min-height: 28px;
   padding: 0 10px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-control, 6px);
+  border-radius: var(--ui-radius-control);
   background: var(--ui-surface);
   color: var(--ui-text-secondary);
-  font-size: var(--ui-font-size-meta, 12px);
+  font-size: var(--ui-font-size-meta);
   cursor: pointer;
   transition: var(--ui-transition-fast-color-background);
 }
@@ -3146,7 +3150,7 @@
 .message-date-range-weekdays {
   margin: 10px 0 4px;
   color: var(--ui-text-tertiary);
-  font-size: 11px;
+  font-size: var(--ui-font-size-2xs);
 }
 
 .message-date-range-days button,
@@ -3161,7 +3165,7 @@
   color: var(--ui-text);
   background: transparent;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
 }
 
 .message-date-range-days button:hover,
@@ -3207,7 +3211,7 @@
 
 .message-date-range-modal .message-date-range-actions .message-date-range-confirm {
   border-color: var(--ui-accent);
-  color: var(--color-text-on-accent);
+  color: var(--ui-text-on-accent);
   background: var(--ui-accent);
 }
 
@@ -3265,10 +3269,6 @@
   .message-date-range-modal .message-date-range-actions { padding-inline: 16px; }
 }
 
-:root[data-theme="dark"] .message-date-range-backdrop {
-  background: oklch(0.05 0.01 var(--primitive-hue-neutral) / 0.55);
-}
-
 .message-list-refresh-error {
   position: relative;
   z-index: 2;
@@ -3303,7 +3303,7 @@
   flex-shrink: 0;
   min-width: 0;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--ui-border);
   font-size: var(--ui-font-size-secondary);
   line-height: 1.5;
   max-height: 40%;

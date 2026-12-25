@@ -1,14 +1,40 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import {
+  controlMotion,
+  disabledState,
+  focusRing,
+  invalidState,
+  radiusControl,
+  type ControlSize,
+} from "./contract"
 
-const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<"textarea">>(
-  function Textarea({ className, ...props }, ref) {
+const textareaSize: Record<ControlSize, string> = {
+  sm: "min-h-12 px-2 py-1.5 text-[length:var(--ui-font-size-secondary)]",
+  md: "min-h-16 px-[var(--ui-control-padding-inline)] py-2 text-base md:text-sm",
+  lg: "min-h-20 px-3 py-2.5 text-base md:text-sm",
+}
+
+type TextareaProps = React.ComponentProps<"textarea"> & {
+  size?: ControlSize
+}
+
+const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  function Textarea({ className, size = "md", ...props }, ref) {
     return (
       <textarea
         ref={ref}
         data-slot="textarea"
+        data-size={size}
         className={cn(
-          "flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+          "flex field-sizing-content w-full border border-border bg-transparent placeholder:text-muted-foreground hover:border-input",
+          radiusControl,
+          textareaSize[size],
+          controlMotion,
+          focusRing,
+          disabledState,
+          invalidState,
+          "disabled:bg-muted aria-invalid:border-destructive",
           className
         )}
         {...props}

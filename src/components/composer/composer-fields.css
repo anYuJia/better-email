@@ -1,0 +1,323 @@
+/*
+ * Composer — 收件人 · 主题 · 正文
+ *
+ * Recipient rows, chips, autocomplete, subject, plain/rich editor bodies and the quoted original message.
+ */
+
+/* 3. Recipient fields ==================================================== */
+
+.composer-field-row {
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-2xs);
+  font-weight: 500;
+  transition: none;
+}
+
+.composer-field-row:focus-within {
+  background: var(--ui-surface);
+  box-shadow: inset 0 -2px 0 var(--ui-accent);
+}
+
+.composer-field-row:has(input:focus-visible) {
+  outline: none;
+  box-shadow: inset 0 -2px 0 var(--ui-accent);
+}
+
+.composer-recipient-field {
+  position: relative;
+  z-index: 4;
+}
+
+.composer-recipient-field.has-suggestions {
+  z-index: 80;
+}
+
+.composer-recipient-field .composer-field-row:focus-within {
+  background: var(--ui-surface);
+  box-shadow: inset 0 -2px 0 var(--ui-accent);
+}
+
+.composer-field-row input::placeholder,
+.composer-body-field textarea::placeholder {
+  color: var(--ui-text-tertiary);
+}
+
+/* 4. Recipient chips ===================================================== */
+
+.composer .composer-recipient-chip {
+  font-weight: 500;
+}
+
+.composer .composer-recipient-chip-copy {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer .composer-recipient-chip button {
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--ui-box-shadow-none);
+  font-size: 0;
+  transition: none;
+}
+
+.composer .composer-recipient-chip button:hover {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+/* 5. Recipient autocomplete ============================================== */
+
+.composer .recipient-suggestions {
+  position: absolute;
+  z-index: 80;
+  min-height: 0;
+  display: grid;
+  gap: 2px;
+  padding: var(--ui-space-1);
+  overflow: auto;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-popover);
+  isolation: isolate;
+  overscroll-behavior: contain;
+}
+
+.composer .recipient-suggestions > span {
+  padding: 3px var(--ui-space-2) 4px;
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-2xs);
+  line-height: 1.2;
+}
+
+.composer .recipient-suggestions button {
+  min-height: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  padding: 5px var(--ui-space-2);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text);
+  background: transparent;
+  text-align: left;
+  box-shadow: var(--ui-box-shadow-none);
+  transition: none;
+}
+
+.composer .recipient-suggestions button:hover {
+  background: var(--ui-control-hover);
+}
+
+.composer .recipient-suggestions button strong {
+  overflow: hidden;
+  font-size: var(--ui-font-size-xs);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer .recipient-suggestions button small {
+  overflow: hidden;
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer .recipient-suggestions button.is-active,
+.composer .recipient-suggestions button.is-active:hover {
+  color: var(--ui-text);
+  background: var(--ui-accent-soft);
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
+}
+
+/* 6. Subject ============================================================= */
+
+/* Subject uses the same .composer-field-row structure as recipients.
+   No extra Card, no thick border, no floating label. */
+
+/* 7. Editor body ========================================================= */
+
+.composer-body-field {
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  position: relative;
+  overflow: auto;
+  background: var(--ui-surface);
+}
+
+.composer .composer-body-field::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: var(--ui-border);
+}
+
+.composer .composer-body-field textarea {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--ui-box-shadow-none);
+  resize: none;
+}
+
+.composer .composer-body-field textarea:hover,
+.composer .composer-body-field textarea:focus {
+  border: 0;
+}
+
+.composer .composer-body-field:focus-within {
+  box-shadow:
+    inset 0 1px 0 var(--color-focus),
+    inset 0 -1px 0 var(--color-focus);
+}
+
+.composer .composer-body-field:focus-within::after {
+  opacity: 0;
+}
+
+/* 8. Rich-text body ====================================================== */
+
+.composer .composer-body-field .composer-richtext-body {
+  overflow-y: auto;
+  outline: none;
+  cursor: text;
+  user-select: text;
+  word-break: break-word;
+}
+
+.composer .composer-body-field .composer-richtext-body[data-empty="true"]::before {
+  pointer-events: none;
+}
+
+.composer .composer-body-field .composer-richtext-body img {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: min(42vh, 280px);
+  width: auto;
+  height: auto;
+  margin: var(--ui-space-2) 0;
+  border-radius: var(--ui-radius-sm);
+}
+
+/* 9. Original quote ====================================================== */
+
+.composer-original-quote {
+  flex: 0 0 auto;
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 0 18px 16px;
+  padding: 11px 13px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text-secondary);
+  background: var(--ui-surface-muted);
+  user-select: text;
+}
+
+.composer-original-quote header {
+  min-height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.composer-original-quote header span {
+  color: var(--ui-text-secondary);
+  font-size: var(--ui-font-size-xs);
+  font-weight: 600;
+}
+
+.composer-original-quote header small {
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-xs);
+  font-weight: 500;
+}
+
+.composer-original-quote dl {
+  display: grid;
+  gap: var(--ui-space-1);
+  margin: 0;
+  padding: 0 0 var(--ui-space-2);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.composer-original-quote dl > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 7px;
+}
+
+.composer-original-quote dt,
+.composer-original-quote dd {
+  margin: 0;
+  font-size: var(--ui-font-size-xs);
+  line-height: 1.35;
+}
+
+.composer-original-quote dt {
+  color: var(--ui-text-tertiary);
+}
+
+.composer-original-quote dd {
+  overflow: hidden;
+  color: var(--ui-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-original-quote pre {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: var(--ui-font-size-xs);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Reply mode: quoted content above, writable area below */
+
+.composer .composer-body-field.has-original-quote {
+  align-content: start;
+  justify-content: flex-start;
+  gap: 0;
+  overflow: auto;
+}
+
+.composer .composer-body-field.has-original-quote textarea,
+.composer .composer-body-field.has-original-quote .composer-richtext-body {
+  padding: 18px 18px 12px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.composer .composer-body-field.has-original-quote textarea:placeholder-shown {
+  height: 96px;
+  min-height: 96px;
+  flex-basis: 96px;
+}
+
+.composer .composer-body-field.has-original-quote::after {
+  display: none;
+}
+
+.composer .composer-body-field.has-original-quote .composer-original-quote {
+  margin-top: var(--ui-space-2);
+}

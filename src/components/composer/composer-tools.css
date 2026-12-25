@@ -1,7 +1,7 @@
 /* Template and more-tools popovers, including touch targets. */
 .composer-template-save-dialog strong {
   color: var(--ui-text);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
 }
 
@@ -9,7 +9,7 @@
   display: grid;
   gap: 5px;
   color: var(--ui-text-secondary);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .composer-template-save-dialog input {
@@ -20,7 +20,7 @@
   border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   background: var(--ui-surface);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .composer-template-save-dialog input:focus {
@@ -49,7 +49,7 @@
   border-radius: var(--ui-radius-control);
   color: var(--ui-text-secondary);
   background: var(--ui-surface);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .composer-template-save-dialog footer button:hover,
@@ -114,7 +114,7 @@
 
 .composer-advanced-popover > header strong {
   color: var(--ui-text);
-  font-size: 14px;
+  font-size: var(--ui-font-size-base);
   font-weight: 600;
 }
 
@@ -161,7 +161,7 @@
   border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   text-align: left;
 }
 
@@ -204,13 +204,13 @@
   gap: 5px;
   padding: 8px 2px;
   color: var(--ui-text-secondary);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .composer-template-empty small,
 .composer-more-empty {
   color: var(--ui-text-tertiary);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   line-height: 1.45;
 }
 

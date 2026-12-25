@@ -1,0 +1,1186 @@
+/*
+ * Composer — 统一密度布局（权威层）
+ *
+ * The canonical composer rhythm: header, sender context, recipient rows, toolbar, body, footer, send split and contacts panel. Later layers must not re-declare these surfaces.
+ */
+
+/* Composer density layout -----------------------------------------------
+ * One compact rhythm for the editor and contact rail. Keep this section
+ * canonical; do not add another tail override layer for compose surfaces.
+ */
+
+.composer {
+  container: composer / inline-size;
+  --compose-space-1: 4px;
+  --compose-space-2: 8px;
+  --compose-space-3: 12px;
+  --compose-space-4: 16px;
+  --compose-space-5: 20px;
+  --compose-header-height: 52px;
+  --compose-field-height: 48px;
+  --compose-toolbar-height: 44px;
+  --compose-footer-height: 64px;
+  --compose-control-height: 36px;
+  --compose-contact-row-height: 60px;
+  --compose-field-label-width: 4em;
+  --compose-divider: color-mix(in oklch, var(--ui-border) 82%, var(--ui-surface));
+
+}
+
+.composer-backdrop {
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 16px;
+  background: transparent;
+  pointer-events: none;
+}
+
+.composer-backdrop > .composer {
+  pointer-events: auto;
+}
+
+.composer-workspace {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.composer-editor-pane,
+.composer-contacts-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+
+.composer-editor-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.composer-editor-content {
+  display: contents;
+}
+
+.composer .composer-editor-header {
+  min-height: var(--compose-header-height);
+  flex: 0 0 var(--compose-header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--compose-space-3);
+  padding: 0 var(--compose-space-5);
+  border-bottom: 1px solid var(--compose-divider);
+  background: var(--ui-surface);
+  cursor: grab;
+}
+
+.composer .composer-editor-header:active {
+  cursor: grabbing;
+}
+
+.composer-title-copy {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--compose-space-3);
+}
+
+.composer-title-copy strong {
+  color: var(--ui-text);
+  font-size: var(--ui-font-size-xl);
+  font-weight: 600;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+.composer-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--compose-space-1);
+}
+
+.composer-header-actions button {
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-secondary);
+  background: transparent;
+}
+
+.composer-header-actions button:hover,
+.composer-header-actions button:focus-visible {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+.composer-header-actions .composer-contact-toggle {
+  width: auto;
+  min-width: 96px;
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--ui-text-secondary);
+  background: transparent;
+  font-size: var(--ui-font-size-sm);
+  font-weight: 600;
+}
+
+.composer-header-actions .composer-contact-toggle:hover {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+.composer-header-actions .composer-contact-toggle[aria-expanded="true"] {
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+}
+
+.composer-header-actions .composer-contact-toggle[aria-expanded="true"]:hover {
+  color: var(--ui-text-accent);
+  background: color-mix(in oklch, var(--ui-accent-soft) 78%, var(--ui-control-hover));
+}
+
+.composer .composer-sender-context {
+  min-height: var(--compose-field-height);
+  flex: 0 0 var(--compose-field-height);
+  font-size: var(--ui-font-size-base);
+  display: grid;
+  grid-template-columns: minmax(var(--compose-field-label-width), max-content) minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding: 0 var(--compose-space-5);
+  border-bottom: 1px solid var(--compose-divider);
+  background: var(--ui-surface);
+}
+
+.composer .composer-sender-heading,
+.composer .composer-field-row > span,
+.composer .composer-subject-field > .sr-only {
+  color: var(--ui-text-secondary);
+  font-size: var(--ui-font-size-sm);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.composer-sender-selectors {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.composer .composer-sender-context .custom-select-menu,
+.composer .composer-sender-context .custom-select-summary {
+  min-width: 0;
+}
+
+.composer .composer-sender-context .custom-select-summary {
+  min-height: var(--compose-control-height);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-color: transparent;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text);
+  background: transparent;
+  box-shadow: none;
+}
+
+.composer .composer-sender-context .custom-select-summary:hover,
+.composer .composer-sender-context .custom-select-summary[aria-expanded="true"] {
+  border-color: var(--ui-border);
+  background: var(--ui-control-hover);
+}
+
+.composer .composer-sender-context .custom-select-summary > span {
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.composer .composer-sender-context .custom-select-summary strong,
+.composer .composer-sender-context .custom-select-summary small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer .composer-sender-context .custom-select-summary strong {
+  color: var(--ui-text);
+  font-size: var(--ui-font-size-base);
+  font-weight: 600;
+}
+
+.composer .composer-sender-context .custom-select-summary small {
+  color: var(--ui-text-secondary);
+  font-size: var(--ui-font-size-sm);
+}
+
+.composer .composer-primary-fields {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-surface);
+}
+
+.composer .composer-field-row {
+  min-height: var(--compose-field-height);
+  display: grid;
+  grid-template-columns: minmax(var(--compose-field-label-width), max-content) minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  margin: 0 var(--compose-space-5);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--compose-divider);
+  border-radius: 0;
+  color: var(--ui-text);
+  background: transparent;
+  font-size: var(--ui-font-size-base);
+  transition: none;
+}
+
+.composer .composer-field-row:focus-within {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--ui-accent);
+}
+
+.composer .composer-field-row input,
+.composer .composer-field-row input:hover,
+.composer .composer-field-row input:focus {
+  min-height: var(--compose-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--ui-text);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--ui-font-size-base);
+}
+
+.composer .composer-field-row input:focus-visible {
+  outline: none;
+}
+
+.composer .composer-recipient-editor {
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+}
+
+.composer .composer-recipient-field:has(.composer-recipient-actions) .composer-recipient-editor {
+  padding-inline-end: 96px;
+}
+
+.composer .composer-recipient-editor input,
+.composer .composer-recipient-editor input:hover,
+.composer .composer-recipient-editor input:focus {
+  min-width: 72px;
+  min-height: 32px;
+  flex: 1 1 120px;
+  padding: 0;
+}
+
+.composer .composer-recipient-chip {
+  min-height: 30px;
+  max-width: 230px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text);
+  background: var(--ui-surface-muted);
+  font-size: var(--ui-font-size-sm);
+}
+
+.composer .composer-recipient-chip button {
+  width: 24px;
+  min-height: 24px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text-secondary);
+  background: transparent;
+}
+
+/* Malformed entries stay as chips until fixed or removed: danger tint marks
+   them, the copy itself is the in-place edit affordance. */
+
+.composer .composer-recipient-chip.is-invalid {
+  border-color: var(--ui-danger);
+  background: var(--ui-danger-bg);
+}
+
+.composer .composer-recipient-chip.is-invalid .composer-recipient-chip-copy {
+  color: var(--ui-danger);
+}
+
+.composer .composer-recipient-chip button.composer-recipient-chip-edit {
+  width: auto;
+  min-width: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 2px;
+  border-radius: var(--ui-radius-xs);
+  color: var(--ui-danger);
+  font-size: inherit;
+  white-space: normal;
+  text-align: left;
+  cursor: text;
+}
+
+.composer .composer-recipient-chip button.composer-recipient-chip-edit:hover,
+.composer .composer-recipient-chip button.composer-recipient-chip-edit:focus-visible {
+  color: var(--ui-danger);
+  background: transparent;
+  text-decoration: underline;
+}
+
+.composer .composer-recipient-actions {
+  position: absolute;
+  top: 0;
+  right: var(--compose-space-5);
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  background: var(--ui-surface);
+}
+
+.composer-recipient-actions button {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-secondary);
+  background: transparent;
+  font-size: var(--ui-font-size-sm);
+  font-weight: 600;
+}
+
+/* Recipient autocomplete: sized to its content instead of stretching into a
+   wide panel; active suggestion follows the shared control hover tone. */
+.composer .recipient-suggestions {
+  left: calc(var(--compose-space-5) + var(--compose-field-label-width) + 12px);
+  right: auto;
+  top: calc(100% + 4px);
+  width: fit-content;
+  min-width: 220px;
+  max-width: min(310px, calc(100% - 88px));
+  max-height: 248px;
+}
+
+.composer .recipient-suggestions button {
+  width: 100%;
+}
+
+.composer .recipient-suggestions button.is-active,
+.composer .recipient-suggestions button.is-active:hover {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: var(--ui-control-hover);
+}
+
+.composer .composer-subject-field {
+  min-height: var(--compose-field-height);
+}
+
+.composer .composer-subject-field > .sr-only {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+}
+
+.composer .composer-subject-field input,
+.composer .composer-subject-field input:hover,
+.composer .composer-subject-field input:focus {
+  min-height: var(--compose-control-height);
+  font-size: var(--ui-font-size-base);
+  font-weight: 500;
+}
+
+.composer .composer-rich-toolbar {
+  min-width: 0;
+  min-height: var(--compose-toolbar-height);
+  flex: 0 0 var(--compose-toolbar-height);
+  transition: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--compose-space-5);
+  overflow: visible;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.composer-rich-toolbar-group {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 8px;
+  border-right: 1px solid var(--ui-border);
+}
+
+.composer-rich-toolbar-group:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.composer-rich-toolbar button {
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-secondary);
+  background: transparent;
+}
+
+.composer-rich-toolbar button:hover,
+.composer-rich-toolbar button:focus-visible {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+.composer-rich-toolbar button[aria-pressed="true"],
+.composer-rich-toolbar button[aria-pressed="true"]:hover,
+.composer-rich-toolbar button[aria-pressed="true"]:focus-visible {
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+.composer-rich-toolbar-selects label {
+  display: inline-flex;
+  align-items: center;
+}
+
+.composer-rich-toolbar .composer-rich-toolbar-select .custom-select-summary {
+  width: auto;
+  min-width: 66px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-secondary);
+  background: transparent;
+  font-size: var(--ui-font-size-sm);
+}
+
+.composer .composer-body-field {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border-bottom: 1px solid var(--compose-divider);
+  background: var(--ui-surface);
+  transition: none;
+}
+
+.composer .composer-body-field::after {
+  display: none;
+}
+
+.composer .composer-body-field textarea,
+.composer .composer-body-field .composer-richtext-body {
+  min-height: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  padding: 22px var(--compose-space-5);
+  overflow: auto;
+  color: var(--ui-text);
+  background: transparent;
+  font-size: var(--ui-font-size-reader);
+  line-height: var(--ui-line-height-reader);
+}
+
+.composer .composer-body-field textarea:hover,
+.composer .composer-body-field textarea:focus,
+.composer .composer-body-field .composer-richtext-body:focus {
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.composer .composer-body-field .composer-richtext-body[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  color: var(--ui-text-tertiary);
+}
+
+.composer .composer-body-field .composer-richtext-body a {
+  color: var(--ui-text-accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.composer .composer-body-field .composer-richtext-body a:hover {
+  color: var(--ui-text-accent);
+}
+
+.composer .composer-body-field .composer-richtext-body a:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+.composer .composer-body-field.has-original-quote textarea,
+.composer .composer-body-field.has-original-quote .composer-richtext-body {
+  min-height: 180px;
+  height: 180px;
+  flex: 0 0 180px;
+}
+
+.composer-risk-banner {
+  margin: var(--compose-space-2) var(--compose-space-5) 0;
+  padding: 9px 12px;
+  border: 1px solid var(--ui-warning-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-warning-bg);
+}
+
+.composer footer {
+  min-height: var(--compose-footer-height);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  padding: 0 var(--compose-space-5);
+  border-top: 1px solid var(--compose-divider);
+  background: var(--ui-surface);
+}
+
+.composer-footer-progress {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--compose-space-3);
+  padding-block: 8px 4px;
+}
+
+.composer-footer-progress:empty {
+  display: none;
+}
+
+.composer-footer-main {
+  width: 100%;
+  align-self: stretch;
+  min-width: 0;
+  min-height: var(--compose-footer-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--compose-space-3);
+}
+
+.composer-quick-tools {
+  min-width: 0;
+  min-height: 56px;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.composer-quick-tools > .composer-attachments {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.composer-quick-toolbar {
+  min-width: 0;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+.composer-footer-tool-group {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  overflow-x: auto;
+  border-radius: 0;
+  background: transparent;
+}
+
+.composer-footer-tool-group button {
+  flex: 0 0 auto;
+  min-height: var(--compose-control-height);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-secondary);
+  background: transparent;
+  font-size: var(--ui-font-size-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.composer-footer-tool-group button:hover,
+.composer-footer-tool-group button:focus-visible,
+.composer-footer-tool-group button[aria-pressed="true"] {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+.composer-footer-tool-group button:disabled {
+  color: var(--ui-text-tertiary);
+  cursor: not-allowed;
+}
+
+.composer-footer-tool-group button small {
+  min-width: 18px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ui-text-accent);
+  font-size: var(--ui-font-size-xs);
+}
+
+.composer-recipient-error {
+  position: absolute;
+  right: var(--compose-space-5);
+  bottom: 2px;
+  z-index: 3;
+  max-width: min(360px, calc(100% - 90px));
+  margin: 0;
+  color: var(--ui-danger);
+  font-size: var(--ui-font-size-2xs);
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.composer-schedule-clear:hover,
+.composer-schedule-clear:focus-visible {
+  color: var(--ui-text-accent);
+  background: var(--ui-control-hover);
+}
+
+.composer-schedule-clear-confirm {
+  position: absolute;
+  right: var(--compose-space-5);
+  bottom: calc(100% + 8px);
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-popover);
+  font-size: var(--ui-font-size-xs);
+  white-space: nowrap;
+}
+
+.composer-schedule-clear-confirm button {
+  min-height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text-secondary);
+  background: transparent;
+  font-size: var(--ui-font-size-xs);
+}
+
+.composer-schedule-clear-confirm button:hover,
+.composer-schedule-clear-confirm button:focus-visible {
+  background: var(--ui-control-hover);
+}
+
+.composer-schedule-clear-confirm button.is-danger {
+  border-color: var(--ui-danger);
+  color: var(--ui-danger);
+}
+
+.composer-schedule-status {
+  position: relative;
+  min-width: 0;
+  max-width: min(300px, 32%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.composer-schedule-label-compact,
+.composer-send-label-compact {
+  display: none;
+}
+
+.composer .composer-schedule-picker-trigger {
+  min-width: 0;
+  min-height: 40px;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+  font-size: var(--ui-font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.composer .composer-schedule-picker-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer-schedule-clear {
+  width: 28px;
+  min-height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text-accent);
+  background: transparent;
+}
+
+.composer-send-split {
+  position: relative;
+  min-width: 144px;
+  min-height: 40px;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-accent);
+}
+
+.composer-send-split:has(.composer-send-label-full) {
+  min-width: 208px;
+}
+
+.composer-send-primary,
+.composer-send-menu-trigger {
+  min-width: 0;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  color: var(--color-text-on-accent);
+  background: var(--ui-accent);
+  font-size: var(--ui-font-size-base);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.composer-send-split > .composer-send-primary {
+  border-radius: var(--ui-radius-control) 0 0 var(--ui-radius-control);
+}
+
+.composer-send-split > .composer-send-menu-trigger {
+  border-radius: 0 var(--ui-radius-control) var(--ui-radius-control) 0;
+}
+
+.composer-send-primary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer-send-menu-trigger {
+  border-left: 1px solid color-mix(in oklch, var(--color-text-on-accent) 30%, transparent);
+}
+
+.composer-send-primary:hover:not(:disabled),
+.composer-send-menu-trigger:hover:not(:disabled) {
+  background: var(--ui-accent-hover);
+}
+
+.composer-send-primary:disabled,
+.composer-send-menu-trigger:disabled {
+  cursor: default;
+  opacity: 1;
+  color: var(--ui-text-secondary);
+  background: transparent;
+}
+
+.composer-send-split:has(> .composer-send-primary:disabled) {
+  background: var(--ui-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+}
+
+.composer-send-menu-trigger:disabled {
+  border-left-color: var(--ui-border);
+}
+
+.composer-send-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 120;
+  width: 168px;
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-popover);
+}
+
+.composer-send-menu button {
+  min-height: var(--ui-menu-item-height);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ui-menu-item-radius);
+  color: var(--ui-text);
+  background: transparent;
+  font-size: var(--ui-font-size-sm);
+  text-align: left;
+}
+
+.composer-send-menu button:hover,
+.composer-send-menu button:focus-visible {
+  background: var(--ui-control-hover);
+}
+
+@media (max-width: 1280px) {.composer-schedule-label-full,
+  .composer-send-label-full {
+    display: none;
+  }
+
+.composer-schedule-label-compact,
+  .composer-send-label-compact {
+    display: inline;
+  }
+
+.composer-schedule-status {
+    max-width: min(190px, 28%);
+  }
+
+.composer .composer-schedule-picker-trigger {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: var(--ui-font-size-xs);
+  }
+
+.composer-send-split:has(.composer-send-label-full) {
+    min-width: 148px;
+  }}
+
+.composer-contacts-panel {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--compose-divider);
+}
+
+.composer-contacts-header {
+  min-height: var(--compose-header-height);
+  flex: 0 0 var(--compose-header-height);
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--compose-space-2);
+  padding: 0 var(--compose-space-5);
+  border-bottom: 1px solid var(--compose-divider);
+}
+
+.composer-contacts-header > .composer-contacts-heading > strong {
+  color: var(--ui-text);
+  font-size: var(--ui-font-size-base);
+  font-weight: 600;
+}
+
+.composer-contacts-heading-actions {
+  display: inline-flex;
+  justify-self: end;
+  align-items: center;
+  gap: var(--compose-space-1);
+}
+
+.composer-contacts-heading-actions button {
+  width: 30px;
+  min-height: 30px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text-secondary);
+  background: transparent;
+}
+
+.composer-contacts-heading-actions button:hover,
+.composer-contacts-heading-actions button:focus-visible {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+.composer-contacts-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--compose-space-2);
+  padding: var(--compose-space-3) var(--compose-space-5) 0;
+  border-bottom: 1px solid var(--compose-divider);
+}
+
+.composer-contacts-search {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--compose-space-2);
+  padding: 0 10px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+}
+
+.composer-contacts-search input {
+  min-width: 0;
+  min-height: 34px;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  color: var(--ui-text);
+  background: transparent;
+  font-size: var(--ui-font-size-sm);
+}
+
+.composer-contacts-tabs {
+  min-height: 42px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.composer-contacts-tabs button {
+  position: relative;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  color: var(--ui-text-secondary);
+  background: transparent;
+  font-size: var(--ui-font-size-sm);
+  white-space: nowrap;
+}
+
+.composer-contacts-tabs button::after {
+  position: absolute;
+  right: 8px;
+  bottom: -1px;
+  left: 8px;
+  height: 2px;
+  content: "";
+  background: transparent;
+}
+
+.composer-contacts-tabs button:hover,
+.composer-contacts-tabs button.is-active {
+  color: var(--ui-text-accent);
+  background: transparent;
+}
+
+.composer-contacts-tabs button.is-active::after {
+  background: var(--ui-accent);
+}
+
+.composer-contacts-list {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.composer-contact-row {
+  min-width: 0;
+  min-height: var(--compose-contact-row-height);
+  flex: 0 0 var(--compose-contact-row-height);
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+}
+
+.composer-contact-row:hover,
+.composer-contact-row:focus-within {
+  background: var(--ui-control-hover);
+}
+
+.composer-contact-row:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
+}
+
+.composer-contact-avatar {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--ui-radius-panel);
+  font-size: var(--ui-font-size-base);
+  font-weight: 600;
+}
+
+.composer-contact-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.composer-contact-copy strong,
+.composer-contact-copy small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-contact-copy strong {
+  color: var(--ui-text);
+  font-size: var(--ui-font-size-base);
+  font-weight: 600;
+}
+
+.composer-contact-copy small {
+  color: var(--ui-text-secondary);
+  font-size: var(--ui-font-size-xs);
+}
+
+.composer .composer-contact-add {
+  position: static;
+  height: 32px;
+  min-width: 48px;
+  min-height: 32px;
+  margin-block: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text-accent);
+  background: var(--ui-surface);
+  font-size: var(--ui-font-size-aux);
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: none;
+}
+
+.composer-contact-row:hover .composer-contact-add:not(.is-added),
+.composer-contact-row:focus-within .composer-contact-add:not(.is-added),
+.composer-contact-add:not(.is-added):focus-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.composer-contact-add:hover:not(:disabled),
+.composer-contact-add:focus-visible {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.composer-contact-add.is-added {
+  min-width: 0;
+  border-color: transparent;
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+}
+
+.composer-schedule-picker-error {
+  margin: -2px 12px 10px;
+  color: var(--ui-danger);
+  font-size: var(--ui-font-size-2xs);
+  line-height: 1.35;
+}
+
+.composer-contacts-empty {
+  min-height: 220px;
+  flex: 1 1 auto;
+  display: grid;
+  place-content: center;
+  gap: var(--compose-space-2);
+  padding: 24px 16px;
+  color: var(--ui-text-tertiary);
+  text-align: center;
+}
+
+.composer :is(button, summary, input, textarea, select, [contenteditable="true"]):focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}

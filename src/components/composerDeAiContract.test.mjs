@@ -15,7 +15,13 @@ function rulesOnly(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
-const composerCss = rulesOnly(readCss('src/components/composer/composer.css'));
+const composerIndex = readCss('src/components/composer/composer.css');
+/* composer.css is an index; the contract covers every sheet it imports, in
+   the same order the browser applies them. */
+const composerSheets = [...composerIndex.matchAll(/@import\s+['"]\.\/(.+?)['"]/g)].map((match) => match[1]);
+const composerCss = rulesOnly(composerSheets
+  .map((sheet) => readCss(`src/components/composer/${sheet}`))
+  .join('\n'));
 const composerMotionCss = rulesOnly(readCss('src/components/composer/composer-motion.css'));
 const designTokensCss = rulesOnly(readCss('src/design-tokens.css'));
 const sharedDialogsCss = rulesOnly(readCss('src/styles/shared-dialogs.css'));
@@ -54,6 +60,26 @@ function extractDecl(block, prop) {
   const m = block.match(new RegExp(`${prop}\\s*:\\s*([0-9]+)(?:px)?`));
   return m ? parseInt(m[1], 10) : null;
 }
+
+/* Resolve a font-size declared as a token alias back to its pixel step. */
+function fontSizes() {
+  const map = new Map();
+  for (const match of designTokensCss.matchAll(/--(ui-font-size-[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+    map.set(match[1], match[2].trim());
+  }
+  const resolve = (value, depth = 0) => {
+    const px = value.match(/^([0-9.]+)px$/);
+    if (px) return parseFloat(px[1]);
+    const ref = value.match(/var\(--(ui-font-size-[a-z0-9-]+)\)/);
+    if (ref && depth < 4 && map.has(ref[1])) return resolve(map.get(ref[1]), depth + 1);
+    return null;
+  };
+  return (body) => {
+    const m = body.match(/font-size\s*:\s*([^;]+);/);
+    return m ? resolve(m[1].trim()) : null;
+  };
+}
+const resolveFontSize = fontSizes();
 
 function extractBlock(css, prelude) {
   const start = css.indexOf(prelude);
@@ -184,7 +210,8 @@ describe('composer readability contract — visible copy is at least 12px', () =
     const rule = findRules(composerCss, '.composer-original-quote header small')
       .find((candidate) => candidate.selector === '.composer-original-quote header small');
     expect(rule).toBeDefined();
-    expect(extractDecl(rule.body, 'font-size')).toBeGreaterThanOrEqual(12);
+    const quoteLabelSize = extractDecl(rule.body, 'font-size') ?? resolveFontSize(rule.body);
+    expect(quoteLabelSize).toBeGreaterThanOrEqual(12);
   });
 });
 
@@ -442,7 +469,12 @@ describe('composer motion contract — named actions share tactile feedback', ()
     const reducedControls = extractBlock(sharedMotionCss, '@media (prefers-reduced-motion: reduce)');
     expect(reducedControls).toMatch(/transition-duration:\s*var\(--ui-motion-none\) !important/);
     expect(reducedControls).toMatch(/animation-duration:\s*var\(--ui-motion-none\) !important/);
-    expect(composerCss).toContain("@import './composer-motion.css'");
+    expect(composerIndex).toContain("@import './composer-motion.css'");
+    // Every canonical composer sheet is reachable from the index.
+    for (const sheet of ['composer-layout.css', 'composer-fields.css', 'composer-sender.css', 'composer-schedule.css', 'composer-contacts.css']) {
+      expect(composerIndex).toContain(`@import './${sheet}'`);
+    }
+    expect(composerIndex).not.toMatch(/^[^@/*\s][^{]*\{/m);
     // Surface interpolation now has a reversible lifecycle; reduced-motion
     // endpoints/cancellation are exercised in useSurfaceMotion.test.tsx.
     expect(composerMotionCss).not.toContain('@keyframes composer-surface');

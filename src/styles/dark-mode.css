@@ -7,7 +7,8 @@
  * that still hard-code a light value in a concrete selector; nothing new
  * belongs here unless it cannot be expressed as a token.
  *
- * Composer dark mode lives in composer/composer.css (its own section 22).
+ * Composer dark mode lives in components/composer/composer-dark.css (imported
+ * by the composer stylesheet index, composer/composer.css).
  * Context menu dark mode lives in context-menu.css.
  * Reader dark mode lives in reader.css.
  */

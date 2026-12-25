@@ -1,0 +1,56 @@
+/*
+ * Composer — 窗口外壳 · 背景与标题栏
+ *
+ * Backdrop, floating frame interior and the editor header. Loaded before the canonical layout in composer-layout.css.
+ */
+
+/* 1. Shell & backdrop ==================================================== */
+
+.composer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ui-z-composer);
+  display: flex;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  transform-origin: center;
+}
+
+/* 2. Header ============================================================== */
+
+.composer header {
+  flex: 0 0 auto;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: 0 var(--ui-space-3) 0 14px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.composer-title-copy {
+  flex: 1;
+}
+
+.composer-title-copy strong,
+.composer-title-copy small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-title-copy small {
+  display: none;
+}
+
+.composer-header-actions button {
+  box-shadow: var(--ui-box-shadow-none);
+  font-size: var(--ui-font-size-2xs);
+  font-weight: 500;
+  transition: var(--ui-transition-control);
+}

@@ -1,0 +1,196 @@
+/*
+ * Composer — 深色主题
+ *
+ * Dark-theme overrides for the editor surfaces declared above. Colours stay token-only: dark mode remaps roles.
+ */
+
+/* 22. Dark mode =========================================================== */
+
+:root[data-theme="dark"] .composer .composer-primary-fields,
+:root[data-theme="dark"] .composer .composer-body-field,
+:root[data-theme="dark"] .composer .composer-body-attachments,
+:root[data-theme="dark"] .composer footer {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+
+:root[data-theme="dark"] .composer .composer-field-row {
+  border-bottom-color: var(--ui-border);
+  color: var(--ui-text-tertiary);
+  background: transparent;
+}
+
+:root[data-theme="dark"] .composer .composer-field-row:focus-within,
+:root[data-theme="dark"] .composer-recipient-field .composer-field-row:focus-within {
+  border-bottom-color: var(--ui-border-strong);
+  background: var(--ui-surface);
+  box-shadow: inset 0 -1px 0 var(--ui-accent);
+}
+
+:root[data-theme="dark"] .composer .composer-field-row input,
+:root[data-theme="dark"] .composer .composer-field-row input:hover,
+:root[data-theme="dark"] .composer .composer-field-row input:focus {
+  color: var(--ui-text);
+  background: transparent;
+  caret-color: var(--ui-accent);
+}
+
+:root[data-theme="dark"] .composer .composer-field-row input::placeholder,
+:root[data-theme="dark"] .composer .composer-body-field textarea::placeholder,
+:root[data-theme="dark"] .composer .composer-body-field .composer-richtext-body[data-empty="true"]::before {
+  color: var(--ui-text-tertiary);
+}
+
+:root[data-theme="dark"] .composer .recipient-suggestions {
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-popover);
+}
+
+:root[data-theme="dark"] .composer .recipient-suggestions > span,
+:root[data-theme="dark"] .composer .recipient-suggestions button small {
+  color: var(--ui-text-tertiary);
+}
+
+:root[data-theme="dark"] .composer .recipient-suggestions button {
+  color: var(--ui-text);
+  background: transparent;
+}
+
+:root[data-theme="dark"] .composer .recipient-suggestions button:hover,
+:root[data-theme="dark"] .composer .recipient-suggestions button.is-active,
+:root[data-theme="dark"] .composer .recipient-suggestions button.is-active:hover {
+  color: var(--ui-text);
+  background: var(--ui-accent-soft);
+}
+
+:root[data-theme="dark"] .composer .recipient-suggestions button.is-active,
+:root[data-theme="dark"] .composer .recipient-suggestions button.is-active:hover {
+  outline-color: var(--ui-accent);
+}
+
+:root[data-theme="dark"] .composer .composer-recipient-chip {
+  border-color: var(--ui-border);
+  color: var(--ui-text-secondary);
+  background: var(--ui-surface-muted);
+}
+
+:root[data-theme="dark"] .composer .composer-recipient-chip button {
+  color: var(--ui-text-secondary);
+  background: transparent;
+}
+
+:root[data-theme="dark"] .composer .composer-recipient-chip button:hover {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+:root[data-theme="dark"] .composer .composer-body-field textarea,
+:root[data-theme="dark"] .composer .composer-body-field textarea:hover,
+:root[data-theme="dark"] .composer .composer-body-field textarea:focus,
+:root[data-theme="dark"] .composer .composer-body-field .composer-richtext-body {
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  caret-color: var(--ui-accent);
+}
+
+:root[data-theme="dark"] .composer .composer-body-field::after,
+:root[data-theme="dark"] .composer .composer-body-field.has-original-quote textarea,
+:root[data-theme="dark"] .composer .composer-body-field.has-original-quote .composer-richtext-body {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+}
+
+:root[data-theme="dark"] .composer .composer-body-field::after {
+  background: var(--ui-border);
+}
+
+:root[data-theme="dark"] .composer .composer-body-field.drop-active {
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+:root[data-theme="dark"] .composer .composer-original-quote {
+  border-color: var(--ui-border);
+  border-left-color: var(--ui-border-strong);
+  color: var(--ui-text-secondary);
+  background: var(--ui-surface-muted);
+}
+
+:root[data-theme="dark"] .composer .composer-original-quote header span,
+:root[data-theme="dark"] .composer .composer-original-quote dd,
+:root[data-theme="dark"] .composer .composer-original-quote pre {
+  color: var(--ui-text-secondary);
+}
+
+:root[data-theme="dark"] .composer .composer-original-quote header small,
+:root[data-theme="dark"] .composer .composer-original-quote dt {
+  color: var(--ui-text-tertiary);
+}
+
+:root[data-theme="dark"] .composer .composer-original-quote dl {
+  border-bottom-color: var(--ui-border);
+}
+
+:root[data-theme="dark"] .composer .composer-attachment-tile {
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+  background: var(--ui-surface-muted);
+}
+
+:root[data-theme="dark"] .composer .composer-attachment-tile:hover {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-control-hover);
+}
+
+:root[data-theme="dark"] .composer .composer-attachment-tile-copy small {
+  color: var(--ui-text-tertiary);
+}
+
+:root[data-theme="dark"] .composer .composer-attachment-tile button {
+  color: var(--ui-text-secondary);
+}
+
+:root[data-theme="dark"] .composer .composer-attachment-tile button:hover {
+  color: var(--ui-danger-hover);
+  background: var(--ui-danger-bg);
+}
+
+:root[data-theme="dark"] .composer .composer-body-attachment-empty {
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+}
+
+:root[data-theme="dark"] .composer .composer-quick-tools {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-muted);
+}
+
+:root[data-theme="dark"] .composer footer {
+  border-top-color: var(--ui-border);
+  background: var(--ui-surface);
+}
+
+:root[data-theme="dark"] .composer footer > span,
+:root[data-theme="dark"] .composer-footer-status > span {
+  color: var(--ui-text-tertiary);
+}
+
+:root[data-theme="dark"] .composer-send-progress,
+:root[data-theme="dark"] .composer-attachment-progress {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface-muted);
+}
+
+:root[data-theme="dark"] .composer-send-progress-message,
+:root[data-theme="dark"] .composer-attachment-progress-message {
+  color: var(--ui-text-secondary);
+}
+
+:root[data-theme="dark"] .composer-minimized {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}

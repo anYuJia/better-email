@@ -1,0 +1,71 @@
+/*
+ * Composer — 工具条与进度
+ *
+ * Quick tools strip, attachment drop state and the send/attachment progress indicators.
+ */
+
+/* 12. Quick tools strip ================================================== */
+
+.composer-quick-tools {
+  border-top: 1px solid var(--ui-border);
+}
+
+.composer-quick-toolbar {
+  gap: var(--ui-space-2);
+}
+
+.composer .composer-attachments {
+  min-width: 0;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  overflow: hidden;
+}
+
+.composer .composer-attachments.drop-active {
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--ui-accent);
+}
+
+/* 17. Progress indicators ================================================ */
+
+.composer-send-progress,
+.composer-attachment-progress {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-pill);
+  overflow: hidden;
+  background: var(--ui-surface-muted);
+}
+
+.composer-send-progress-wrapper,
+.composer-attachment-progress-wrapper {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.composer-send-progress-message,
+.composer-attachment-progress-message {
+  display: block;
+  max-width: 100%;
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.composer-send-progress-fill,
+.composer-attachment-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--ui-accent);
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--ui-motion-slow) var(--ui-ease-standard);
+}

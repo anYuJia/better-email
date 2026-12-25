@@ -42,10 +42,8 @@ import useComposerGeometry from '../hooks/useComposerGeometry';
 import { useWheelContainment } from '../hooks/useWheelContainment';
 import { startDraggingCurrentWindow } from '../tauriBridge';
 import { ComposerLoadingContext } from './composer/ComposerLoadingBoundary';
+// Single entry: composer.css indexes every composer stylesheet in cascade order.
 import './composer/composer.css';
-import './composer/composer-geometry.css';
-import './composer/composer-recovery.css';
-import './composer/composer-polish.css';
 
 const COMPOSER_CONTACTS_SPLIT_MIN_WIDTH = 900;
 
@@ -62,6 +60,28 @@ function formatScheduleLabel(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return `${date.getMonth() + 1}月${date.getDate()}日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Everything the drafts folder would store; used to tell "saved to 草稿箱" from local edits. */
+function draftBoxFingerprint(draft: DraftInput) {
+  return JSON.stringify([
+    draft.account_id,
+    draft.identity_id,
+    draft.to,
+    draft.cc,
+    draft.bcc,
+    draft.subject,
+    draft.body,
+    draft.html_body,
+    draft.send_at,
+    draft.attachments.map((attachment) => [
+      attachment.filename,
+      attachment.local_path ?? '',
+      attachment.size_bytes ?? '',
+      attachment.content_id ?? '',
+      attachment.is_inline ? 1 : 0,
+    ]),
+  ]);
 }
 
 export type ComposerWindowProps = {
@@ -284,16 +304,37 @@ export default function ComposerWindow({
     ?? null;
  // The composer is non-modal: a settings or mailbox status can change
  // while a draft is open. Only this draft's operations own its save feedback.
+ // Two save locations exist: the local stash (recovery point) and the drafts
+ // folder. A draft opened from 草稿箱 reports that until it is edited.
+  const draftFingerprint = draftBoxFingerprint(draft);
+  const draftBoxBaselineRef = useRef<{ draftId: number; fingerprint: string } | null>(null);
+  if (draft.draft_id > 0) {
+    if (draftBoxBaselineRef.current?.draftId !== draft.draft_id) {
+      draftBoxBaselineRef.current = { draftId: draft.draft_id, fingerprint: draftFingerprint };
+    }
+  } else if (draftBoxBaselineRef.current) {
+    draftBoxBaselineRef.current = null;
+  }
+  const unchangedSinceDraftBox = Boolean(
+    draftBoxBaselineRef.current && draftBoxBaselineRef.current.fingerprint === draftFingerprint,
+  );
   const saveFailed = !saveDraftPending && autosave?.save_state === 'error';
-  const autosaveLabel = saveDraftPending ? '正在保存草稿…'
-    : saveFailed ? '草稿保存失败'
-      : autosave?.save_state === 'saving' || (!autosave && !isDraftEmpty(draft)) ? '正在保存…'
-        : autosave && !isDraftEmpty(draft) ? '草稿已保存' : '';
+  const stashSavedLabel = autosave && !isDraftEmpty(draft)
+    ? `已在本机暂存${autosave.saved_at ? ` · ${formatClock(autosave.saved_at)}` : ''}`
+    : '';
+  const autosaveLabel = saveDraftPending ? '正在保存到草稿箱…'
+    : saveFailed ? '本机暂存失败'
+      : unchangedSinceDraftBox ? '已保存到草稿箱'
+        : autosave?.save_state === 'saving' || (!autosave && !isDraftEmpty(draft)) ? '正在本机暂存…'
+          : stashSavedLabel;
+  const showsSavedMark = autosaveLabel === '已保存到草稿箱' || autosaveLabel.startsWith('已在本机暂存');
   const autosaveDetail = saveFailed
-    ? `草稿自动保存失败，内容仍在编辑器中。${autosave?.save_error || ''}`
-    : autosaveLabel === '草稿已保存' && autosave
-      ? `草稿已自动保存 · ${formatClock(autosave.saved_at)}。保存到草稿箱请使用“保存草稿”。`
-      : autosaveLabel;
+    ? `本机暂存失败，内容仍在编辑器中。${autosave?.save_error || ''}`
+    : autosaveLabel === '已保存到草稿箱'
+      ? '草稿箱中已有当前内容。修改后会先在本机暂存，保存到草稿箱前草稿箱里的版本不会更新。'
+      : autosaveLabel.startsWith('已在本机暂存') && autosave
+        ? `内容已在本机暂存 · ${formatClock(autosave.saved_at)}。本机暂存只用于意外关闭后的恢复；要存入草稿箱请使用“保存到草稿箱并关闭”。`
+        : autosaveLabel;
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -654,7 +695,7 @@ export default function ComposerWindow({
                   data-save-state={saveDraftPending ? 'saving' : saveFailed ? 'error' : autosave?.save_state ?? 'saved'}
                   title={autosaveDetail}
  >
-                  <CheckCircle2 size={18} aria-hidden="true" style={{ visibility: autosaveLabel === '草稿已保存' ? 'visible' : 'hidden' }} />
+                  <CheckCircle2 size={18} aria-hidden="true" style={{ visibility: showsSavedMark ? 'visible' : 'hidden' }} />
                   {autosaveLabel}
                   {saveFailed && onRetryAutosave && (
                     <Button variant="inherit" size="auto" type="button" onClick={onRetryAutosave}>重试</Button>

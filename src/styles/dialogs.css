@@ -2,7 +2,8 @@
  * Legacy dialogs sheet (dialogs.css)
  *
  * Originally held composer and early settings page styles.
- * Composer styles are now canonical in composer/composer.css.
+ * Composer styles are now canonical in components/composer/ (indexed by
+ * components/composer/composer.css).
  * This file retains only the non-composer settings and utility styles
  * that haven't yet migrated to their owning component sheets.
  *

@@ -285,4 +285,42 @@ describe('attachment-safe composer submission', () => {
     expect(result.current.quickReplyIssues.has(snapshot.key)).toBe(false);
     expect(options.clearSubmittedQuickReply).toHaveBeenCalledExactlyOnceWith(snapshot);
   });
+
+  it.each(['sendDraft', 'queueDraft'] as const)('enqueues nothing for %s while any recipient field holds a malformed address', async (action) => {
+    const { result, options, rerender } = setup(undefined, 10);
+    options.getDraftSnapshot = () => ({
+      draft: { ...emptyDraft, to: 'lead@example.com, broken-address', cc: 'ok@example.com', subject: '保留的主题', body: '保留的正文' },
+      revision: 3,
+    });
+    rerender();
+    await act(async () => { await result.current[action](); });
+    expect(mockInvoke).not.toHaveBeenCalled();
+    expect(options.setStatus).toHaveBeenLastCalledWith('收件人中有 1 个地址格式不正确，请修改或删除后再发送。');
+    expect(options.clearSubmittedDraft).not.toHaveBeenCalled();
+
+    options.getDraftSnapshot = () => ({
+      draft: { ...emptyDraft, to: 'lead@example.com', cc: 'ok@example.com', bcc: 'nope', subject: '保留的主题', body: '保留的正文' },
+      revision: 3,
+    });
+    rerender();
+    await act(async () => { await result.current[action](); });
+    expect(mockInvoke).not.toHaveBeenCalled();
+    expect(options.setStatus).toHaveBeenLastCalledWith('密送中有 1 个地址格式不正确，请修改或删除后再发送。');
+    expect(options.clearSubmittedDraft).not.toHaveBeenCalled();
+
+    options.getDraftSnapshot = () => ({
+      draft: { ...emptyDraft, to: 'lead@example.com', cc: 'ok@example.com', bcc: '', subject: '保留的主题', body: '保留的正文' },
+      revision: 3,
+    });
+    rerender();
+    await act(async () => { await result.current[action](); });
+    const submissions = mockInvoke.mock.calls.filter(([command]) => (
+      command === 'send_message' || command === 'queue_outbox_message'
+    ));
+    expect(submissions).toHaveLength(1);
+    expect(submissions[0][1]).toMatchObject({
+      input: expect.objectContaining({ to: 'lead@example.com', cc: 'ok@example.com', subject: '保留的主题', body: '保留的正文' }),
+    });
+    expect(options.clearSubmittedDraft).toHaveBeenCalledOnce();
+  });
 });

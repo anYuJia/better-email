@@ -1,0 +1,80 @@
+/*
+ * Shared empty / loading-placeholder surface (EmptyState.tsx).
+ *
+ * One rhythm for every empty surface: icon mark, one title, one supporting
+ * line, optional actions. --ui-empty-state-* tokens (design-tokens.css) own
+ * the padding, gap and measure so the mailbox list, conversation list, reader
+ * body and unselected reader pane no longer each carry their own numbers.
+ */
+
+.ui-empty-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--ui-empty-state-gap);
+  padding: var(--ui-empty-state-padding-block) var(--ui-empty-state-padding-inline);
+  text-align: center;
+  color: var(--ui-text-secondary);
+  animation: var(--ui-animation-reader-body-fade-in);
+}
+
+.ui-empty-state > strong {
+  color: var(--ui-text);
+  font-size: var(--ui-font-size-sm);
+  font-weight: 600;
+}
+
+.ui-empty-state > span {
+  max-width: var(--ui-empty-state-detail-width);
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-xs);
+  line-height: var(--ui-line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.ui-empty-state > .empty-state-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--ui-space-2);
+  border-radius: 50%;
+  color: var(--ui-text-secondary);
+  background: var(--ui-surface-muted);
+  box-shadow: var(--ui-box-shadow-none);
+}
+
+.ui-empty-state > .empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  width: 100%;
+  max-width: 280px;
+}
+
+/* Mailbox list (messages + threads): fills the list pane, quiet list surface. */
+.ui-empty-state.mailbox-empty-state {
+  height: 100%;
+  min-height: 280px;
+  background: var(--ui-list);
+  --ui-empty-state-detail-width: 260px;
+}
+
+.ui-empty-state.mailbox-empty-state > strong {
+  font-size: var(--ui-font-size-base);
+}
+
+/* Reader body: inline note inside the reading column, never a bordered card. */
+.ui-empty-state.reader-empty-body {
+  min-height: 120px;
+  gap: 6px;
+  padding: var(--ui-space-7) var(--ui-space-4);
+}
+
+/* Unselected reader pane: quiet prompt pointing back to the list. */
+.ui-empty-state.empty-reader-quiet {
+  padding: var(--ui-space-8) var(--ui-space-6);
+  color: var(--ui-text-tertiary);
+}

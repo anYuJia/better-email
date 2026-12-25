@@ -1973,91 +1973,11 @@
 /* ---------------------------------------------------------------------------
  * 14 · Empty state
  *
- * Simple: icon, title, one line, necessary action. No giant illustration,
- * no gradient blob, no floating card.
+ * Layout, padding and typography for every empty surface (mailbox list,
+ * conversation list, reader body, unselected reader) live in the shared
+ * EmptyState component (src/components/empty-state.css + --ui-empty-state-*
+ * tokens). Only the list-specific action button styling stays here.
  * ------------------------------------------------------------------------- */
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 48px 32px;
-  gap: 8px;
-  background: var(--ui-list);
-  color: var(--ui-text-secondary);
-}
-
-.empty-state {
-  color: var(--ui-text-secondary);
-  display: grid;
-  place-items: center;
-  height: 100%;
-}
-
-.empty-state-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-muted);
-  margin-bottom: 8px;
-  box-shadow: var(--ui-box-shadow-none);
-}
-
-.mailbox-empty-state,
-.message-list .empty-state {
-  padding: 28px;
-  background: var(--ui-list);
-  color: var(--ui-text-secondary);
-  min-height: 280px;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  align-content: center;
-  justify-items: center;
-  gap: 10px;
-  text-align: center;
-}
-
-.message-list .empty-state strong {
-  color: var(--ui-text);
-  font-size: var(--ui-font-size-base);
-  font-weight: 600;
-}
-
-.message-list .empty-state span {
-  max-width: 260px;
-  color: var(--ui-text-tertiary);
-  font-size: var(--ui-font-size-xs);
-  line-height: 1.55;
-}
-
-.mailbox-empty-state strong {
-  color: var(--ui-text);
-  font-size: var(--ui-font-size-sm);
-  font-weight: 600;
-}
-
-.mailbox-empty-state span {
-  max-width: 360px;
-  color: var(--ui-text-tertiary);
-  font-size: var(--ui-font-size-xs);
-  overflow-wrap: anywhere;
-}
-
-.mailbox-empty-state .empty-state-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 280px;
-}
 
 .message-list .empty-state button,
 .mailbox-state-action,

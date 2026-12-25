@@ -110,6 +110,21 @@ describe('MessageListView virtual geometry', () => {
     expect(document.activeElement).toBe(screen.getByRole('region', { name: '邮件列表' }));
   });
 
+  it('returns focus to the restored message when an undone archive brings the row back', () => {
+    const second = { ...message, id: 2, subject: 'Second' };
+    const third = { ...message, id: 3, subject: 'Third' };
+    const view = render(<MessageListView {...propsFor([message, second, third])} selectedId={second.id} />);
+    screen.getByRole('button', { name: /查看邮件：.*Second/ }).focus();
+
+    // 归档后焦点落到相邻行。
+    view.rerender(<MessageListView {...propsFor([message, third])} selectedId={third.id} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /查看邮件：.*Third/ }));
+
+    // 撤销把邮件放回列表并重新选中，焦点跟随恢复的邮件。
+    view.rerender(<MessageListView {...propsFor([message, second, third])} selectedId={second.id} />);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /查看邮件：.*Second/ }));
+  });
+
   it('leaves focus outside the list when a previously focused message is removed', () => {
     const view = render(<>
       <button>邮箱操作</button>

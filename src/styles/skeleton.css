@@ -52,8 +52,8 @@
 }
 
 .skeleton-line {
-  height: 12px;
-  border-radius: var(--ui-radius-xs);
+  height: var(--ui-skeleton-line-height);
+  border-radius: var(--ui-skeleton-radius);
   background: var(--ui-surface-muted);
   position: relative;
   overflow: hidden;
@@ -88,23 +88,24 @@
 }
 
 .skeleton-sender-name {
-  height: 12px;
+  height: var(--ui-skeleton-line-height);
   width: 120px;
 }
 
 .skeleton-sender-email {
-  height: 10px;
+  height: var(--ui-skeleton-line-height);
   width: 200px;
 }
 
 .email-reader-skeleton-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ui-skeleton-line-gap);
 }
 
+/* Every reader skeleton line shares the list placeholder's line spec. */
 .skeleton-body-line {
-  height: 13px;
+  height: var(--ui-skeleton-line-height);
 }
 
 /* Skeleton row width helpers (from pass-avatar-hardening.css); used by

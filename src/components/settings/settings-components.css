@@ -800,9 +800,9 @@
   color: var(--st-text);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--ui-motion-duration-fast, 150ms) ease,
-    background-color var(--ui-motion-duration-fast, 150ms) ease,
-    box-shadow var(--ui-motion-duration-fast, 150ms) ease;
+  transition: border-color var(--ui-motion-duration-fast) ease,
+    background-color var(--ui-motion-duration-fast) ease,
+    box-shadow var(--ui-motion-duration-fast) ease;
 }
 
 .settings-modal .account-scope-picker-card:hover {

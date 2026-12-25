@@ -176,6 +176,17 @@
   --ui-space-9: 48px;
   --ui-space-10: 64px;
 
+  /* Empty / loading placeholders: one padding + measure shared by every pane
+     (EmptyState.tsx uses these instead of per-sheet literals). */
+  --ui-empty-state-padding-block: var(--ui-space-7);
+  --ui-empty-state-padding-inline: var(--ui-space-5);
+  --ui-empty-state-gap: var(--ui-space-2);
+  --ui-empty-state-detail-width: 320px;
+  /* Skeleton rows share one line spec across list and reader placeholders. */
+  --ui-skeleton-line-height: 12px;
+  --ui-skeleton-line-gap: var(--ui-space-3);
+  --ui-skeleton-radius: var(--ui-radius-xs);
+
   /* ---------------------------------------------------------------------
    * 5 · Icons and controls
    * Compact desktop density without microscopic controls: dense controls are

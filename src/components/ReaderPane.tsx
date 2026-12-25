@@ -44,6 +44,7 @@ import EmailReaderSkeleton, { EmailBodySkeleton } from './EmailReaderSkeleton';
 import DeferredSurface from './DeferredSurface';
 import ReaderDeliveryStatus from './reader/ReaderDeliveryStatus';
 import { EmptyMessageBody } from './reader/PlainMessageBody';
+import EmptyState from './EmptyState';
 import { MAX_AUTO_RENDER_BODY_LENGTH } from '../app/messageBodyPolicy';
 import type { MessageDetailLoadState } from '../hooks/useMailboxSelectionController';
 import type { ThreadLoadState } from '../hooks/useMailboxNavigation';
@@ -619,7 +620,13 @@ function ReaderPane({
             detail="邮件列表仍可使用。请重试，或选择另一封邮件。"
             action={<Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={onRetryDetail}>重新加载邮件</Button>}
  /></article> : <div className="empty-reader">
-          <div className="empty-reader-quiet" aria-live="polite"><span>未选择邮件</span></div>
+          <EmptyState
+            className="empty-reader-quiet"
+            role="status"
+            live="polite"
+            title="未选择邮件"
+            detail="从列表中选择一封邮件即可在这里阅读。"
+          />
         </div>}
       </section>
     );

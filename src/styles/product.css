@@ -698,16 +698,12 @@
     align-items: center;
     justify-content: center;
     color: var(--ui-text-accent);
-    transition: transform 0.15s ease;
+    transition: var(--ui-transition-transform-fast);
   }
 
+  /* Shares the single spinner period + keyframes with every other spinner. */
   .mobile-pull-indicator.is-refreshing .mobile-pull-spinner {
-    animation: mobile-spin 0.8s linear infinite;
-  }
-
-  @keyframes mobile-spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+    animation: var(--ui-animation-spinner);
   }
 
   .mobile-inbox-sync-bar {

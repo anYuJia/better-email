@@ -168,4 +168,26 @@ describe('AppTitlebar', () => {
     expect(closeButton).not.toBeNull();
     expect(closeButton).toHaveProperty('disabled', false);
   });
+
+  it('keeps one compact 同步未完成 · 重试 target in the status slot after a failed sync', () => {
+    const onRefresh = vi.fn();
+    const base = {
+      searchInputRef: { current: null }, query: '', appliedQuery: '', searchScope: 'folder' as const,
+      messages: [], onSearchSubmit: vi.fn(), onQueryChange: vi.fn(), onSearchScopeChange: vi.fn(),
+      onClearSearch: vi.fn(), onApplySearchShortcut: vi.fn(), onRefresh, testPlatform: 'web' as const,
+    };
+    const view = render(<AppTitlebar {...base} isRefreshing={false} refreshNotice={null} />);
+    expect(screen.queryByRole('button', { name: '同步未完成，重试' })).toBeNull();
+
+    view.rerender(<AppTitlebar {...base} isRefreshing={false} refreshNotice="同步未完成" />);
+    const retry = screen.getByRole('button', { name: '同步未完成，重试' });
+    expect(retry.querySelector('.titlebar-sync-status')?.textContent).toBe('同步未完成 · 重试');
+    expect(retry.closest('.titlebar-sync-status')).toBeNull();
+    fireEvent.click(retry);
+    expect(onRefresh).toHaveBeenCalledOnce();
+
+    // 短暂的成功提示不变成重试按钮。
+    view.rerender(<AppTitlebar {...base} isRefreshing={false} refreshNotice="已是最新" />);
+    expect(screen.queryByRole('button', { name: '同步未完成，重试' })).toBeNull();
+  });
 });

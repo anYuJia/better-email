@@ -1281,26 +1281,9 @@
   white-space: pre-wrap;
 }
 
-/* Empty body: quiet centered note, not a bordered card. */
-.reader-empty-body {
-  display: grid;
-  place-items: center;
-  gap: 6px;
-  min-height: 120px;
-  padding: 32px 16px;
-  text-align: center;
-}
-
-.reader-empty-body strong {
-  color: var(--ui-text-secondary);
-  font-size: var(--ui-font-size-sm);
-  font-weight: 600;
-}
-
-.reader-empty-body span {
-  color: var(--ui-text-tertiary);
-  font-size: var(--ui-font-size-xs);
-}
+/* Empty body: quiet centered note, not a bordered card. Layout, padding and
+ * typography come from the shared EmptyState (.ui-empty-state.reader-empty-body
+ * in src/components/empty-state.css); this pane only supplies its modifier. */
 
 /* Quoted / original message block: a continuous document section separated
    by hairlines, not a nested card. */

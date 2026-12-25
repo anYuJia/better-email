@@ -366,6 +366,34 @@ body[data-image-preview-modal='1'] .window-chrome {
   white-space: nowrap;
 }
 
+/* A failed sync leaves one compact retry target in the same status slot; it
+ * stays until the next successful sync clears the notice. */
+.titlebar-sync-retry {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 24px;
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+  transition: var(--ui-transition-fast-color-background);
+}
+
+.titlebar-sync-retry .titlebar-sync-status {
+  max-width: none;
+  color: inherit;
+}
+
+.titlebar-sync-retry:hover:not(:disabled),
+.titlebar-sync-retry:focus-visible {
+  color: var(--ui-text);
+  background: var(--quiet-row-hover);
+}
+
 /* Windows controls occupy the entire titlebar height like native hit areas. */
 .window-controls {
   position: relative;

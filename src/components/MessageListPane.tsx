@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React from 'react';
 import './mailbox-loading.css';
 import {
@@ -466,24 +467,24 @@ function MessageListPane({
       {bulkActionProgress && <div className="bulk-action-progress" role="status">{bulkActionProgress}</div>}
       {bulkActionIssue && <div className="message-list-refresh-error bulk-action-issue">
         <span role="alert">{bulkActionIssue}</span>
-        {onRetryBulkAction && <button type="button" className="mailbox-state-action" disabled={Boolean(bulkActionProgress)}
-          onClick={() => { paneRef.current?.focus({ preventScroll: true }); onRetryBulkAction(); }}>只重试失败项</button>}
-        {onRefreshBulkResult && <button type="button" className="mailbox-state-action" disabled={Boolean(bulkActionProgress)}
-          onClick={() => { paneRef.current?.focus({ preventScroll: true }); onRefreshBulkResult(); }}>重试刷新</button>}
-        <button type="button" className="mailbox-state-action" onClick={() => {
+        {onRetryBulkAction && <Button variant="inherit" size="auto" type="button" className="mailbox-state-action" disabled={Boolean(bulkActionProgress)}
+          onClick={() => { paneRef.current?.focus({ preventScroll: true }); onRetryBulkAction(); }}>只重试失败项</Button>}
+        {onRefreshBulkResult && <Button variant="inherit" size="auto" type="button" className="mailbox-state-action" disabled={Boolean(bulkActionProgress)}
+          onClick={() => { paneRef.current?.focus({ preventScroll: true }); onRefreshBulkResult(); }}>重试刷新</Button>}
+        <Button variant="inherit" size="auto" type="button" className="mailbox-state-action" onClick={() => {
           const pane = paneRef.current;
           (pane?.querySelector<HTMLElement>('.bulk-primary-action:not(:disabled), .bulk-more-menu summary:not([aria-disabled="true"])') ?? pane)
             ?.focus({ preventScroll: true });
           onDismissBulkActionIssue?.();
-        }}>关闭提示</button>
+        }}>关闭提示</Button>
       </div>}
       {mailboxUnavailable && (
         <div className="mailbox-load-state" aria-busy={mailboxPending}>
-          {mailboxError ? <div role="alert"><strong>暂时无法显示邮件</strong><p>{mailboxError}</p><button type="button" className="mailbox-state-action" onClick={handleRetryMailbox}>重新加载</button></div>
+          {mailboxError ? <div role="alert"><strong>暂时无法显示邮件</strong><p>{mailboxError}</p><Button variant="inherit" size="auto" type="button" className="mailbox-state-action" onClick={handleRetryMailbox}>重新加载</Button></div>
             : <MailboxLoadingPlaceholder listMode={listMode} />}
         </div>
       )}
-      {!mailboxUnavailable && mailboxError && <div className="message-list-refresh-error" role="alert"><span>{mailboxError}</span><button type="button" className="mailbox-state-action" onClick={handleRetryMailbox}>重试</button></div>}
+      {!mailboxUnavailable && mailboxError && <div className="message-list-refresh-error" role="alert"><span>{mailboxError}</span><Button variant="inherit" size="auto" type="button" className="mailbox-state-action" onClick={handleRetryMailbox}>重试</Button></div>}
       {!mailboxUnavailable && threadMenuError && <div className="message-list-refresh-error" role="alert">{threadMenuError}</div>}
       <div className="mailbox-list-content" hidden={mailboxUnavailable}>
       {listMode === 'threads' ? (

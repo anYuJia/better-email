@@ -1,3 +1,4 @@
+import { Input } from '../../ui/input';
 import { vipSenderEntries } from '../../../app/appConfig';
 import type { NotificationPolicy } from '../../../mailUtils';
 import {
@@ -54,7 +55,7 @@ export default function NotificationSettingsPage({
         <div className="st-field-grid notification-quiet-times">
           <label className="st-field">
             <span className="st-field-label">开始</span>
-            <input
+            <Input
               type="time"
               value={notificationPolicy.quietStart}
               onChange={(event) => onNotificationPolicyChange({
@@ -65,7 +66,7 @@ export default function NotificationSettingsPage({
           </label>
           <label className="st-field">
             <span className="st-field-label">结束</span>
-            <input
+            <Input
               type="time"
               value={notificationPolicy.quietEnd}
               onChange={(event) => onNotificationPolicyChange({

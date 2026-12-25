@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -63,7 +64,7 @@ type ToolbarButtonProps = {
 
 function toolbarButton({ label, icon, pressed, onClick }: ToolbarButtonProps) {
   return (
-    <button
+    <Button variant="inherit" size="auto"
       type="button"
       aria-label={label}
       title={label}
@@ -72,7 +73,7 @@ function toolbarButton({ label, icon, pressed, onClick }: ToolbarButtonProps) {
       onClick={onClick}
     >
       {icon}
-    </button>
+    </Button>
   );
 }
 
@@ -324,12 +325,12 @@ export default function ComposerQuickTools({
       >
         <div className="composer-quick-toolbar">
           <div className="composer-footer-tool-group" aria-label="写信工具">
-            <button type="button" aria-label="添加附件" title="添加附件" onClick={onPickAttachments}>
+            <Button variant="inherit" size="auto" type="button" aria-label="添加附件" title="添加附件" onClick={onPickAttachments}>
               <Paperclip size={18} />
               附件
               {regularAttachmentCount > 0 && <small>{regularAttachmentCount}</small>}
-            </button>
-            <button
+            </Button>
+            <Button variant="inherit" size="auto"
               type="button"
               aria-label="格式"
               title="格式"
@@ -338,22 +339,22 @@ export default function ComposerQuickTools({
             >
               <Type size={18} aria-hidden="true" />
               格式
-            </button>
-            <button className="composer-tool-secondary" type="button" aria-label="插入签名" onClick={onInsertSignature} disabled={!signature} title={signature ? '插入当前发件身份的签名' : '当前发件身份未设置签名'}>
+            </Button>
+            <Button variant="inherit" size="auto" className="composer-tool-secondary" type="button" aria-label="插入签名" onClick={onInsertSignature} disabled={!signature} title={signature ? '插入当前发件身份的签名' : '当前发件身份未设置签名'}>
               <FileSignature size={18} />
               签名
-            </button>
+            </Button>
             {onOpenTemplates ? (
-              <button ref={templateButtonRef} className="composer-tool-secondary" type="button" aria-label="插入模板" title="插入模板" onClick={onOpenTemplates}>
+              <Button variant="inherit" size="auto" ref={templateButtonRef} className="composer-tool-secondary" type="button" aria-label="插入模板" title="插入模板" onClick={onOpenTemplates}>
                 <FileText size={18} />
                 模板
-              </button>
+              </Button>
             ) : null}
             {onOpenMore ? (
-              <button ref={moreButtonRef} className="composer-tool-more" type="button" aria-label="更多写信工具" title="更多写信工具" onClick={onOpenMore}>
+              <Button variant="inherit" size="auto" ref={moreButtonRef} className="composer-tool-more" type="button" aria-label="更多写信工具" title="更多写信工具" onClick={onOpenMore}>
                 <MoreHorizontal size={18} aria-hidden="true" />
                 更多
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>

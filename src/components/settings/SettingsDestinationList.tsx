@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   ChevronRight,
 } from '../icons';
@@ -22,7 +23,7 @@ export default function SettingsDestinationList({
       {items.map((item) => {
         const Icon = item.icon;
         return (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="settings-destination-row"
             key={item.id}
@@ -36,7 +37,7 @@ export default function SettingsDestinationList({
               <small>{item.description}</small>
             </span>
             <ChevronRight size={18} aria-hidden="true" />
-          </button>
+          </Button>
         );
       })}
     </nav>

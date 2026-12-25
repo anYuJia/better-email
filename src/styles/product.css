@@ -936,6 +936,17 @@
     height: 20px;
   }
 
+  /* Inline reader controls keep the same 20px optical size as the primary
+     mobile toolbar instead of falling back to the 16/18px desktop glyphs. */
+  .app-shell.is-mobile-app .attachment-summary-toggle > svg,
+  .app-shell.is-mobile-app .quick-reply-entry > svg,
+  .app-shell.is-mobile-app .reader-security-disclosure > svg,
+  .app-shell.is-mobile-app .reader-warning-more > summary > svg,
+  .app-shell.is-mobile-app .reader-warning-icon > svg {
+    width: 20px;
+    height: 20px;
+  }
+
   .app-shell.is-mobile-app .reader-actions .primary-action > span {
     position: absolute;
     width: 1px;

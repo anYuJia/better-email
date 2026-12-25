@@ -2687,6 +2687,19 @@ async function main() {
     await waitForSettingsPageStable(cdp);
     await captureScreenshot(cdp, 'settings-providers-desktop');
     await assertSettingsProvidersGeometry(cdp, '服务器页 1440x980');
+    // shadcn/Base UI Select: verify the portaled option list is visible, labelled
+    // with the same settings typography, and keyboard-dismissable.
+    await evalInPage(cdp, "document.querySelector('.settings-page[data-settings-page=\"providers\"] .provider-select-trigger--compact')?.click()");
+    await waitForExpression(cdp, "[...document.querySelectorAll('.provider-select-content [role=\"option\"]')].some((item) => item.textContent?.includes('Outlook')) && document.querySelector('.provider-select-trigger--compact')?.getAttribute('aria-expanded') === 'true'");
+    await sleep(180);
+    await captureScreenshot(cdp, 'settings-providers-select-open');
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27,
+    });
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27,
+    });
+    await waitForExpression(cdp, "document.querySelector('.provider-select-trigger--compact')?.getAttribute('aria-expanded') !== 'true' && !document.querySelector('.provider-select-content[data-open]')");
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 1180,
       height: 760,
@@ -3187,12 +3200,12 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.settings-modal')");
     await openSettingsSection(cdp, 'AI 接入', 'ai', '.settings-page[data-settings-page="ai"]');
     await sleep(800);
-    await evalInPage(cdp, "(() => { const checkbox = [...document.querySelectorAll('.settings-page[data-settings-page=\"ai\"] input[type=\"checkbox\"]')][0]; if (!checkbox) throw new Error('AI enable checkbox not found'); if (!checkbox.checked) checkbox.click(); })()");
-    await waitForExpression(cdp, "[...document.querySelectorAll('.settings-page[data-settings-page=\"ai\"] input[type=\"checkbox\"]')][0]?.checked");
+    await evalInPage(cdp, "(() => { const checkbox = document.querySelector('.settings-page[data-settings-page=\"ai\"] [data-slot=\"switch\"]'); if (!checkbox) throw new Error('AI enable switch not found'); if (checkbox.getAttribute('aria-checked') !== 'true') checkbox.click(); })()");
+    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"ai\"] [data-slot=\"switch\"]')?.getAttribute('aria-checked') === 'true'");
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"ai\"]')?.innerText.includes('OpenAI 兼容 API') && !document.querySelector('.settings-page[data-settings-page=\"ai\"]')?.innerText.includes('本地演示') && !document.querySelector('.settings-page[data-settings-page=\"ai\"] .custom-select-summary')");
     await openSettingsSection(cdp, 'MCP', 'mcp', '.settings-page[data-settings-page="mcp"]');
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"mcp\"]')?.innerText.includes('MCP 服务') && document.querySelector('.settings-page[data-settings-page=\"mcp\"]')?.innerText.includes('MCP 服务端点')");
-    await evalInPage(cdp, "document.querySelector('.settings-page[data-settings-page=\"mcp\"] input[aria-label=\"启用 MCP\"]')?.click()");
+    await evalInPage(cdp, "document.querySelector('.settings-page[data-settings-page=\"mcp\"] [role=\"switch\"][aria-label=\"启用 MCP\"]')?.click()");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide[role=\"dialog\"]') && document.querySelector('.settings-mcp-guide #settings-mcp-endpoint')");
     await fillInput(cdp, '#settings-mcp-endpoint', 'https://mcp.smoke.example/mcp');
     await fillInput(cdp, '#settings-mcp-token', 'smoke-token');
@@ -3207,17 +3220,17 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide [role=\"tabpanel\"] #settings-mcp-endpoint')?.value === 'https://mcp.smoke.example/mcp'");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide-footer button[aria-label=\"保存并启用\"]') && !document.querySelector('.settings-mcp-guide-footer button[aria-label=\"保存并启用\"]')?.disabled");
     await clickButton(cdp, '保存并启用', "document.querySelector('.settings-mcp-guide')");
-    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] input[aria-label=\"启用 MCP\"]')?.checked");
+    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] [role=\"switch\"][aria-label=\"启用 MCP\"]')?.getAttribute('aria-checked') === 'true'");
     await clickButton(cdp, '查看连接信息', "document.querySelector('.settings-page[data-settings-page=\"mcp\"]')");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide')");
     await evalInPage(cdp, "(() => { const input = document.querySelector('.settings-mcp-guide #settings-mcp-endpoint'); if (!input) throw new Error('MCP endpoint input not found'); input.click(); input.focus(); })()");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide') && document.activeElement?.id === 'settings-mcp-endpoint'");
     await evalInPage(cdp, "document.querySelector('.settings-mcp-guide-backdrop')?.click()");
-    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] input[aria-label=\"启用 MCP\"]')?.checked");
+    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] [role=\"switch\"][aria-label=\"启用 MCP\"]')?.getAttribute('aria-checked') === 'true'");
     await clickButton(cdp, '查看连接信息', "document.querySelector('.settings-page[data-settings-page=\"mcp\"]')");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide')");
     await evalInPage(cdp, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");
-    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] input[aria-label=\"启用 MCP\"]')?.checked");
+    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] [role=\"switch\"][aria-label=\"启用 MCP\"]')?.getAttribute('aria-checked') === 'true'");
     await openSettingsSection(cdp, 'AI 接入', 'ai', '.settings-page[data-settings-page="ai"]');
     // 浏览器冒烟测试不伪造 AI 结果；真实 AI 请求只在 Tauri 桌面端执行。
     await evalInPage(cdp, "localStorage.setItem('better-email.aiService', JSON.stringify({ enabled: false, serviceType: 'http', endpoint: '', apiKey: '', defaultModel: 'gpt-4o-mini', timeoutSeconds: 30, privacyAcknowledged: false }));");

@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   Archive,
   Clock,
@@ -313,51 +314,51 @@ function ReaderToolbar({
       <div className="reader-actions" aria-label="邮件操作">
         {isTrash ? (
           <div className="reader-action-group reader-response-actions" role="group" aria-label="废纸篓操作">
-            <button type="button" className="primary-action reader-restore-action"
+            <Button variant="inherit" size="auto" type="button" className="primary-action reader-restore-action"
               title="恢复到收件箱" aria-label="恢复到收件箱" onClick={onRestoreFromTrash}>
               <RotateCcw size={18} />
               <span>恢复</span>
-            </button>
+            </Button>
           </div>
         ) : isDraft ? (
           <div className="reader-action-group reader-response-actions" role="group" aria-label="草稿操作">
-            <button className="primary-action" title="继续编辑草稿" onClick={() => onEditDraft(selected)}>
+            <Button variant="inherit" size="auto" className="primary-action" title="继续编辑草稿" onClick={() => onEditDraft(selected)}>
               <MailOpen size={18} />
               <span>继续编辑</span>
-            </button>
+            </Button>
           </div>
         ) : canReply ? (
           <div className="reader-action-group reader-response-actions" role="group" aria-label="回复操作">
-            <button type="button" className="primary-action reader-reply-action" title="回复" onClick={onReply ?? (() => onComposeFromMessage(selected, 'reply'))}>
+            <Button variant="inherit" size="auto" type="button" className="primary-action reader-reply-action" title="回复" onClick={onReply ?? (() => onComposeFromMessage(selected, 'reply'))}>
               <Reply size={18} />
               <span>回复</span>
-            </button>
+            </Button>
           </div>
         ) : null}
         {!isTrash && (canArchive || canSnooze || isSnoozed) && <div className="reader-action-group reader-message-actions" role="group" aria-label="整理操作">
           {canArchive && (
-            <button className="icon-only-action reader-archive-action" aria-label="归档" title="归档" onClick={onMoveArchive}>
+            <Button variant="inherit" size="auto" className="icon-only-action reader-archive-action" aria-label="归档" title="归档" onClick={onMoveArchive}>
               <Archive size={18} aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {isSnoozed ? (
-            <button
+            <Button variant="inherit" size="auto"
               className="icon-only-action reader-snooze-action"
               aria-label="取消稍后处理"
               title="取消稍后处理"
               onClick={onUnsnooze}
  >
               <Clock size={18} aria-hidden="true" />
-            </button>
+            </Button>
           ) : canSnooze && (
-            <button
+            <Button variant="inherit" size="auto"
               className="icon-only-action reader-snooze-action"
               aria-label="稍后处理"
               title="稍后处理"
               onClick={onSnooze}
  >
               <Clock size={18} aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </div>}
         {!isDraft && (
@@ -375,7 +376,7 @@ function ReaderToolbar({
       {(metadata || showTranslationAction) && <div className="reader-context-row">
         {metadata}
         {showTranslationAction && (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className={`reader-translate-action${translationActive ? ' active' : ''}`}
             title="检测到外语邮件，点击翻译为中文"
@@ -389,7 +390,7 @@ function ReaderToolbar({
               <Languages size={16} />
             )}
             <span>{translationActive ? '显示原文' : translationCompleted ? '显示译文' : '翻译为中文'}</span>
-          </button>
+          </Button>
         )}
       </div>}
     </header>

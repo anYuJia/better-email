@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import {
   AlertCircle,
   Download,
@@ -62,9 +63,9 @@ export default function AppUpdatePrompt({
           <small>Better Email v{update.version}</small>
         </span>
         {!installing && (
-          <button type="button" className="app-update-prompt-close" onClick={onDismiss} aria-label="关闭更新提示">
+          <Button variant="inherit" size="auto" type="button" className="app-update-prompt-close" onClick={onDismiss} aria-label="关闭更新提示">
             <X size={16} />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -95,12 +96,12 @@ export default function AppUpdatePrompt({
 
       {!installing && (
         <div className="app-update-prompt-actions">
-          <button type="button" className="app-update-prompt-primary" onClick={onInstall}>
+          <Button variant="inherit" size="auto" type="button" className="app-update-prompt-primary" onClick={onInstall}>
             立即更新
-          </button>
-          <button type="button" className="app-update-prompt-secondary" onClick={onDismiss}>
+          </Button>
+          <Button variant="inherit" size="auto" type="button" className="app-update-prompt-secondary" onClick={onDismiss}>
             稍后更新
-          </button>
+          </Button>
         </div>
       )}
     </section>

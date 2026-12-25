@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   ArrowLeft,
@@ -159,10 +160,10 @@ function NarrowReaderNavigation({ onBack, threadMember = false }: { onBack?: () 
   if (!onBack) return null;
   return (
     <nav className={threadMember ? 'narrow-reader-navigation thread-member-navigation' : 'narrow-reader-navigation'} aria-label="阅读导航">
-      <button type="button" ref={backRef} data-narrow-reader-back onClick={onBack}>
+      <Button variant="inherit" size="auto" type="button" ref={backRef} data-narrow-reader-back onClick={onBack}>
         <ArrowLeft size={18} aria-hidden="true" />
         {threadMember ? '返回会话' : '返回邮件列表'}
-      </button>
+      </Button>
     </nav>
   );
 }
@@ -604,7 +605,7 @@ function ReaderPane({
             </div>
           </header>
           {detailFailed ? <EmptyMessageBody role="alert" title="无法加载这封邮件" detail="邮件仍保留在列表中，请重试。"
-            action={<button type="button" className="reader-warning-primary-action" onClick={onRetryDetail}>重新加载邮件</button>} /> : <EmailBodySkeleton />}
+            action={<Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={onRetryDetail}>重新加载邮件</Button>} /> : <EmailBodySkeleton />}
         </article>
       </section>;
     }
@@ -616,7 +617,7 @@ function ReaderPane({
             role="alert"
             title="无法加载这封邮件"
             detail="邮件列表仍可使用。请重试，或选择另一封邮件。"
-            action={<button type="button" className="reader-warning-primary-action" onClick={onRetryDetail}>重新加载邮件</button>}
+            action={<Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={onRetryDetail}>重新加载邮件</Button>}
  /></article> : <div className="empty-reader">
           <div className="empty-reader-quiet" aria-live="polite"><span>未选择邮件</span></div>
         </div>}
@@ -747,8 +748,8 @@ function ReaderPane({
               ? '正在重新获取正文，仍可阅读本地版本。'
               : cachedBodyNeedsLogin ? '需要恢复登录，仍在显示本地版本。' : '未能重新获取正文，仍在显示本地版本。'}</span>
             {cachedBodyRefresh.status === 'error' && (cachedBodyNeedsLogin && onRepairCredentials
-              ? <button type="button" onClick={() => onRepairCredentials(selected.account_id)}>重新登录账号</button>
-              : selected.remote_uid > 0 && <button type="button" onClick={retryBodyInPlace}>重新获取正文</button>)}
+              ? <Button variant="inherit" size="auto" type="button" onClick={() => onRepairCredentials(selected.account_id)}>重新登录账号</Button>
+              : selected.remote_uid > 0 && <Button variant="inherit" size="auto" type="button" onClick={retryBodyInPlace}>重新获取正文</Button>)}
           </div>
         )}
 
@@ -756,7 +757,7 @@ function ReaderPane({
           <EmptyMessageBody
             title="邮件内容较长，暂未完整显示"
             detail="完整内容已保存在本地，按需加载可保持界面流畅。"
-            action={<button type="button" className="reader-warning-primary-action" onClick={() => setExpandedBody({ id: selected.id, source: selectedBodySource })}>加载完整邮件</button>}
+            action={<Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={() => setExpandedBody({ id: selected.id, source: selectedBodySource })}>加载完整邮件</Button>}
  />
         ) : <ReaderBodyContent
           largeBodyApproved={isBodyExpanded}

@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 export default function ReaderSubject({ subject }: { subject: string }) {
@@ -36,7 +37,7 @@ export default function ReaderSubject({ subject }: { subject: string }) {
       {subject || '(无主题)'}
     </h1>
     {canExpand && (
-      <button
+      <Button variant="inherit" size="auto"
         type="button"
         className="reader-subject-toggle"
         aria-expanded={expanded}
@@ -44,7 +45,7 @@ export default function ReaderSubject({ subject }: { subject: string }) {
         onClick={() => setExpandedSubject(expanded ? null : subject)}
       >
         {expanded ? '收起完整主题' : '展开完整主题'}
-      </button>
+      </Button>
     )}
   </>;
 }

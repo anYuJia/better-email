@@ -1,3 +1,5 @@
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 import React from 'react';
 import {
   ChevronDown,
@@ -124,7 +126,7 @@ export default function GlobalSearch({
       role="search"
  >
       <Search size={18} aria-hidden="true" />
-      <input
+      <Input
         ref={setInputRef}
         value={query}
         onChange={(event) => {
@@ -187,7 +189,7 @@ export default function GlobalSearch({
         placeholder="搜索邮件"
  />
       {(query.trim() || appliedQuery.trim()) && (
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="search-clear-button"
           title="清空搜索"
@@ -198,7 +200,7 @@ export default function GlobalSearch({
           }}
  >
           <X size={16} aria-hidden="true" />
-        </button>
+        </Button>
       )}
       <details
         className="compact-menu search-scope-menu"
@@ -216,7 +218,7 @@ export default function GlobalSearch({
           <span className="menu-section-title">搜索范围</span>
           <p className="search-local-scope-hint">仅搜索已同步到本机的邮件；缺少邮件时请先刷新。</p>
           {activeSearchScope.options.map((item) => (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="menuitemradio"
               aria-checked={item.id === activeSearchScope.effectiveScope}
@@ -229,7 +231,7 @@ export default function GlobalSearch({
               }}
  >
               {item.label}
-            </button>
+            </Button>
           ))}
         </div>
       </details>
@@ -245,7 +247,7 @@ export default function GlobalSearch({
           <span className="search-suggestion-title" aria-hidden="true">快捷语法过滤</span>
           <div className="search-quick-chips" role="group" aria-label="快捷语法过滤">
             {QUICK_FILTER_CHIPS.map((chip) => (
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 key={chip.id}
                 className="search-quick-chip"
@@ -254,7 +256,7 @@ export default function GlobalSearch({
  >
                 <span className="search-chip-label">{chip.label}</span>
                 <code className="search-chip-syntax">{chip.syntax}</code>
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -269,7 +271,7 @@ export default function GlobalSearch({
  >
           <span className="search-suggestion-title" aria-hidden="true">搜索方式</span>
           {searchSuggestions.map((item, index) => (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="option"
               id={`${searchSuggestionListId}-${item.id}`}
@@ -283,7 +285,7 @@ export default function GlobalSearch({
               <span>
                 <strong>{item.label}</strong>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

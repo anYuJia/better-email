@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useCallback, useEffect, useId, useState } from 'react';
 import {
   AlertTriangle,
@@ -72,20 +73,20 @@ export default function AccountLoginRecovery(props: Props) {
     <section className="account-login-recovery" aria-label="邮箱登录状态">
       <div className="account-login-recovery-heading">
         <AlertTriangle size={18}  aria-hidden="true" />
-        <button type="button" className="account-login-recovery-summary"
+        <Button variant="inherit" size="auto" type="button" className="account-login-recovery-summary"
           aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(!expanded)}>
           <span role="status">{summary}</span>
           <ChevronDown size={16}  aria-hidden="true" />
-        </button>
-        {affected.length === 1 && <button type="button" className="account-login-recovery-action"
-          onClick={() => repair(affected[0].account.id)}>修复登录</button>}
+        </Button>
+        {affected.length === 1 && <Button variant="inherit" size="auto" type="button" className="account-login-recovery-action"
+          onClick={() => repair(affected[0].account.id)}>修复登录</Button>}
       </div>
       <div id={detailsId} className="account-login-recovery-details" hidden={!expanded}>
         {affected.map(({ account, status }) => (
           <div className="account-login-recovery-row" key={account.id}>
             <span><b>{account.email}</b>{status.message}</span>
-            {affected.length > 1 && <button type="button" className="account-login-recovery-action"
-              aria-label={`修复 ${account.email} 的登录`} onClick={() => repair(account.id)}>修复登录</button>}
+            {affected.length > 1 && <Button variant="inherit" size="auto" type="button" className="account-login-recovery-action"
+              aria-label={`修复 ${account.email} 的登录`} onClick={() => repair(account.id)}>修复登录</Button>}
           </div>
         ))}
         {error && <p>登录状态检查失败，当前账号与凭据未受影响，稍后将自动重试。</p>}

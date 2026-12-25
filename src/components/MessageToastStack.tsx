@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -218,12 +219,25 @@ export default function MessageToastStack({
                   {renderedUndo.subject} · 预计 {formatDate(renderedUndo.expiresAt)}
                 </span>
               </div>
-              <button type="button" className="message-toast-undo-btn" disabled={renderedUndo.leaving} onClick={onUndoSend}>
+              <Button
+                type="button"
+                variant="default"
+                className="message-toast-undo-btn h-auto"
+                disabled={renderedUndo.leaving}
+                onClick={onUndoSend}
+              >
                 撤回发送
-              </button>
-              <button type="button" className="message-toast-close" aria-label="关闭发送提示" disabled={renderedUndo.leaving} onClick={onDismissSend}>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="message-toast-close h-auto w-auto"
+                aria-label="关闭发送提示"
+                disabled={renderedUndo.leaving}
+                onClick={onDismissSend}
+              >
                 <X size={16} />
-              </button>
+              </Button>
               <span
                 className="message-toast-progress"
                 style={{

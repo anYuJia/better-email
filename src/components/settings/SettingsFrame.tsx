@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import {
@@ -366,7 +367,7 @@ export default function SettingsFrame({
           )}
           <div className="settings-header-leading" {...(isMobileViewport && isSearchExpanded ? { inert: '', 'aria-hidden': true } : {})}>
             <div className="settings-title">
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="settings-mobile-back"
                 aria-label={isNestedSection ? `返回${parentPresentation.label}` : '返回设置'}
@@ -376,7 +377,7 @@ export default function SettingsFrame({
  >
                 <ChevronLeft size={20} aria-hidden="true" />
                 <span>{isNestedSection ? parentPresentation.label : '设置'}</span>
-              </button>
+              </Button>
               <span className="settings-title-copy">
                 <strong className="settings-desktop-title">{title}</strong>
                 <strong className="settings-mobile-page-title">{activePresentation.label}</strong>
@@ -406,7 +407,7 @@ export default function SettingsFrame({
  />
           <div className="settings-header-actions" {...(isMobileViewport && isSearchExpanded ? { inert: '', 'aria-hidden': true } : {})}>
             {canActOnConnection && (
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="settings-header-button secondary"
                 aria-label="测试连接"
@@ -417,10 +418,10 @@ export default function SettingsFrame({
  >
                 {isTestingConnection ? <LoaderCircle className="settings-action-spinner" size={18} /> : <FlaskConical size={18} />}
                 <span>{isTestingConnection ? '测试中…' : '测试连接'}</span>
-              </button>
+              </Button>
             )}
             {showSaveAction && (
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="settings-header-button primary"
                 aria-label={isBusy ? `${saveLabel}，保存中` : saveLabel}
@@ -431,10 +432,10 @@ export default function SettingsFrame({
  >
                 {isBusy ? <LoaderCircle className="settings-action-spinner" size={18} /> : <Save size={18} />}
                 <span>{isBusy ? '保存中' : saveLabel}</span>
-              </button>
+              </Button>
             )}
             {!standalone && (
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="settings-close-button"
                 aria-label="关闭设置"
@@ -443,7 +444,7 @@ export default function SettingsFrame({
                 onClick={requestClose}
  >
                 <X size={18} aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         </header>
@@ -464,8 +465,8 @@ export default function SettingsFrame({
               <small>当前设置的修改还没有保存。</small>
             </span>
             <div>
-              <button type="button" onClick={() => setShowDiscardConfirm(false)}>继续编辑</button>
-              <button type="button" className="danger" onClick={() => performClose(true)}>放弃修改</button>
+              <Button variant="inherit" size="auto" type="button" onClick={() => setShowDiscardConfirm(false)}>继续编辑</Button>
+              <Button variant="inherit" size="auto" type="button" className="danger" onClick={() => performClose(true)}>放弃修改</Button>
             </div>
           </div>
         )}
@@ -481,9 +482,9 @@ export default function SettingsFrame({
               <small>切换账号范围前请选择如何处理。</small>
             </span>
             <div>
-              <button type="button" onClick={() => setPendingAccountScope(null)}>取消</button>
-              <button type="button" className="danger" onClick={discardAndSwitchAccountScope}>放弃并切换</button>
-              <button type="button" className="primary" onClick={saveAndSwitchAccountScope}>保存并切换</button>
+              <Button variant="inherit" size="auto" type="button" onClick={() => setPendingAccountScope(null)}>取消</Button>
+              <Button variant="inherit" size="auto" type="button" className="danger" onClick={discardAndSwitchAccountScope}>放弃并切换</Button>
+              <Button variant="inherit" size="auto" type="button" className="primary" onClick={saveAndSwitchAccountScope}>保存并切换</Button>
             </div>
           </div>
         )}

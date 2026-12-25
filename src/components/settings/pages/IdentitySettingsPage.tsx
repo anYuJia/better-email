@@ -1,3 +1,5 @@
+import { Input } from '../../ui/input';
+import { Textarea } from '../../ui/textarea';
 import { useState } from 'react';
 import { emptyIdentityForm } from '../../../app/appConfig';
 import type {
@@ -99,7 +101,7 @@ export default function IdentitySettingsPage({
       dataSection="identities"
     >
       <SettingsField label="账号默认签名" hint="没有专用签名的发件身份会使用这里的内容">
-        <textarea
+        <Textarea
           value={accountForm.signature}
           onChange={(event) => onAccountFormChange({ ...accountForm, signature: event.target.value })}
           placeholder="账号默认签名"
@@ -138,7 +140,7 @@ export default function IdentitySettingsPage({
           hint="必填"
           error={saveIssue?.field === 'name' ? saveIssue.message : undefined}
         >
-          <input
+          <Input
             value={identityForm.name}
             aria-invalid={saveIssue?.field === 'name'}
             onChange={(event) => {
@@ -153,7 +155,7 @@ export default function IdentitySettingsPage({
           hint="必填"
           error={saveIssue?.field === 'email' ? saveIssue.message : undefined}
         >
-          <input
+          <Input
             value={identityForm.email}
             aria-invalid={saveIssue?.field === 'email'}
             onChange={(event) => {
@@ -167,7 +169,7 @@ export default function IdentitySettingsPage({
           label="Reply-To（可选）"
           error={saveIssue?.field === 'reply_to' ? saveIssue.message : undefined}
         >
-          <input
+          <Input
             value={identityForm.reply_to}
             aria-invalid={saveIssue?.field === 'reply_to'}
             onChange={(event) => {
@@ -178,7 +180,7 @@ export default function IdentitySettingsPage({
           />
         </SettingsField>
         <SettingsField className="settings-identity-signature-field" label="该身份专用签名">
-          <textarea
+          <Textarea
             value={identityForm.signature}
             onChange={(event) => {
               clearSaveIssue();

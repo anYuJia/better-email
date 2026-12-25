@@ -187,8 +187,8 @@
 }
 
 .search-box > svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
   color: var(--ui-text-tertiary);
 }
@@ -2569,8 +2569,8 @@
   }
 
   .list-control-menus .compact-dropdown-trigger-icon > svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
   }
 
   .list-control-menus .compact-dropdown:has(.compact-dropdown-trigger-icon) > summary > :is(strong, svg) {

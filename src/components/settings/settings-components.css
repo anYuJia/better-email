@@ -123,6 +123,10 @@
   gap: 10px;
 }
 
+.settings-modal .st-field-grid > .st-field-wide {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 640px) {
   .settings-modal .st-field-grid {
     grid-template-columns: 1fr;
@@ -483,6 +487,12 @@
 
 .settings-modal .st-actions.end {
   justify-self: end;
+}
+
+/* Confirmation actions follow the shared right-aligned dialog footer pattern,
+   including the embedded account-removal form. */
+.settings-modal .settings-confirm-dialog[data-account-remove-dialog] .st-actions {
+  justify-content: flex-end;
 }
 
 /* ── Badge ──────────────────────────────────────────────────────── */

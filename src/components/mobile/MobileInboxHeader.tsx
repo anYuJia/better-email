@@ -1,3 +1,5 @@
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import useCompositionGuard from '../../hooks/useCompositionGuard';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
@@ -179,9 +181,9 @@ export default function MobileInboxHeader({
   if (selectionMode) {
     return <header className="mobile-inbox-header" aria-label="选择邮件">
       <div className="mobile-inbox-title-row">
-        <button ref={selectionExitRef} type="button" className="mobile-header-icon" aria-label="退出选择" onClick={exitSelection}>
+        <Button variant="inherit" size="auto" ref={selectionExitRef} type="button" className="mobile-header-icon" aria-label="退出选择" onClick={exitSelection}>
           <X size={20}  aria-hidden="true" />
-        </button>
+        </Button>
         <div className="mobile-inbox-title"><span className="mobile-inbox-title-copy">
           <strong aria-live="polite">已选 {selectedCount} 封</strong>
           <small>{currentViewLabel}</small>
@@ -193,17 +195,17 @@ export default function MobileInboxHeader({
   if (searchOpen) {
     return (
       <header className="mobile-inbox-header mobile-inbox-header--search" aria-label="搜索邮件">
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="mobile-header-icon"
           aria-label="关闭搜索"
           onClick={onCloseSearch}
  >
           <ArrowLeft size={20}  aria-hidden="true" />
-        </button>
+        </Button>
         <form className="mobile-search-form" role="search" onSubmit={submitSearch}>
           <Search size={20}  aria-hidden="true" />
-          <input
+          <Input
             ref={searchInputRef}
             type="search"
             value={query}
@@ -233,7 +235,7 @@ export default function MobileInboxHeader({
             <div data-floating-menu-panel="true" role="menu" aria-label="搜索范围">
               <span className="menu-section-title">搜索范围</span>
               {activeSearchScope.options.map((option) => (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   role="menuitemradio"
                   aria-checked={option.id === activeSearchScope.effectiveScope}
@@ -245,12 +247,12 @@ export default function MobileInboxHeader({
                   }}
  >
                   {option.label}
-                </button>
+                </Button>
               ))}
             </div>
           </details>
           {query && (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="mobile-search-clear"
               aria-label="清空搜索"
@@ -261,7 +263,7 @@ export default function MobileInboxHeader({
               }}
  >
               <X size={20}  aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </form>
       </header>
@@ -271,14 +273,14 @@ export default function MobileInboxHeader({
   return (
     <header className="mobile-inbox-header" aria-label="邮箱">
       <div className="mobile-inbox-title-row">
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="mobile-header-icon"
           aria-label="打开邮箱导航"
           onClick={onOpenMailbox}
  >
           <Menu size={20}  aria-hidden="true" />
-        </button>
+        </Button>
         <div className="mobile-inbox-title">
           <span className="mobile-inbox-title-copy">
             <strong>{appliedQuery.trim() ? "搜索结果" : currentViewLabel}</strong>
@@ -286,7 +288,7 @@ export default function MobileInboxHeader({
           </span>
         </div>
         <div className="mobile-inbox-actions">
-          <button
+          <Button variant="inherit" size="auto"
             ref={filterMenuTriggerRef}
             type="button"
             className={`mobile-header-icon mobile-filter-trigger${hasFilter ? ' active' : ''}`}
@@ -303,8 +305,8 @@ export default function MobileInboxHeader({
             }}
  >
             <SlidersHorizontal size={20}  aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button variant="inherit" size="auto"
             ref={searchTriggerRef}
             type="button"
             className={`mobile-header-icon${appliedQuery ? ' active' : ''}`}
@@ -312,27 +314,27 @@ export default function MobileInboxHeader({
             onClick={onOpenSearch}
  >
             <Search size={20}  aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
       {(appliedQuery || hasFilter) && <div className="mobile-inbox-refinements" role="group" aria-label="当前搜索和筛选">
         {appliedQuery && <div className="mobile-active-search">
-          <button type="button" className="mobile-active-search-query" onClick={onOpenSearch} title={appliedQuery}>
+          <Button variant="inherit" size="auto" type="button" className="mobile-active-search-query" onClick={onOpenSearch} title={appliedQuery}>
             <Search size={18}  aria-hidden="true" /><span>搜索：{appliedQuery}</span>
-          </button>
-          <button type="button" className="mobile-header-icon" aria-label="清除当前搜索" onClick={() => {
+          </Button>
+          <Button variant="inherit" size="auto" type="button" className="mobile-header-icon" aria-label="清除当前搜索" onClick={() => {
             searchTriggerRef.current?.focus({ preventScroll: true });
             onClearSearch();
           }}>
             <X size={20}  aria-hidden="true" />
-          </button>
+          </Button>
         </div>}
-        {hasFilter && <button type="button" className="mobile-clear-filter" aria-label={`清除筛选：${activeFilter.label}`} onClick={() => {
+        {hasFilter && <Button variant="inherit" size="auto" type="button" className="mobile-clear-filter" aria-label={`清除筛选：${activeFilter.label}`} onClick={() => {
           filterMenuTriggerRef.current?.focus({ preventScroll: true });
           onFilterChange('all');
         }}>
           {activeFilter.label}<X size={18}  aria-hidden="true" />
-        </button>}
+        </Button>}
       </div>}
       {(isRefreshing || refreshNotice) && (
         <div className={`mobile-inbox-sync-bar${refreshNotice && !isRefreshing ? ' is-notice' : ''}`} role="status" aria-live="polite">
@@ -344,9 +346,9 @@ export default function MobileInboxHeader({
           ) : (
             <>
               <span>{refreshNotice}</span>
-              <button type="button" className="mobile-sync-retry-btn" onClick={onRefresh}>
+              <Button variant="inherit" size="auto" type="button" className="mobile-sync-retry-btn" onClick={onRefresh}>
                 重试
-              </button>
+              </Button>
             </>
           )}
         </div>

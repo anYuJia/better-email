@@ -1,3 +1,5 @@
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -189,16 +191,16 @@ export default function SnoozePicker({
             <strong id="snooze-title">稍后处理</strong>
             <small>{targetCount > 1 ? `${targetCount} 封邮件` : targetLabel}</small>
           </span>
-          <button type="button" aria-label="关闭稍后处理" title="关闭" onClick={onClose} disabled={submitting}>
+          <Button variant="inherit" size="auto" type="button" aria-label="关闭稍后处理" title="关闭" onClick={onClose} disabled={submitting}>
             <X size={18} />
-          </button>
+          </Button>
         </header>
 
         <div className="snooze-preset-grid">
           {options.map((option, index) => {
             const Icon = presetIcons[option.id];
             return (
-              <button
+              <Button variant="inherit" size="auto"
                 ref={index === 0 ? firstOptionRef : undefined}
                 type="button"
                 key={option.id}
@@ -209,7 +211,7 @@ export default function SnoozePicker({
                 <span aria-hidden="true"><Icon size={18} /></span>
                 <strong>{option.label}</strong>
                 <small>{option.detail}</small>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -220,7 +222,7 @@ export default function SnoozePicker({
             <small>邮件会在所选时间自动回到收件箱</small>
           </span>
           <div>
-            <input
+            <Input
               type="datetime-local"
               aria-label="自定义稍后处理时间"
               value={customValue}
@@ -231,9 +233,9 @@ export default function SnoozePicker({
                 setError('');
               }}
  />
-            <button type="button" onClick={() => { void confirmCustom(); }} disabled={submitting}>
+            <Button variant="inherit" size="auto" type="button" onClick={() => { void confirmCustom(); }} disabled={submitting}>
               确定
-            </button>
+            </Button>
           </div>
           {error && <p role="alert">{error}</p>}
         </div>

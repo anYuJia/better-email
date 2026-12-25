@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Copy,
@@ -226,7 +227,7 @@ export default function AppTitlebar({
             <TitlebarDragRegion platform={platform} onToggleMaximize={() => { void toggleMaximize(); }} className="titlebar-left-drag" />
           )}
           {onToggleSidebarCollapse && (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="titlebar-sidebar-toggle"
               title={isSidebarCollapsed ? `展开侧边栏 (${sidebarShortcut})` : `折叠侧边栏 (${sidebarShortcut})`}
@@ -239,7 +240,7 @@ export default function AppTitlebar({
               ) : (
                 <PanelLeftClose size={18}  aria-hidden="true" />
               )}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -264,7 +265,7 @@ export default function AppTitlebar({
           {isNativeTitlebar && (
             <TitlebarDragRegion platform={platform} onToggleMaximize={() => { void toggleMaximize(); }} className="titlebar-right-drag" />
           )}
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className={isRefreshing ? 'titlebar-refresh refreshing' : 'titlebar-refresh'}
             aria-label="刷新邮件"
@@ -274,7 +275,7 @@ export default function AppTitlebar({
             onClick={onRefresh}
  >
             <RefreshCw size={16} aria-hidden="true" className={isRefreshing ? 'animate-spin' : ''} />
-          </button>
+          </Button>
           {isRefreshing && (
             <span className="titlebar-sync-status" role="status" aria-live="polite">
               {refreshNotice || '同步中'}
@@ -282,7 +283,7 @@ export default function AppTitlebar({
           )}
           {platform === 'windows' && (
             <div className="window-controls" aria-label="窗口控制">
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="window-control"
                 aria-label="最小化"
@@ -293,8 +294,8 @@ export default function AppTitlebar({
                 }}
  >
                 <Minus size={16}  aria-hidden="true" />
-              </button>
-              <button
+              </Button>
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="window-control"
                 aria-label={isMaximized ? '还原' : '最大化'}
@@ -304,8 +305,8 @@ export default function AppTitlebar({
                 {isMaximized
                   ? <Copy size={16}  aria-hidden="true" />
                   : <Square size={16}  aria-hidden="true" />}
-              </button>
-              <button
+              </Button>
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="window-control window-control-close"
                 aria-label="关闭"
@@ -316,7 +317,7 @@ export default function AppTitlebar({
                 }}
  >
                 <X size={16}  aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           )}
         </div>

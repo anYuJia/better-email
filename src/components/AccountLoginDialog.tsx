@@ -1,3 +1,5 @@
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ChevronDown,
@@ -201,7 +203,7 @@ export default function AccountLoginDialog({
             <span>邮箱地址</span>
             <span className="account-login-input-wrap">
               <Mail size={16} aria-hidden="true" />
-              <input
+              <Input
                 ref={emailInputRef}
                 autoComplete="email"
                 inputMode="email"
@@ -217,7 +219,7 @@ export default function AccountLoginDialog({
             <span>{secretLabel}</span>
             <span className="account-login-input-wrap">
               <ShieldCheck size={16} aria-hidden="true" />
-              <input
+              <Input
                 autoComplete="current-password"
                 type={secretVisible ? 'text' : 'password'}
                 value={secret}
@@ -228,7 +230,7 @@ export default function AccountLoginDialog({
                 placeholder={secretPlaceholder}
                 aria-invalid={Boolean(error)}
  />
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="account-login-icon-button"
                 aria-label={secretVisible ? '隐藏授权码' : '显示授权码'}
@@ -237,7 +239,7 @@ export default function AccountLoginDialog({
                 onClick={() => setSecretVisible((current) => !current)}
  >
                 {secretVisible ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+              </Button>
             </span>
           </label>
 
@@ -246,7 +248,7 @@ export default function AccountLoginDialog({
               <strong>{matchedPreset?.label ?? '自定义邮箱'}</strong>
               <small>{matchedPreset?.hint ?? '可在服务器设置中调整收信与发信地址'}</small>
             </span>
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="account-login-disclosure"
               aria-expanded={manualSettingsOpen}
@@ -254,7 +256,7 @@ export default function AccountLoginDialog({
  >
               服务器设置
               <ChevronDown size={16} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
 
           {manualSettingsOpen && (
@@ -289,7 +291,7 @@ export default function AccountLoginDialog({
               </div>
               <label className="account-login-field">
                 <span>收信服务器</span>
-                <input
+                <Input
                   value={form.imap_host}
                   onChange={(event) => onFormChange({ ...form, imap_host: event.target.value })}
                   placeholder="imap.example.com:993"
@@ -297,7 +299,7 @@ export default function AccountLoginDialog({
               </label>
               <label className="account-login-field">
                 <span>发信服务器</span>
-                <input
+                <Input
                   value={form.smtp_host}
                   onChange={(event) => onFormChange({ ...form, smtp_host: event.target.value })}
                   placeholder="smtp.example.com:465"
@@ -308,10 +310,10 @@ export default function AccountLoginDialog({
 
           {error && <p className="account-login-error" role="alert">{error}</p>}
 
-          <button className="account-login-submit" type="submit" disabled={!canSubmit || submitting}>
+          <Button variant="inherit" size="auto" className="account-login-submit" type="submit" disabled={!canSubmit || submitting}>
             {submitting ? <LoaderCircle className="account-login-spinner" size={18} /> : <Mail size={18} />}
             <span>{submitting ? submittingStage || '正在登录' : '登录并同步'}</span>
-          </button>
+          </Button>
         </form>
 
         <footer>

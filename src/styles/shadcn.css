@@ -1,0 +1,61 @@
+/*
+ * shadcn/ui (Base UI) × Better Email design tokens
+ *
+ * The application already owns a complete semantic token layer. Tailwind v4 is
+ * imported WITHOUT its preflight so existing mail surfaces keep their geometry;
+ * these tokens only expose the same roles to shadcn/ui utilities. Only the
+ * components in src/components/ui consume them.
+ */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tw-animate-css';
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --font-sans: var(--ui-font-sans);
+  --font-heading: var(--ui-font-sans);
+
+  --color-background: var(--ui-bg);
+  --color-foreground: var(--ui-text);
+  --color-card: var(--ui-surface);
+  --color-card-foreground: var(--ui-text);
+  --color-popover: var(--ui-surface);
+  --color-popover-foreground: var(--ui-text);
+  --color-primary: var(--ui-accent);
+  --color-primary-foreground: var(--ui-text-on-accent);
+  --color-secondary: var(--ui-surface-muted);
+  --color-secondary-foreground: var(--ui-text);
+  --color-muted: var(--ui-surface-muted);
+  --color-muted-foreground: var(--ui-text-secondary);
+  --color-accent-foreground: var(--ui-text);
+  --color-destructive: var(--ui-danger);
+  --color-destructive-foreground: var(--ui-text-on-accent);
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-border-strong);
+  --color-ring: var(--color-focus);
+  --color-sidebar: var(--ui-sidebar);
+  --color-sidebar-foreground: var(--ui-text);
+  --color-sidebar-primary: var(--ui-accent);
+  --color-sidebar-primary-foreground: var(--ui-text-on-accent);
+  --color-sidebar-accent: var(--ui-control-hover);
+  --color-sidebar-accent-foreground: var(--ui-text);
+  --color-sidebar-border: var(--ui-border);
+  --color-sidebar-ring: var(--color-focus);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: var(--ui-radius-control);
+  --radius-xl: var(--ui-radius-modal);
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 999px;
+}
+
+@layer base {
+  /* Preflight is intentionally omitted. Match its box-sizing only inside the
+     migrated component kit so legacy and shadcn surfaces can coexist. */
+  :where([data-slot]):not(svg) {
+    box-sizing: border-box;
+  }
+}

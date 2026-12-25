@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useEffect, useState } from 'react';
 import type { OutboxItem } from '../../app/types';
 import { canCancelOutboxItem, outboxStatusLabel, outboxTimingLabel } from '../../app/uiConfig';
@@ -40,21 +41,21 @@ export default function ReaderDeliveryStatus({ item, onResolve, onCancel, onRepa
       </div>
       {(authenticationFailure && onRepairCredentials || canCancelOutboxItem(item.status) && onCancel) && (
         <div className="reader-delivery-actions">
-          {authenticationFailure && onRepairCredentials && <button type="button" onClick={onRepairCredentials}>检查账号设置</button>}
-          {canCancelOutboxItem(item.status) && onCancel && <button type="button" disabled={cancelling} onClick={async () => {
+          {authenticationFailure && onRepairCredentials && <Button variant="inherit" size="auto" type="button" onClick={onRepairCredentials}>检查账号设置</Button>}
+          {canCancelOutboxItem(item.status) && onCancel && <Button variant="inherit" size="auto" type="button" disabled={cancelling} onClick={async () => {
             setCancelling(true);
             setActionError('');
             try { await onCancel(item); }
             catch (error) { setActionError(`无法退回草稿：${error instanceof Error ? error.message : String(error)}`); }
             finally { setCancelling(false); }
-          }}>{cancelling ? '正在退回…' : '退回草稿'}</button>}
+          }}>{cancelling ? '正在退回…' : '退回草稿'}</Button>}
         </div>
       )}
       {actionError && <p role="alert">{actionError}</p>}
       {uncertain && onResolve && (
         <div className="reader-delivery-actions">
-          <button type="button" onClick={() => setConfirmation(true)}>我已核对，邮件已发出</button>
-          <button type="button" onClick={() => setConfirmation(false)}>我已核对，退回草稿</button>
+          <Button variant="inherit" size="auto" type="button" onClick={() => setConfirmation(true)}>我已核对，邮件已发出</Button>
+          <Button variant="inherit" size="auto" type="button" onClick={() => setConfirmation(false)}>我已核对，退回草稿</Button>
         </div>
       )}
       <ConfirmDialog

@@ -1,3 +1,5 @@
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { useRef, useState, type CSSProperties } from 'react';
 import {
   Pencil,
@@ -77,7 +79,7 @@ export default function ReaderLabelMenu({
           data-floating-menu-panel="true"
  >
           <div className="label-menu-add-section">
-            <input
+            <Input
               type="text"
               aria-label="新标签名称"
               placeholder="新建标签…"
@@ -101,7 +103,7 @@ export default function ReaderLabelMenu({
                   ['#6e7781', '灰色'],
                 ] as const
               ).map(([c, colorName]) => (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   key={c}
                   className={`color-dot-btn ${newLabelColor === c ? 'active' : ''}`}
@@ -112,7 +114,7 @@ export default function ReaderLabelMenu({
                   onClick={() => setNewLabelColor(c)}
  />
               ))}
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="label-add-submit-btn"
                 disabled={!newLabelName.trim()}
@@ -121,7 +123,7 @@ export default function ReaderLabelMenu({
                 onClick={handleCreateLabel}
  >
                 <Plus size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -137,7 +139,7 @@ export default function ReaderLabelMenu({
                   <div className="label-menu-item-row" key={label.id}>
                     {isEditing ? (
                       <div className="label-edit-inline">
-                        <input
+                        <Input
                           type="text"
                           aria-label={`修改标签 ${label.name} 的名称`}
                           value={editingLabelName}
@@ -150,22 +152,22 @@ export default function ReaderLabelMenu({
                           }}
  />
                         <div className="label-edit-actions">
-                          <button type="button" onClick={() => handleUpdateLabel(label.id)}>确定</button>
-                          <button type="button" onClick={() => setEditingLabelId(null)}>取消</button>
+                          <Button variant="inherit" size="auto" type="button" onClick={() => handleUpdateLabel(label.id)}>确定</Button>
+                          <Button variant="inherit" size="auto" type="button" onClick={() => setEditingLabelId(null)}>取消</Button>
                         </div>
                       </div>
                     ) : (
                       <>
-                        <button
+                        <Button variant="inherit" size="auto"
                           type="button"
                           className={`label-select-btn ${selectedLabels.includes(label.name) ? 'active' : ''}`}
                           onClick={() => onToggleLabel(label)}
  >
                           <span className="label-dot" style={{ background: label.color }} />
                           <span className="label-name-text">{label.name}</span>
-                        </button>
+                        </Button>
                         <div className="label-item-actions">
-                          <button
+                          <Button variant="inherit" size="auto"
                             type="button"
                             className="action-edit"
                             aria-label={`编辑标签 ${label.name}`}
@@ -177,8 +179,8 @@ export default function ReaderLabelMenu({
                             }}
  >
                             <Pencil size={16} aria-hidden="true" />
-                          </button>
-                          <button
+                          </Button>
+                          <Button variant="inherit" size="auto"
                             type="button"
                             className="action-delete"
                             aria-label={`删除标签 ${label.name}`}
@@ -191,7 +193,7 @@ export default function ReaderLabelMenu({
                             }}
  >
                             <Trash2 size={16} aria-hidden="true" />
-                          </button>
+                          </Button>
                         </div>
                       </>
                     )}

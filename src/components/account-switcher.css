@@ -24,7 +24,7 @@
 
 .account-switcher-trigger {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 14px;
+  grid-template-columns: minmax(0, 1fr) 16px;
   align-items: center;
   gap: 6px;
   width: 100%;
@@ -60,7 +60,7 @@
 /* The navigation identity has a distinct mark; settings retains its compact
  * scope selector and existing layout. */
 .account-switcher--identity .account-switcher-trigger {
-  grid-template-columns: 36px minmax(0, 1fr) 14px;
+  grid-template-columns: 36px minmax(0, 1fr) 16px;
   min-height: 48px;
   gap: 8px;
   padding: 5px 8px;
@@ -125,9 +125,9 @@
 }
 
 .account-switcher-chevron {
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
   color: var(--ui-text-tertiary);
   transition: var(--ui-transition-transform-quiet);
 }

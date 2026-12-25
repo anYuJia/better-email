@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import {
   RotateCcw,
   X,
@@ -36,17 +37,24 @@ export default function UndoSnackbarStack({
             <strong>{undoAction.title}</strong>
             <span>{undoAction.detail}</span>
           </div>
-          <button
+          <Button
             type="button"
-            className="undo-snackbar-action"
+            variant="default"
+            className="undo-snackbar-action h-auto"
             aria-label={`撤销${undoAction.title}`}
             onClick={onUndoAction}
- >
+          >
             撤销
-          </button>
-          <button type="button" className="undo-close" aria-label="关闭撤销提示" onClick={onDismissAction}>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="undo-close h-auto w-auto"
+            aria-label="关闭撤销提示"
+            onClick={onDismissAction}
+          >
             <X size={16} />
-          </button>
+          </Button>
         </section>
       )}
     </div>

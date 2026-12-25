@@ -1,4 +1,5 @@
 import type React from 'react';
+import { Badge } from '../../ui/badge';
 
 type SettingsBadgeProps = {
   tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
@@ -8,7 +9,8 @@ type SettingsBadgeProps = {
 };
 
 /**
- * Small status pill. Minimum 12px text.
+ * Small status pill rendered with the shared shadcn Badge primitive. Legacy
+ * `st-badge-*` tone hooks keep the semantic palette consistent across pages.
  */
 export default function SettingsBadge({
   tone = 'neutral',
@@ -16,9 +18,15 @@ export default function SettingsBadge({
   title,
   className = '',
 }: SettingsBadgeProps) {
+  const variant = tone === 'danger' ? 'destructive' : tone === 'neutral' ? 'secondary' : 'outline';
   return (
-    <span className={`st-badge st-badge-${tone} ${className}`.trim()} title={title}>
+    <Badge
+      variant={variant}
+      className={`st-badge st-badge-${tone} ${className}`.trim()}
+      data-tone={tone}
+      title={title}
+    >
       {children}
-    </span>
+    </Badge>
   );
 }

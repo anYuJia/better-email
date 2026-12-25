@@ -10,9 +10,9 @@
  *   如需重命名，改这里一处即可。
  *
  * 已知字形差异（Tabler 与 lucide 画法不同，已在真实尺寸下核对）：
- * - `ShieldCheck` / `ShieldAlert`：Tabler 把勾与感叹号画在盾牌右下外侧，
- *   16px 下算可读但不如 lucide 的"符号内置"清晰。如要更强，
- *   可换 `IconShieldCheckFilled`（实心，会偏离纯描边族）或 `IconCircleCheck`。
+ * - Tabler 的 `IconShieldCheck` / `IconShieldExclamation` 把勾、感叹号画在盾牌
+ *   右下外侧；在 16–18px 的正常阅读尺寸下，主体轮廓会被切成缺口，容易被看成
+ *   未加载完的圆环。因此安全语义保留完整盾牌轮廓，警示语义改用清晰可辨的三角。
  */
 import type { TablerIcon } from '@tabler/icons-react';
 
@@ -91,7 +91,7 @@ export {
   IconBallpen as PenLine,
   IconPencil as Pencil,
   IconPencil as Edit3,
-  IconLetterT as Type,
+  IconTextSize as Type,
   IconBold as Bold,
   IconItalic as Italic,
   IconUnderline as Underline,
@@ -116,6 +116,7 @@ export {
   IconFileUpload as FileUp,
   IconFileDownload as FileDown,
   IconFolderOpen as FolderOpen,
+  IconFolder as FolderOutline,
   IconFolderPlus as FolderPlus,
   IconFolderSymlink as FolderInput,
   IconDatabase as HardDrive,
@@ -131,8 +132,8 @@ export {
   IconAlertCircle as AlertCircle,
   IconAlertTriangle as AlertTriangle,
   IconCircleCheck as CheckCircle2,
-  IconShieldCheck as ShieldCheck,
-  IconShieldExclamation as ShieldAlert,
+  IconShield as ShieldCheck,
+  IconAlertTriangle as ShieldAlert,
   IconShieldOff as ShieldOff,
   IconRosetteDiscountCheck as BadgeCheck,
   IconKey as KeyRound,

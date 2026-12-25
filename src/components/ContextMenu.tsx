@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -175,7 +176,7 @@ function MenuItems({
           }
         } : undefined}
  >
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           role={item.selectionRole === 'radio'
             ? 'menuitemradio'
@@ -225,7 +226,7 @@ function MenuItems({
           </span>
           {item.shortcut && <kbd>{item.shortcut}</kbd>}
           {item.children?.length ? <ChevronRight className="context-menu-chevron" size={16} /> : null}
-        </button>
+        </Button>
         {item.children?.length ? (
           <div id={submenuId} className="context-submenu" role="menu" aria-label={item.label}>
             <MenuItems items={item.children} onClose={onClose} />

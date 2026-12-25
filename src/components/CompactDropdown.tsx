@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React from 'react';
 import {
   Check,
@@ -139,7 +140,7 @@ export default function CompactDropdown<Value extends string>({
         {options.map((option, index) => {
           const selected = option.id === value;
           return (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="menuitemradio"
               aria-checked={selected}
@@ -158,7 +159,7 @@ export default function CompactDropdown<Value extends string>({
                 {selected && <Check size={16} />}
               </span>
               <span>{option.label}</span>
-            </button>
+            </Button>
           );
         })}
       </div>

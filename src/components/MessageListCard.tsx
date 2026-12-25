@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   MoreHorizontal,
@@ -161,7 +162,7 @@ export default React.memo(function MessageListCard({
         openMessageMenuAt(event.clientX, event.clientY);
       }}
  >
-      <button
+      <Button variant="inherit" size="auto"
         ref={mainButtonRef}
         type="button"
         className="message-card-main"
@@ -191,7 +192,7 @@ export default React.memo(function MessageListCard({
         }}
  />
       {mobile && !isSelectionMode && (
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="message-mobile-menu-button"
           data-no-long-press="true"
@@ -204,7 +205,7 @@ export default React.memo(function MessageListCard({
           }}
  >
           <MoreHorizontal size={20}  aria-hidden="true" />
-        </button>
+        </Button>
       )}
       {!message.is_read && <span className="message-unread-dot" aria-hidden="true" />}
       <span className="message-leading" aria-hidden="true">

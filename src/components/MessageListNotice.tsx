@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { memo, type ComponentProps } from 'react';
 import AccountLoginRecovery from './AccountLoginRecovery';
 
@@ -41,7 +42,7 @@ function MessageListNotice({
       />
       {deleteRefreshError && <div className="message-list-refresh-error" role="alert">
         <span>{deleteRefreshError}</span>
-        <button type="button" onClick={onDeleteRefreshRetry}>重试刷新</button>
+        <Button variant="inherit" size="auto" type="button" onClick={onDeleteRefreshRetry}>重试刷新</Button>
       </div>}
     </>
   );

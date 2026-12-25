@@ -1,3 +1,6 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
 import {
   FileDown,
   FileUp,
@@ -336,14 +339,14 @@ export default function ContactAutomationSettings({
             <SettingsField className="settings-contact-search-field" label="搜索联系人">
               <div className="settings-contact-search">
                 <Search size={16} aria-hidden="true" />
-                <input
+                <Input
                   aria-label="搜索联系人"
                   value={contactQuery}
                   onChange={(event) => onContactQueryChange(event.target.value)}
                   placeholder="名称、邮箱或别名"
  />
                 {contactQuery && (
-                  <button
+                  <Button variant="inherit" size="auto"
                     type="button"
                     className="settings-contact-search-clear"
                     aria-label="清除搜索"
@@ -351,7 +354,7 @@ export default function ContactAutomationSettings({
                     onClick={() => onContactQueryChange('')}
  >
                     <X size={16} />
-                  </button>
+                  </Button>
                 )}
               </div>
             </SettingsField>
@@ -372,7 +375,7 @@ export default function ContactAutomationSettings({
             const hasDisplayName = Boolean(contact.name.trim());
             return (
               <div className="st-data-row contact-tool-row" key={contact.id}>
-                <button type="button" className="settings-contact-main" onClick={() => openDetails(contact)}>
+                <Button variant="inherit" size="auto" type="button" className="settings-contact-main" onClick={() => openDetails(contact)}>
                   <span className="settings-contact-avatar" aria-hidden="true">{contactInitial(contact)}</span>
                   <span className="settings-contact-copy">
                     <span className="settings-contact-name-line">
@@ -386,7 +389,7 @@ export default function ContactAutomationSettings({
                       {contact.message_count} 封往来
                     </span>
                   </span>
-                </button>
+                </Button>
                 <div className="contact-tool-actions">
                   <SettingsButton size="sm" variant="ghost" aria-label={`编辑 ${displayName}`} title="编辑联系人" icon={<Pencil size={16} />} onClick={() => openEdit(contact)}>
                     <span className="contact-action-label">编辑</span>
@@ -418,14 +421,14 @@ export default function ContactAutomationSettings({
             <header>
               <span className="settings-contact-dialog-mark"><UserPlus size={18} /></span>
               <span><strong id="contact-create-title">添加联系人</strong><small>填写姓名、邮箱和可选别名。</small></span>
-              <button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></button>
+              <Button variant="inherit" size="auto" type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></Button>
             </header>
             <div className="settings-contact-create-fields">
-              <SettingsField label="联系人名称"><input value={contactForm.name} onChange={(event) => { setCreateError(''); onContactFormChange({ ...contactForm, name: event.target.value }); }} placeholder="联系人名称" /></SettingsField>
-              <SettingsField label="邮箱地址"><input value={contactForm.email} onChange={(event) => { setCreateError(''); onContactFormChange({ ...contactForm, email: event.target.value }); }} placeholder="name@example.com" /></SettingsField>
+              <SettingsField label="联系人名称"><Input value={contactForm.name} onChange={(event) => { setCreateError(''); onContactFormChange({ ...contactForm, name: event.target.value }); }} placeholder="联系人名称" /></SettingsField>
+              <SettingsField label="邮箱地址"><Input value={contactForm.email} onChange={(event) => { setCreateError(''); onContactFormChange({ ...contactForm, email: event.target.value }); }} placeholder="name@example.com" /></SettingsField>
             </div>
             <SettingsField className="settings-contact-aliases" label="别名邮箱" error={contactAliasIssues.invalid.length > 0 || contactAliasIssues.duplicatesWithin.length > 0 || contactAliasIssues.takenByOther.length > 0 ? aliasIssueText : undefined} hint={contactAliasIssues.invalid.length === 0 && contactAliasIssues.duplicatesWithin.length === 0 && contactAliasIssues.takenByOther.length === 0 ? '可用逗号、分号或换行分隔多个别名。' : undefined}>
-              <textarea rows={2} value={contactFormAliases} onChange={(event) => { setCreateError(''); onContactFormAliasesChange(event.target.value); }} placeholder="alias@example.com" />
+              <Textarea rows={2} value={contactFormAliases} onChange={(event) => { setCreateError(''); onContactFormAliasesChange(event.target.value); }} placeholder="alias@example.com" />
             </SettingsField>
             <SettingsSwitch label="设为 VIP" description="可配合通知策略只提醒重要联系人" checked={contactForm.vip} onChange={(vip) => { setCreateError(''); onContactFormChange({ ...contactForm, vip }); }} />
             {createError && <p className="settings-contact-save-error" role="alert">{createError}</p>}
@@ -442,7 +445,7 @@ export default function ContactAutomationSettings({
             <header>
               <span className="settings-contact-dialog-mark"><Users size={18} /></span>
               <span><strong id="contact-details-title">{selectedContact.name || selectedContact.email}</strong><small>{selectedContact.vip ? 'VIP 联系人' : '联系人详情'}</small></span>
-              <button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></button>
+              <Button variant="inherit" size="auto" type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></Button>
             </header>
             <dl className="settings-contact-details">
               <div className="settings-contact-detail-primary">
@@ -479,16 +482,16 @@ export default function ContactAutomationSettings({
           if (event.target === event.currentTarget) closeContactDialog();
         }}>
           <section ref={(node) => { dialogRef.current = node; }} className="settings-contact-dialog contact-edit-form" role="dialog" aria-modal="true" aria-labelledby="contact-edit-title">
-            <header><span className="settings-contact-dialog-mark"><Pencil size={18} /></span><span><strong id="contact-edit-title">编辑联系人</strong><small>修改显示名称与别名邮箱</small></span><button type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></button></header>
+            <header><span className="settings-contact-dialog-mark"><Pencil size={18} /></span><span><strong id="contact-edit-title">编辑联系人</strong><small>修改显示名称与别名邮箱</small></span><Button variant="inherit" size="auto" type="button" className="settings-contact-dialog-close" aria-label="关闭" onClick={closeContactDialog}><X size={18} /></Button></header>
             <div className="settings-contact-edit-email" role="group" aria-label="主邮箱">
               <span className="settings-contact-edit-email-label">主邮箱</span>
               <strong className="settings-contact-edit-email-value">{selectedContact.email}</strong>
             </div>
             <SettingsField label="显示名称" htmlFor="contact-edit-name">
-              <input id="contact-edit-name" value={editName} onChange={(event) => onEditNameChange(event.target.value)} placeholder="显示名称" />
+              <Input id="contact-edit-name" value={editName} onChange={(event) => onEditNameChange(event.target.value)} placeholder="显示名称" />
             </SettingsField>
             <SettingsField label="别名邮箱" error={editAliasIssues.invalid.length > 0 || editAliasIssues.duplicatesWithin.length > 0 || editAliasIssues.takenByOther.length > 0 ? editAliasIssueText : undefined} hint={editAliasIssues.invalid.length === 0 && editAliasIssues.duplicatesWithin.length === 0 && editAliasIssues.takenByOther.length === 0 ? '可用逗号、分号或换行分隔多个别名。' : undefined}>
-              <textarea rows={2} value={editAliases} onChange={(event) => onEditAliasesChange(event.target.value)} placeholder="alias@example.com" />
+              <Textarea rows={2} value={editAliases} onChange={(event) => onEditAliasesChange(event.target.value)} placeholder="alias@example.com" />
             </SettingsField>
             {createError && <p className="settings-contact-save-error" role="alert">{createError}</p>}
             <footer><SettingsButton onClick={closeContactDialog}>取消</SettingsButton><SettingsButton variant="primary" disabled={editAliasIssues.invalid.length > 0 || editAliasIssues.duplicatesWithin.length > 0 || editAliasIssues.takenByOther.length > 0} onClick={async () => { try { await onSaveContactOverride(selectedContact); closeContactDialog(); } catch (error) { setCreateError(error instanceof Error ? error.message : String(error)); } }}>保存</SettingsButton></footer>

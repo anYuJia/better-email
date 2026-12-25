@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import {
   Mail,
   X,
@@ -86,7 +87,7 @@ export default function ComposerCloseConfirmDialog({
             <strong id={titleId}>保存这封邮件？</strong>
             <small>当前内容还未保存到草稿箱</small>
           </span>
-          <button
+          <Button variant="inherit" size="auto"
             className="dialog-card-close"
             type="button"
             title="关闭"
@@ -95,7 +96,7 @@ export default function ComposerCloseConfirmDialog({
             onClick={handleClose}
  >
             <X size={18} />
-          </button>
+          </Button>
         </header>
         <p id={descriptionId} className="composer-close-dialog-description">
           保存后可随时从草稿箱继续编辑。恢复点仅用于意外关闭，不能代替草稿。
@@ -106,7 +107,7 @@ export default function ComposerCloseConfirmDialog({
           </div>
         )}
         <footer className="composer-close-dialog-actions">
-          <button
+          <Button variant="inherit" size="auto"
             ref={continueButtonRef}
             className="dialog-button dialog-button-secondary"
             type="button"
@@ -114,23 +115,23 @@ export default function ComposerCloseConfirmDialog({
             onClick={handleClose}
  >
             继续编辑
-          </button>
-          <button
+          </Button>
+          <Button variant="inherit" size="auto"
             className="dialog-button dialog-button-danger-secondary"
             type="button"
             disabled={pending}
             onClick={onDiscard}
  >
             舍弃并关闭
-          </button>
-          <button
+          </Button>
+          <Button variant="inherit" size="auto"
             className="dialog-button dialog-button-primary"
             type="button"
             disabled={pending}
             onClick={() => { void handleSaveDraft(); }}
  >
             {pending ? '正在保存…' : '保存并关闭'}
-          </button>
+          </Button>
         </footer>
       </section>
     </div>

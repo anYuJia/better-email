@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import {
   CalendarDays,
@@ -152,7 +153,7 @@ function TimeSelect({ active, ariaLabel, value, options, onChange }: TimeSelectP
 
   return (
     <div className="composer-schedule-time-select" ref={rootRef}>
-      <button
+      <Button variant="inherit" size="auto"
         ref={triggerRef}
         type="button"
         role="combobox"
@@ -169,11 +170,11 @@ function TimeSelect({ active, ariaLabel, value, options, onChange }: TimeSelectP
         }}
  >
         {pad(value)}
-      </button>
+      </Button>
       {visible && (
         <div id={listboxId} className="composer-schedule-time-options" role="listbox" aria-label={ariaLabel}>
           {options.map((option) => (
-            <button
+            <Button variant="inherit" size="auto"
               key={option}
               type="button"
               role="option"
@@ -185,7 +186,7 @@ function TimeSelect({ active, ariaLabel, value, options, onChange }: TimeSelectP
               }}
  >
               {pad(option)}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -349,26 +350,26 @@ export default function ComposerSchedulePicker({
           <small>确认后才会更新邮件草稿</small>
         </div>
         <div className="composer-schedule-picker-actions">
-          <button type="button" className="composer-schedule-picker-today" onClick={() => {
+          <Button variant="inherit" size="auto" type="button" className="composer-schedule-picker-today" onClick={() => {
             const today = new Date();
             setViewMonth(startOfMonth(today));
             setDraftDate(dateKey(today));
             setError('');
-          }}>今天</button>
-          <button type="button" className="composer-schedule-picker-confirm" onClick={confirmSchedule}>
+          }}>今天</Button>
+          <Button variant="inherit" size="auto" type="button" className="composer-schedule-picker-confirm" onClick={confirmSchedule}>
             <Check size={18} aria-hidden="true" />确定
-          </button>
+          </Button>
         </div>
       </header>
 
       <div className="composer-schedule-picker-monthbar">
-        <button type="button" aria-label="上个月" onClick={() => setViewMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}>
+        <Button variant="inherit" size="auto" type="button" aria-label="上个月" onClick={() => setViewMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}>
           <ChevronLeft size={18} />
-        </button>
+        </Button>
         <strong>{monthLabel}</strong>
-        <button type="button" aria-label="下个月" onClick={() => setViewMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}>
+        <Button variant="inherit" size="auto" type="button" aria-label="下个月" onClick={() => setViewMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}>
           <ChevronRight size={18} />
-        </button>
+        </Button>
       </div>
 
       <div className="composer-schedule-picker-weekdays" aria-hidden="true">
@@ -381,7 +382,7 @@ export default function ComposerSchedulePicker({
           const isToday = key === dateKey(new Date());
           const isSelected = key === draftDate;
           return (
-            <button
+            <Button variant="inherit" size="auto"
               key={key}
               type="button"
               role="gridcell"
@@ -396,7 +397,7 @@ export default function ComposerSchedulePicker({
               }}
  >
               {day.getDate()}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -416,7 +417,7 @@ export default function ComposerSchedulePicker({
   return (
     <span className={`composer-schedule-picker${className ? ` ${className}` : ''}`}>
       {showTrigger && (
-        <button
+        <Button variant="inherit" size="auto"
           ref={triggerRef}
           type="button"
           className={`composer-schedule-picker-trigger${committedDate ? ' is-set' : ''}`}
@@ -433,7 +434,7 @@ export default function ComposerSchedulePicker({
               <span className="composer-schedule-label-compact">{compactTriggerLabel}</span>
             </>
           ) : <span>{triggerLabel ?? displayValue(committedDate)}</span>}
-        </button>
+        </Button>
       )}
       {present && createPortal(picker, document.body)}
     </span>

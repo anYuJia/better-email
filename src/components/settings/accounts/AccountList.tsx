@@ -1,3 +1,4 @@
+import { Button } from '../../ui/button';
 import { memo } from 'react';
 import {
   AtSign,
@@ -37,7 +38,7 @@ const AccountRow = memo(function AccountRow({
       role="listitem"
       aria-current={active ? 'true' : undefined}
  >
-      <button
+      <Button variant="inherit" size="auto"
         type="button"
         className="settings-account-row-main"
         aria-pressed={active}
@@ -52,7 +53,7 @@ const AccountRow = memo(function AccountRow({
           <strong>{account.display_name || account.email}</strong>
           <span>{account.email}</span>
         </span>
-      </button>
+      </Button>
       <span className="settings-account-row-meta">
         <span>{providerLabel}</span>
         {account.is_default && <em>默认</em>}

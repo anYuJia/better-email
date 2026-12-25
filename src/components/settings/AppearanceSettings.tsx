@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   Monitor,
   Moon,
@@ -97,7 +98,7 @@ export default function AppearanceSettings({
               const Icon = option.icon;
               const active = themeMode === option.value;
               return (
-                <button
+                <Button variant="inherit" size="auto"
                   key={option.value}
                   type="button"
                   className={active ? 'settings-theme-option active' : 'settings-theme-option'}
@@ -111,7 +112,7 @@ export default function AppearanceSettings({
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{option.label}</span>
-                </button>
+                </Button>
               );
             })}
           </div>

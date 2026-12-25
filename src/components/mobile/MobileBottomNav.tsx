@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   PenLine,
 } from '../icons';
@@ -15,12 +16,12 @@ type MobileBottomNavProps = {
 export default function MobileBottomNav({ onCompose, onComposeIntent }: MobileBottomNavProps) {
   return (
     <div className="mobile-bottom-nav" role="group" aria-label="邮件快捷操作">
-      <button type="button" className="mobile-bottom-compose" aria-label="写邮件" onClick={onCompose} onPointerDown={onComposeIntent} onFocus={onComposeIntent}>
+      <Button variant="inherit" size="auto" type="button" className="mobile-bottom-compose" aria-label="写邮件" onClick={onCompose} onPointerDown={onComposeIntent} onFocus={onComposeIntent}>
         <span className="mobile-bottom-compose-icon">
           <PenLine size={20}  aria-hidden="true" />
         </span>
         <span>写邮件</span>
-      </button>
+      </Button>
     </div>
   );
 }

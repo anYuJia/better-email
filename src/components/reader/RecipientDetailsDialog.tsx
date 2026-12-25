@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -68,7 +69,7 @@ export default function RecipientDetailsDialog({ groups, onClose }: RecipientDet
             <strong id={titleId}>收件人详情</strong>
             <small>共 {addressCount} 个地址</small>
           </span>
-          <button
+          <Button variant="inherit" size="auto"
             ref={closeRef}
             className="dialog-card-close"
             type="button"
@@ -77,7 +78,7 @@ export default function RecipientDetailsDialog({ groups, onClose }: RecipientDet
             onClick={onClose}
  >
             <X size={18} />
-          </button>
+          </Button>
         </header>
 
         <div className="recipient-details-groups">
@@ -92,9 +93,9 @@ export default function RecipientDetailsDialog({ groups, onClose }: RecipientDet
         </div>
 
         <footer>
-          <button className="dialog-button dialog-button-secondary" type="button" onClick={onClose}>
+          <Button variant="inherit" size="auto" className="dialog-button dialog-button-secondary" type="button" onClick={onClose}>
             关闭
-          </button>
+          </Button>
         </footer>
       </section>
     </div>,

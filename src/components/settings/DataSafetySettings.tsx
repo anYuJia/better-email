@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -134,7 +135,7 @@ export default function DataSafetySettings({
  >
                   {effectiveDir || '正在读取…'}
                 </span>
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="icon-only-action"
                   aria-label={copyState === 'copied' ? '已复制' : '复制完整路径'}
@@ -143,7 +144,7 @@ export default function DataSafetySettings({
                   onClick={() => { copyDownloadDirPath().catch(() => undefined); }}
  >
                   {copyState === 'copied' ? <Check size={16} /> : <Copy size={16} />}
-                </button>
+                </Button>
               </span>
             )}
             control={(

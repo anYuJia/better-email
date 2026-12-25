@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { anchoredScrollTop } from './messageListAnchor';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -701,7 +702,7 @@ export default function MessageListView({
       {refreshError && (
         <div className="message-list-refresh-error" role="alert">
           <span>刷新未完成：{refreshError}</span>
-          <button type="button" disabled={pullRefreshing} onClick={() => { void runRefresh(); }}>重试刷新</button>
+          <Button variant="inherit" size="auto" type="button" disabled={pullRefreshing} onClick={() => { void runRefresh(); }}>重试刷新</Button>
         </div>
       )}
       {messages.length > 0 && (
@@ -847,7 +848,7 @@ export default function MessageListView({
                 loadMoreStatus ? ` · ${loadMoreStatus}` : (
                   <>
                     {' · '}
-                    <button
+                    <Button variant="inherit" size="auto"
                       type="button"
                       className="btn-load-more"
                       disabled={Boolean(loadMoreStatus)}
@@ -877,7 +878,7 @@ export default function MessageListView({
                       }}
  >
                       加载更多
-                    </button>
+                    </Button>
                   </>
                 )
               ) : ' · 已到底'}
@@ -905,18 +906,18 @@ export default function MessageListView({
           </span>
           <div className="empty-state-actions">
             {query.trim() && onExpandSearch && (
-              <button type="button" className="mailbox-expand-search" onClick={onExpandSearch}>
+              <Button variant="inherit" size="auto" type="button" className="mailbox-expand-search" onClick={onExpandSearch}>
                 在全部账号中搜索
-              </button>
+              </Button>
             )}
             {(query.trim() || filter !== 'all') && (
-              <button type="button" onClick={onClearSearchAndFilter}>
+              <Button variant="inherit" size="auto" type="button" onClick={onClearSearchAndFilter}>
                 清空搜索和筛选
-              </button>
+              </Button>
             )}
-            <button type="button" disabled={pullRefreshing} onClick={() => { void runRefresh(); }}>
+            <Button variant="inherit" size="auto" type="button" disabled={pullRefreshing} onClick={() => { void runRefresh(); }}>
               刷新邮箱
-            </button>
+            </Button>
           </div>
         </div>
       )}

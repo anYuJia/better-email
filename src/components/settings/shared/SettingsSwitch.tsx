@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
 import type React from 'react';
+import { Switch } from '../../ui/switch';
 
 type SettingsSwitchProps = {
   checked: boolean;
@@ -15,8 +15,8 @@ type SettingsSwitchProps = {
 };
 
 /**
- * Accessible switch built on a real checkbox input. Replaces the legacy
- * `.checkbox-row` markup.
+ * Settings switch: shadcn/Base UI Switch (role="switch") with the existing
+ * settings row typography and search highlighting hooks.
  */
 export default function SettingsSwitch({
   checked,
@@ -29,28 +29,21 @@ export default function SettingsSwitch({
   searchControl,
   className = '',
 }: SettingsSwitchProps) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (inputRef.current) inputRef.current.indeterminate = indeterminate;
-  }, [indeterminate]);
-
   return (
     <label className={`st-switch${indeterminate ? ' is-indeterminate' : ''} ${className}`.trim()}>
       <span className="st-switch-copy">
         <strong>{label}</strong>
         {description != null && <small>{description}</small>}
       </span>
-      <input
-        ref={inputRef}
-        type="checkbox"
+      <Switch
+        className="st-switch-control"
         checked={checked}
         disabled={disabled}
         aria-label={ariaLabel}
-        data-settings-search-control={searchControl}
         aria-checked={indeterminate ? 'mixed' : checked}
+        data-settings-search-control={searchControl}
         data-indeterminate={indeterminate ? 'true' : undefined}
-        onChange={(event) => onChange(event.target.checked)}
+        onCheckedChange={(nextChecked) => onChange(nextChecked)}
       />
     </label>
   );

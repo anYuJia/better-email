@@ -911,6 +911,7 @@
 
 .settings-modal .settings-provider-advanced > .settings-animated-disclosure-trigger > span {
   min-width: 0;
+  flex: 1 1 auto;
   display: grid;
   gap: 2px;
 }
@@ -959,12 +960,69 @@
   background: transparent;
 }
 
+.settings-modal .settings-provider-server-advanced .st-field-grid .custom-select-menu {
+  width: 100%;
+}
+
 .settings-modal .st-section-body > .settings-provider-server-advanced.is-open > .settings-animated-disclosure-trigger {
   border-bottom: 1px solid var(--st-border);
 }
 
 .settings-modal .settings-provider-advanced-content .tool-panel {
   margin: 0;
+}
+
+/* shadcn/Base UI Select: keep the same field geometry as shared settings
+   controls. The settings foundation button reset is intentionally overridden
+   for this primitive; its popup is portaled outside this surface. */
+.settings-modal .provider-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--st-control-height);
+  height: var(--st-control-height);
+  padding: 0 12px;
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-sm);
+  background: var(--st-surface);
+  color: var(--st-text);
+  font-size: var(--st-font-size-secondary);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: var(--ui-transition-fast-color-background-border);
+}
+
+.settings-modal .provider-select-trigger--compact {
+  width: fit-content;
+  min-width: 88px;
+}
+
+.settings-modal .provider-select-trigger--wide {
+  width: 100%;
+}
+
+.settings-modal .provider-select-trigger:hover,
+.settings-modal .provider-select-trigger[data-popup-open] {
+  border-color: var(--st-border-strong);
+  background: var(--st-surface);
+}
+
+.settings-modal .provider-select-trigger[data-popup-open] {
+  background: var(--st-surface-subtle);
+}
+
+.settings-modal .provider-select-trigger [data-slot="select-value"] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-modal .provider-select-trigger > svg {
+  color: var(--st-text-secondary);
 }
 
 /* Keep authentication cards aligned with the surrounding page sections. */

@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -539,22 +540,22 @@ export default function ComposerWindow({
         {...(!open || !minimized ? { inert: '' } : {})}
  >
         <section className="composer-minimized" aria-label="已最小化的新邮件">
-          <button ref={minimizedRestoreRef} className="composer-mini-main" type="button" onClick={onRestore}>
+          <Button variant="inherit" size="auto" ref={minimizedRestoreRef} className="composer-mini-main" type="button" onClick={onRestore}>
             <Mail size={18} />
             <span>
               <strong>{title}</strong>
               <small>{draft.to.trim() || '未填写收件人'}</small>
             </span>
-          </button>
+          </Button>
           <div className="composer-mini-actions">
-            <button type="button" onClick={onRestore} aria-label="展开写信窗口">
+            <Button variant="inherit" size="auto" type="button" onClick={onRestore} aria-label="展开写信窗口">
               <Maximize2 size={18} />
               展开
-            </button>
-            <button type="button" onClick={requestClose} aria-label="关闭写信窗口">
+            </Button>
+            <Button variant="inherit" size="auto" type="button" onClick={requestClose} aria-label="关闭写信窗口">
               <X size={18} />
               关闭
-            </button>
+            </Button>
           </div>
         </section>
       </aside>
@@ -656,12 +657,12 @@ export default function ComposerWindow({
                   <CheckCircle2 size={18} aria-hidden="true" style={{ visibility: autosaveLabel === '草稿已保存' ? 'visible' : 'hidden' }} />
                   {autosaveLabel}
                   {saveFailed && onRetryAutosave && (
-                    <button type="button" onClick={onRetryAutosave}>重试</button>
+                    <Button variant="inherit" size="auto" type="button" onClick={onRetryAutosave}>重试</Button>
                   )}
                 </span>
               </span>
               <div className="composer-header-actions">
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="composer-contact-toggle"
                   aria-label="切换联系人面板"
@@ -681,15 +682,15 @@ export default function ComposerWindow({
  >
                   <UsersRound size={18} aria-hidden="true" />
                   <span>联系人</span>
-                </button>
+                </Button>
                 {!standaloneWindow && (
                   <>
-                    <button type="button" onClick={() => { flushPendingRef.current?.(); editingSession.capture(); onMinimize(); }} aria-label="收起写信" title="收起写信">
+                    <Button variant="inherit" size="auto" type="button" onClick={() => { flushPendingRef.current?.(); editingSession.capture(); onMinimize(); }} aria-label="收起写信" title="收起写信">
                       <PanelBottomClose size={18} aria-hidden="true" />
-                    </button>
-                    <button type="button" onClick={requestClose} aria-label="关闭写信窗口" title="关闭写信窗口">
+                    </Button>
+                    <Button variant="inherit" size="auto" type="button" onClick={requestClose} aria-label="关闭写信窗口" title="关闭写信窗口">
                       <X size={18} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -844,19 +845,19 @@ export default function ComposerWindow({
                       triggerLabel={`将于 ${formatScheduleLabel(draft.send_at)} 发送`}
                       compactTriggerLabel={formatScheduleLabel(draft.send_at)}
  />
-                    <button
+                    <Button variant="inherit" size="auto"
                       type="button"
                       className="composer-schedule-clear"
                       aria-label="取消定时发送"
                       onClick={() => setScheduleClearConfirmOpen(true)}
  >
                       <X size={18} aria-hidden="true" />
-                    </button>
+                    </Button>
                     {scheduleClearConfirmOpen && (
                       <div className="composer-schedule-clear-confirm" role="alertdialog" aria-label="取消定时发送确认">
                         <span>取消定时发送？</span>
-                        <button type="button" onClick={() => setScheduleClearConfirmOpen(false)}>保留定时</button>
-                        <button
+                        <Button variant="inherit" size="auto" type="button" onClick={() => setScheduleClearConfirmOpen(false)}>保留定时</Button>
+                        <Button variant="inherit" size="auto"
                           type="button"
                           className="is-danger"
                           onClick={() => {
@@ -865,7 +866,7 @@ export default function ComposerWindow({
                           }}
  >
                           确认取消
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -880,7 +881,7 @@ export default function ComposerWindow({
  />
                 )}
                 <div className="composer-send-split">
-                  <button
+                  <Button variant="inherit" size="auto"
                     type="button"
                     className="composer-send-primary"
                     disabled={composerBusy}
@@ -895,8 +896,8 @@ export default function ComposerWindow({
                         <span className="composer-send-label-compact">定时发送</span>
                       </>
                     ) : '发送')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="inherit" size="auto"
                     type="button"
                     className="composer-send-menu-trigger"
                     ref={scheduleAnchorRef}
@@ -907,7 +908,7 @@ export default function ComposerWindow({
                     onClick={() => setSendMenuOpen((current) => !current)}
  >
                     <ChevronDown size={18} aria-hidden="true" />
-                  </button>
+                  </Button>
                   {surfaceActive && sendMenuOpen && (
                     <div
                       ref={sendMenuRef}
@@ -915,15 +916,15 @@ export default function ComposerWindow({
                       role="menu"
                       aria-label="发送选项"
  >
-                      <button ref={(element) => { if (element) sendMenuItemRefs.current[0] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onSendDraft(); }}>
+                      <Button variant="inherit" size="auto" ref={(element) => { if (element) sendMenuItemRefs.current[0] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onSendDraft(); }}>
                         立即发送
-                      </button>
-                      <button ref={(element) => { if (element) sendMenuItemRefs.current[1] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onQueueDraft(); }}>
+                      </Button>
+                      <Button variant="inherit" size="auto" ref={(element) => { if (element) sendMenuItemRefs.current[1] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onQueueDraft(); }}>
                         发件箱
-                      </button>
-                      <button ref={(element) => { if (element) sendMenuItemRefs.current[2] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); setScheduleOpenRequest((current) => current + 1); }}>
+                      </Button>
+                      <Button variant="inherit" size="auto" ref={(element) => { if (element) sendMenuItemRefs.current[2] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); setScheduleOpenRequest((current) => current + 1); }}>
                         定时发送…
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -953,7 +954,7 @@ export default function ComposerWindow({
           )}
         </div>
         {floating && (
-          <button type="button" className="composer-resize-handle" aria-label="调整写信窗口大小"
+          <Button variant="inherit" size="auto" type="button" className="composer-resize-handle" aria-label="调整写信窗口大小"
             title="拖动调整大小；方向键微调，Home 恢复默认"
             onPointerDown={geometry.beginResize} onKeyDown={geometry.resizeWithKeyboard} />
         )}

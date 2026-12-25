@@ -82,11 +82,11 @@ describe('AiServiceSettings', () => {
     const onNotify = vi.fn();
     seedConfig({ enabled: false, serviceType: 'http' });
     render(<AiServiceSettings onNotify={onNotify} />);
-    await waitFor(() => expect((screen.getByRole('checkbox', { name: /启用 AI 功能/ }) as HTMLInputElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole('checkbox', { name: /启用 AI 功能/ }));
+    await waitFor(() => expect(screen.getByRole('switch', { name: /启用 AI 功能/ }).hasAttribute('data-disabled')).toBe(false));
+    fireEvent.click(screen.getByRole('switch', { name: /启用 AI 功能/ }));
 
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('AI 服务设置已保存。', 'success'));
-    expect((screen.getByRole('checkbox', { name: /启用 AI 功能/ }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole('switch', { name: /启用 AI 功能/ }).hasAttribute('data-checked')).toBe(true);
   });
 
   it('routes connection success and failure through the shared notification callback', async () => {

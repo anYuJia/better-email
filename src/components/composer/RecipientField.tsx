@@ -1,3 +1,5 @@
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import {
@@ -324,7 +326,7 @@ export default function RecipientField({
           {chips.map((chip, index) => (
             <span className="composer-recipient-chip" key={`${chip}-${index}`}>
               <span className="composer-recipient-chip-copy" title={chip}>{chipDisplayName(chip)}</span>
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 aria-label={`移除 ${chip}`}
                 onMouseDown={(event) => {
@@ -338,10 +340,10 @@ export default function RecipientField({
                 }}
  >
                 <X size={18} />
-              </button>
+              </Button>
             </span>
           ))}
-          <input
+          <Input
             id={inputId}
             ref={inputRef}
             autoComplete="off"
@@ -392,7 +394,7 @@ export default function RecipientField({
  >
           <span aria-hidden="true">匹配联系人</span>
           {matches.map((contact, index) => (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="option"
               tabIndex={-1}
@@ -409,7 +411,7 @@ export default function RecipientField({
  >
               <strong>{contact.name || contact.email}</strong>
               {contact.name && <small>{contact.email}</small>}
-            </button>
+            </Button>
           ))}
         </div>
       )}

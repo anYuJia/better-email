@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -433,7 +434,7 @@ export default function FirstRunOnboarding({
                 <strong>保存失败</strong>
                 <small>{saveError}</small>
               </span>
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="onboarding-error-retry"
                 onClick={retryFailedSave}
@@ -441,7 +442,7 @@ export default function FirstRunOnboarding({
  >
                 <RotateCcw size={16} />
                 重试
-              </button>
+              </Button>
             </div>
           )}
 
@@ -452,7 +453,7 @@ export default function FirstRunOnboarding({
                 <strong>完成首次引导失败</strong>
                 <small>{completionError}</small>
               </span>
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="onboarding-error-retry"
                 onClick={retryCompletion}
@@ -460,7 +461,7 @@ export default function FirstRunOnboarding({
  >
                 <RotateCcw size={16} />
                 重试
-              </button>
+              </Button>
             </div>
           )}
 
@@ -538,7 +539,7 @@ export default function FirstRunOnboarding({
                 <small>支持 vCard、CSV 和 Excel 文件；跳过也不影响进入应用。</small>
               </p>
               <div className="onboarding-contact-actions">
-                <button
+                <Button variant="inherit" size="auto"
                   ref={importButtonRef}
                   type="button"
                   className="onboarding-import-button"
@@ -547,7 +548,7 @@ export default function FirstRunOnboarding({
  >
                   {previewing ? <LoaderCircle className="spinning" size={16} /> : <FileUp size={16} />}
                   {importFinished ? `已导入 ${commitResult.created + commitResult.merged} 位联系人` : '导入联系人（上传文件）'}
-                </button>
+                </Button>
                 {importFinished && <span className="onboarding-import-ok"><Check size={16} /> 完成</span>}
               </div>
             </div>
@@ -555,10 +556,10 @@ export default function FirstRunOnboarding({
         </div>
 
         <footer className="first-run-onboarding-actions">
-          <button type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
+          <Button variant="inherit" size="auto" type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
             跳过全部
-          </button>
-          <button
+          </Button>
+          <Button variant="inherit" size="auto"
             type="button"
             className="onboarding-primary"
             disabled={saving || completing || (step === 'contacts' && importing)}
@@ -566,7 +567,7 @@ export default function FirstRunOnboarding({
  >
             {completing ? <LoaderCircle className="spinning" size={16} /> : isLastStep ? <Check size={16} /> : <Send size={16} />}
             {isLastStep ? (importFinished ? '完成，进入应用' : '跳过，进入应用') : '下一步'}
-          </button>
+          </Button>
         </footer>
 
         {step === 'contacts' && (

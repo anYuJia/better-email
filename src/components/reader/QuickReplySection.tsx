@@ -1,3 +1,5 @@
+import { Textarea } from '../ui/textarea';
+import { Button } from '../ui/button';
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Reply, Send } from '../icons';
 import type { Message } from '../../app/types';
@@ -147,12 +149,12 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
       aria-busy={submissionPending}
  >
       {continuingInComposer ? (
-        <button className="quick-reply-entry" type="button" onClick={revealEditor}>
+        <Button variant="inherit" size="auto" className="quick-reply-entry" type="button" onClick={revealEditor}>
           <Maximize2 size={18}  aria-hidden="true" />
           <span>继续在写信窗口编辑</span>
-        </button>
+        </Button>
       ) : !expanded ? (
-        <button
+        <Button variant="inherit" size="auto"
           className="quick-reply-entry"
           type="button"
           aria-expanded={false}
@@ -161,7 +163,7 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
         >
           <Reply size={18} aria-hidden="true" />
           <span>{recipient.needsAddress ? '回复并填写收件人…' : `回复 ${recipient.label}…`}</span>
-        </button>
+        </Button>
       ) : <>
       <header>
         <div>
@@ -169,7 +171,7 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
           <span>{recipient.needsAddress ? '请展开回复并确认收件人' : <>回复 <strong title={recipient.to}>{recipient.label}</strong></>}</span>
         </div>
       </header>
-      <textarea
+      <Textarea
         id={editorId}
         ref={replyInputRef}
         aria-label="输入回复"
@@ -189,15 +191,15 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
       <footer>
         <span role="status">{submissionPending ? '正在提交回复…' : ''}</span>
         <div>
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             disabled={submissionPending}
             onClick={() => onComposeFromMessage(selected, 'reply', quickReplyBody)}
  >
             <Maximize2 size={18}  aria-hidden="true" />
             展开回复
-          </button>
-          <button
+          </Button>
+          <Button variant="inherit" size="auto"
             className="quick-reply-send"
             data-waiting-confirmation={awaitingConfirmation || undefined}
             type="button"
@@ -212,16 +214,16 @@ const QuickReplySection = forwardRef<QuickReplyHandle, QuickReplySectionProps>(f
           >
             <Send size={18} aria-hidden="true" />
             {awaitingConfirmation ? '等待确认' : '发送回复'}
-          </button>
+          </Button>
         </div>
       </footer>
       </>}
       {saveError && <div className="quick-reply-error" role="alert" id={errorId}>
         <span>{saveError}</span>
-        {onRetrySave && <button type="button" onClick={() => {
+        {onRetrySave && <Button variant="inherit" size="auto" type="button" onClick={() => {
           replyInputRef.current?.focus({ preventScroll: true });
           onRetrySave();
-        }}>重试保存</button>}
+        }}>重试保存</Button>}
       </div>}
     </section>
   );

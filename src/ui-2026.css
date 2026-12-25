@@ -1,5 +1,8 @@
 @import './design-tokens.css';
 
+/* shadcn/ui (Base UI) design-system bridge. Tailwind is preflight-free here. */
+@import './styles/shadcn.css';
+
 /* Base */
 @import './styles/global.css';
 @import './styles/layout.css';

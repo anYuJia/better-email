@@ -41,6 +41,15 @@
   pointer-events: none;
 }
 
+/* A settings confirmation/detail dialog owns the foreground. Global toasts
+   still reach assistive technology through their live regions, but must not
+   paint over the dialog's title, tabs or close control. */
+body:has(.settings-modal [role="dialog"][aria-modal="true"]) .message-toast-stack,
+body:has(.dialog-backdrop [role="dialog"][aria-modal="true"]) .message-toast-stack {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .undo-snackbar {
   box-sizing: border-box;
   min-width: 0;

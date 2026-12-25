@@ -24,8 +24,8 @@ describe('NotificationSettingsPage', () => {
 
   it('只保留 VIP 与免打扰两个核心通知设置', () => {
     renderPage(makePolicy({ vipOnly: true, quietHoursEnabled: true }));
-    expect(screen.getByRole('checkbox', { name: /^只提醒 VIP/ })).not.toBeNull();
-    expect(screen.getByRole('checkbox', { name: /^免打扰/ })).not.toBeNull();
+    expect(screen.getByRole('switch', { name: /^只提醒 VIP/ })).not.toBeNull();
+    expect(screen.getByRole('switch', { name: /^免打扰/ })).not.toBeNull();
     expect(screen.queryByText('账号通知优先级')).toBeNull();
     expect(screen.queryByLabelText('添加 VIP 发件人')).toBeNull();
   });

@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useId, useRef, useState } from 'react';
 import {
   ChevronDown,
@@ -127,7 +128,7 @@ export default function ReaderSecurityBanner({
             <p className="reader-warning-summary">{externalSenderNote}</p>
           </div>
         ) : (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="reader-security-disclosure"
             aria-expanded={detailsExpanded}
@@ -136,14 +137,14 @@ export default function ReaderSecurityBanner({
  >
             {title}
             <ChevronDown size={16} aria-hidden="true" />
-          </button>
+          </Button>
         )}
         {isHighRisk && noteContent}
       </div>
       {(showActionRow || isGeneralRisk) && (
         <div className="reader-warning-action-row">
           {isGeneralRisk && notes.length > 0 && (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="reader-security-disclosure reader-security-expand-toggle"
               aria-expanded={detailsExpanded}
@@ -152,16 +153,16 @@ export default function ReaderSecurityBanner({
  >
               <span>{detailsExpanded ? '收起详情' : '查看详情'}</span>
               <ChevronDown size={16} aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {showImageAction && (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="reader-security-primary-action"
               onClick={onAllowRemoteImagesOnce}
  >
               显示图片
-            </button>
+            </Button>
           )}
           {(showLinkAction || (showImageAction && !selectedSenderTrusted)) && (
             <details
@@ -175,7 +176,7 @@ export default function ReaderSecurityBanner({
               </summary>
               <div data-floating-menu-panel="true">
                 {showLinkAction && (
-                  <button
+                  <Button variant="inherit" size="auto"
                     type="button"
                     onClick={() => {
                       onLinkAction();
@@ -183,11 +184,11 @@ export default function ReaderSecurityBanner({
                     }}
  >
                     {linkActionLabel}
-                  </button>
+                  </Button>
                 )}
                 {showImageAction && !selectedSenderTrusted && (
                   <>
-                    <button
+                    <Button variant="inherit" size="auto"
                       type="button"
                       onClick={() => {
                         onTrustSender();
@@ -195,9 +196,9 @@ export default function ReaderSecurityBanner({
                       }}
  >
                       信任发件人
-                    </button>
+                    </Button>
                     {selectedSenderDomain.trim() && (
-                      <button
+                      <Button variant="inherit" size="auto"
                         type="button"
                         onClick={() => {
                           onTrustDomain();
@@ -205,7 +206,7 @@ export default function ReaderSecurityBanner({
                         }}
  >
                         信任 {selectedSenderDomain}
-                      </button>
+                      </Button>
                     )}
                   </>
                 )}

@@ -1,3 +1,4 @@
+import { Input } from '../../ui/input';
 import {
   Plus,
   Trash2,
@@ -282,7 +283,7 @@ export default function AccountSettingsPage({
  >
               <div className="settings-account-overview-grid">
                 <SettingsField label="显示名" hint="仅用于 Better Email 内识别此账号">
-                  <input
+                  <Input
                     value={accountForm.display_name}
                     onChange={(event) => onAccountFormChange({
                       ...accountForm,

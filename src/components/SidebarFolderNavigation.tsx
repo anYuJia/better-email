@@ -1,3 +1,5 @@
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 import React from 'react';
 import {
   FolderOpen,
@@ -159,17 +161,17 @@ function FolderItems({
               onRenameFolder(folder);
             }}
  >
-            <input
+            <Input
               value={renamingFolderName}
               onChange={(event) => onRenamingFolderNameChange(event.target.value)}
               autoFocus
  />
-            <button type="submit">保存</button>
-            <button type="button" onClick={onCancelRename}>取消</button>
+            <Button variant="inherit" size="auto" type="submit">保存</Button>
+            <Button variant="inherit" size="auto" type="button" onClick={onCancelRename}>取消</Button>
           </form>
         ) : (
           <>
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="folder-main"
               aria-current={folder.id === folderId ? 'page' : undefined}
@@ -180,17 +182,17 @@ function FolderItems({
                 <span className="folder-label">{displayNameForFolder(folder)}</span>
               </span>
               {folder.unread_count > 0 && <span className="badge">{folder.unread_count}</span>}
-            </button>
+            </Button>
             {hasManagementActions && (
               <span className="folder-actions">
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   title="更多文件夹操作"
                   aria-label={`${folder.name} 更多操作`}
                   onClick={(event) => onOpenContextMenu(event, folder)}
  >
                   <MoreHorizontal size={18}  aria-hidden="true" />
-                </button>
+                </Button>
               </span>
             )}
           </>

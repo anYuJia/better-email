@@ -1,3 +1,5 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { useMemo, useState } from 'react';
 import {
   LoaderCircle,
@@ -147,7 +149,7 @@ export default function RuleAutomationSettings({
           </span>
         </header>
         <SettingsField label="规则名称" error={saveIssue?.field === 'name' ? saveIssue.message : undefined}>
-          <input
+          <Input
             value={ruleForm.name}
             aria-invalid={saveIssue?.field === 'name'}
             onChange={(event) => {
@@ -175,7 +177,7 @@ export default function RuleAutomationSettings({
               </div>
               <label>
                 <span>包含</span>
-                <input
+                <Input
                   value={ruleBuilderNeedle}
                   aria-invalid={saveIssue?.field === 'condition'}
                   onChange={(event) => {
@@ -213,7 +215,7 @@ export default function RuleAutomationSettings({
               <span>附加操作</span>
               <div className="settings-rule-action-chips">
                 {ruleActionPresets.map((item) => (
-                  <button
+                  <Button variant="inherit" size="auto"
                     type="button"
                     key={item.id}
                     className={ruleActionParts(ruleForm.action).some((part) => part.toLowerCase() === item.id)
@@ -225,7 +227,7 @@ export default function RuleAutomationSettings({
                     }}
  >
                     {item.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {saveIssue?.field === 'action' && <small className="st-field-error">{saveIssue.message}</small>}
@@ -234,7 +236,7 @@ export default function RuleAutomationSettings({
         </div>
         <AnimatedDisclosure className="settings-rule-advanced" summary="规则语法">
           <small>可手动组合多个动作，用分号分隔。</small>
-          <input
+          <Input
             value={ruleForm.condition}
             onChange={(event) => {
               clearSaveIssue();
@@ -243,7 +245,7 @@ export default function RuleAutomationSettings({
             placeholder="条件，如 from contains customer"
             aria-label="规则条件语法"
  />
-          <input
+          <Input
             value={ruleForm.action}
             onChange={(event) => {
               clearSaveIssue();

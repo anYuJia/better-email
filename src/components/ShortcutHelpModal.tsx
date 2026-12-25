@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { shortcutGroups } from '../app/appConfig';
@@ -50,14 +51,14 @@ export default function ShortcutHelpModal({
             <h2 id={titleId}>快捷键</h2>
             <p id={descriptionId}>高频邮件操作，无需离开键盘</p>
           </div>
-          <button
+          <Button variant="inherit" size="auto"
             ref={closeButtonRef}
             className="shortcut-close-button"
             type="button"
             onClick={onClose}
           >
             关闭
-          </button>
+          </Button>
         </header>
         <div className="shortcut-grid">
           {shortcutGroups.map((group) => (

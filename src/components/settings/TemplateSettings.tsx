@@ -1,3 +1,6 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
@@ -277,7 +280,7 @@ export default function TemplateSettings({
       <div className="template-toolbar">
         <div className="template-search">
           <Search size={16} aria-hidden="true" />
-          <input
+          <Input
             type="text"
             placeholder="搜索模板名称、主题或标签"
             value={query}
@@ -301,7 +304,7 @@ export default function TemplateSettings({
       </div>
 
       <div className={`template-ai-generator${aiOpen ? '' : ' is-collapsed'}`}>
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="template-ai-toggle"
           aria-label="AI 辅助生成模板"
@@ -312,7 +315,7 @@ export default function TemplateSettings({
           <strong>AI 辅助生成模板</strong>
           <small>描述用途后自动生成主题与正文，可编辑后保存。</small>
           <ChevronDown size={16} className="template-ai-chevron" aria-hidden="true" />
-        </button>
+        </Button>
         {aiOpen && (
           <div className="template-ai-body">
             {!aiEnabled && (
@@ -325,7 +328,7 @@ export default function TemplateSettings({
               </SettingsNotice>
             )}
             <div className="template-ai-row">
-              <input
+              <Input
                 className="settings-text-input"
                 type="text"
                 placeholder="描述模板用途，如：给新客户发送产品介绍与报价"
@@ -344,7 +347,7 @@ export default function TemplateSettings({
             {aiPreview && (
               <div className="template-ai-preview">
                 <SettingsField label="生成的主题">
-                  <input
+                  <Input
                     className="settings-text-input"
                     type="text"
                     value={aiPreview.subject}
@@ -352,7 +355,7 @@ export default function TemplateSettings({
  />
                 </SettingsField>
                 <SettingsField label="生成的正文">
-                  <textarea
+                  <Textarea
                     className="settings-textarea"
                     rows={6}
                     value={aiPreview.body}
@@ -380,7 +383,7 @@ export default function TemplateSettings({
             </SettingsButton>
           </div>
           <SettingsField label="名称">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               aria-label="模板名称"
@@ -390,7 +393,7 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="邮件主题">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               aria-label="邮件主题"
@@ -401,7 +404,7 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="正文">
-            <textarea
+            <Textarea
               className="settings-textarea"
               rows={7}
               aria-label="正文"
@@ -412,7 +415,7 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="分类">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               aria-label="分类"
@@ -422,7 +425,7 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="标签（逗号分隔）">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               aria-label="标签"
@@ -456,7 +459,7 @@ export default function TemplateSettings({
           <div className="template-variable-hints">
             <strong>变量（点击插入到{activeVariableField === 'subject' ? '主题' : '正文'}）</strong>
             {TEMPLATE_VARIABLES.map((variable) => (
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 key={variable.name}
                 className="template-variable-chip"
@@ -465,7 +468,7 @@ export default function TemplateSettings({
  >
                 <code>{variable.name}</code>
                 <small>{variable.label}</small>
-              </button>
+              </Button>
             ))}
             <small>无法解析的变量会按原文保留。</small>
           </div>

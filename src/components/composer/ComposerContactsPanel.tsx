@@ -1,3 +1,5 @@
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { useMemo, useRef, useState, type RefObject } from 'react';
 import {
   ArrowLeft,
@@ -152,7 +154,7 @@ export default function ComposerContactsPanel({
           <strong>联系人</strong>
         </div>
         {onScanRecentContacts ? (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="composer-contacts-scan"
             title="扫描所有邮件头，收集联系人姓名、邮箱和别名"
@@ -172,16 +174,16 @@ export default function ComposerContactsPanel({
  >
             <RefreshCw size={18} aria-hidden="true" className={scanBusy ? 'ui-spinner' : ''} />
             <span>{scanBusy ? '正在扫描…' : '同步'}</span>
-          </button>
+          </Button>
         ) : null}
         <div className="composer-contacts-heading-actions">
           {onOpenContactsSettings ? (
-            <button type="button" aria-label="管理联系人" title="管理联系人" onClick={onOpenContactsSettings}>
+            <Button variant="inherit" size="auto" type="button" aria-label="管理联系人" title="管理联系人" onClick={onOpenContactsSettings}>
               <Settings2 size={18} aria-hidden="true" />
-            </button>
+            </Button>
           ) : null}
           {showClose && (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="composer-contacts-close"
               aria-label={modal ? '返回写信' : '关闭联系人面板'}
@@ -189,7 +191,7 @@ export default function ComposerContactsPanel({
               onClick={onClose}
  >
               {modal ? <ArrowLeft size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -197,7 +199,7 @@ export default function ComposerContactsPanel({
       <div className="composer-contacts-toolbar">
         <label className="composer-contacts-search">
           <Search size={18} aria-hidden="true" />
-          <input
+          <Input
             type="search"
             aria-label="搜索联系人"
             value={query}
@@ -205,14 +207,14 @@ export default function ComposerContactsPanel({
             placeholder="搜索姓名或邮箱"
  />
           {query && (
-            <button type="button" aria-label="清除联系人搜索" onClick={() => setQuery('')}>
+            <Button variant="inherit" size="auto" type="button" aria-label="清除联系人搜索" onClick={() => setQuery('')}>
               <X size={18} aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </label>
 
         <div className="composer-contacts-tabs" role="tablist" aria-label="联系人分类">
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             role="tab"
             aria-selected={view === 'recent'}
@@ -220,8 +222,8 @@ export default function ComposerContactsPanel({
             onClick={() => setView('recent')}
  >
             最近联系人
-          </button>
-          <button
+          </Button>
+          <Button variant="inherit" size="auto"
             type="button"
             role="tab"
             aria-selected={view === 'frequent'}
@@ -230,7 +232,7 @@ export default function ComposerContactsPanel({
  >
             常用联系人
             {frequentCount > 0 && <span>{frequentCount}</span>}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -267,7 +269,7 @@ export default function ComposerContactsPanel({
                   <Check size={18} aria-hidden="true" />已添加
                 </span>
               ) : (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="composer-contact-add"
                   aria-label={`添加 ${name} 到${targetLabel}`}
@@ -278,7 +280,7 @@ export default function ComposerContactsPanel({
                   }}
  >
                   <Plus size={18} aria-hidden="true" />添加
-                </button>
+                </Button>
               )}
             </article>
           );

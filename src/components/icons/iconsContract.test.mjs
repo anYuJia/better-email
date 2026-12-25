@@ -33,6 +33,15 @@ function sourceFiles(dir, acc = []) {
 const files = sourceFiles(join(repoRoot, 'src')).sort();
 const iconSet = new Set(iconNames);
 
+function styleFiles(dir, acc = []) {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) styleFiles(full, acc);
+    else if (entry.endsWith('.css')) acc.push(full);
+  }
+  return acc;
+}
+
 function iconUsages() {
   const usages = [];
   for (const file of files) {
@@ -70,6 +79,24 @@ describe('图标契约', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('样式表不会把产品图标压到 16px 以下或改成非规范尺寸', () => {
+    const offenders = [];
+    for (const file of styleFiles(join(repoRoot, 'src'))) {
+      const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const selector = rule[1].trim().replace(/\s+/g, ' ');
+        if (!/(^|[\s>+~,(])svg\b|\.account-switcher-chevron\b/.test(selector)) continue;
+        for (const dimension of ['width', 'height']) {
+          const value = new RegExp(`(?:^|;)\\s*${dimension}\\s*:\\s*(\\d+(?:\\.\\d+)?)px`).exec(rule[2]);
+          if (value && !ALLOWED_SIZES.has(value[1])) {
+            offenders.push(`${relative(repoRoot, file)} ${selector} ${dimension}: ${value[1]}px`);
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('入口导出的图标都存在于图标库', () => {
     const missing = exportedTablerNames.filter((name) => !(name in tabler));
     expect(missing).toEqual([]);
@@ -78,6 +105,13 @@ describe('图标契约', () => {
   it('入口对外暴露的是业务语义名', () => {
     const raw = iconNames.filter((name) => name.startsWith('Icon'));
     expect(raw).toEqual([]);
+  });
+
+  it('安全与警示语义使用完整可辨的轮廓', () => {
+    expect(barrel).toContain('IconShield as ShieldCheck');
+    expect(barrel).toContain('IconAlertTriangle as ShieldAlert');
+    expect(barrel).not.toContain('IconShieldCheck as ShieldCheck');
+    expect(barrel).not.toContain('IconShieldExclamation as ShieldAlert');
   });
 
   it('图标总数保持稳定（防止误删导出）', () => {

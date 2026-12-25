@@ -1,3 +1,5 @@
+import { Button } from '../../ui/button';
+import { Input } from '../../ui/input';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -97,9 +99,9 @@ export default function AccountManageDialog({
             <strong id={titleId}>{accountDialogTitle(mode)}</strong>
             <small>{account.email}</small>
           </span>
-          <button type="button" aria-label="关闭" disabled={submitting} onClick={onClose}>
+          <Button variant="inherit" size="auto" type="button" aria-label="关闭" disabled={submitting} onClick={onClose}>
             <X size={18} />
-          </button>
+          </Button>
         </header>
 
         {mode === 'config' && (
@@ -107,7 +109,7 @@ export default function AccountManageDialog({
             <div className="settings-account-form-grid">
               <label>
                 显示名
-                <input
+                <Input
                   value={account.display_name}
                   onChange={(event) => onAccountChange({
                     ...account,
@@ -128,7 +130,7 @@ export default function AccountManageDialog({
               </div>
               <label>
                 服务商
-                <input
+                <Input
                   value={account.provider}
                   onChange={(event) => onAccountChange({ ...account, provider: event.target.value })}
  />
@@ -155,14 +157,14 @@ export default function AccountManageDialog({
               </div>
               <label>
                 收信服务器（{protocolLabel(account.incoming_protocol)}）
-                <input
+                <Input
                   value={account.imap_host}
                   onChange={(event) => onAccountChange({ ...account, imap_host: event.target.value })}
  />
               </label>
               <label>
                 发信服务器（SMTP）
-                <input
+                <Input
                   value={account.smtp_host}
                   onChange={(event) => onAccountChange({ ...account, smtp_host: event.target.value })}
  />

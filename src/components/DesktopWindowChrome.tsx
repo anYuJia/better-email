@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
   Copy,
@@ -157,17 +158,17 @@ export function DesktopWindowControls({
   if (platform !== 'windows') return null;
   return (
     <div className="window-controls" aria-label="窗口控制">
-      <button type="button" className="window-control" aria-label="最小化" title="最小化" onClick={() => {
+      <Button variant="inherit" size="auto" type="button" className="window-control" aria-label="最小化" title="最小化" onClick={() => {
         void getCurrentTauriWindow().then((window) => window.minimize())
           .catch((error) => logError('Failed to minimize native window', error));
-      }}><Minus size={16}  aria-hidden="true" /></button>
-      <button type="button" className="window-control" aria-label={isMaximized ? '还原' : '最大化'} title={isMaximized ? '还原' : '最大化'} onClick={onToggleMaximize}>
+      }}><Minus size={16}  aria-hidden="true" /></Button>
+      <Button variant="inherit" size="auto" type="button" className="window-control" aria-label={isMaximized ? '还原' : '最大化'} title={isMaximized ? '还原' : '最大化'} onClick={onToggleMaximize}>
         {isMaximized ? <Copy size={16}  aria-hidden="true" /> : <Square size={16}  aria-hidden="true" />}
-      </button>
-      <button type="button" className="window-control window-control-close" aria-label="关闭" title="关闭" onClick={() => {
+      </Button>
+      <Button variant="inherit" size="auto" type="button" className="window-control window-control-close" aria-label="关闭" title="关闭" onClick={() => {
         void getCurrentTauriWindow().then((window) => window.close())
           .catch((error) => logError('Failed to close native window', error));
-      }}><X size={16}  aria-hidden="true" /></button>
+      }}><X size={16}  aria-hidden="true" /></Button>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   Archive,
   File,
@@ -158,7 +159,7 @@ function ThreadReaderList({
         <p>{activeThread.participants} · {threadMessages.length} 封邮件{activeThread.unread_count > 0 ? ` · ${activeThread.unread_count} 封未读` : ''}</p>
         <div className="reader-actions">
           <div className="reader-action-group reader-response-actions" role="group" aria-label="回复操作">
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="primary-action reader-reply-action"
               title="回复最新邮件"
@@ -167,18 +168,18 @@ function ThreadReaderList({
  >
               <Reply size={18} />
               <span>回复</span>
-            </button>
+            </Button>
           </div>
           <div className="reader-action-group reader-message-actions" role="group" aria-label="整理操作">
-            <button
+            <Button variant="inherit" size="auto"
               className="icon-only-action"
               title={threadStates.actionState.allStarred ? '取消整个会话星标' : '添加整个会话星标'}
               aria-label={threadStates.actionState.allStarred ? '取消整个会话星标' : '添加整个会话星标'}
               onClick={() => starEntry && runEntry(starEntry)}
  >
               <Star size={18} fill={threadStates.actionState.allStarred ? 'currentColor' : 'none'} aria-hidden="true" />
-            </button>
-            <button
+            </Button>
+            <Button variant="inherit" size="auto"
               className="icon-only-action"
               aria-label="归档会话中的收件邮件"
               disabled={!archiveEntry}
@@ -188,7 +189,7 @@ function ThreadReaderList({
               onClick={() => archiveEntry && runEntry(archiveEntry)}
  >
               <Archive size={18} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
           <details
             className="reader-more-menu compact-menu"
@@ -213,7 +214,7 @@ function ThreadReaderList({
       </header>
       <div className="thread-stack" ref={stack}>
         {earlierCount > 0 && <div className="message-list-footer">
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="btn-load-more"
             onClick={() => {
@@ -222,7 +223,7 @@ function ThreadReaderList({
               onVisibleCountChange?.(next);
               setVisibleCount(next);
             }}
-          >显示更早的 {earlierCount} 封邮件</button>
+          >显示更早的 {earlierCount} 封邮件</Button>
         </div>}
         {threadMessages.slice(firstVisible).map((message) => (
           <section

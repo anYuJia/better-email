@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Loader2,
@@ -176,7 +177,7 @@ export default function ReaderAiContextActions({
             <strong>{error ? 'AI 暂不可用' : 'AI 摘要'}</strong>
           </div>
           <p>{error || summary}</p>
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             aria-label="关闭 AI 结果"
             title="关闭"
@@ -185,7 +186,7 @@ export default function ReaderAiContextActions({
             }}
  >
             <X size={18} />
-          </button>
+          </Button>
         </aside>
       )}
     </div>

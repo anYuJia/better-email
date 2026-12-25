@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import type { ThreadSummary } from '../../app/types';
 import { EmailBodySkeleton } from '../EmailReaderSkeleton';
 import { EmptyMessageBody } from './PlainMessageBody';
@@ -18,7 +19,7 @@ export default function ThreadReaderPlaceholder({ thread, state = 'loading', onR
       role={state === 'error' ? 'alert' : undefined}
       title={state === 'error' ? '暂时无法加载此会话' : '此会话暂无可显示的邮件'}
       detail={state === 'error' ? '请重新加载，或返回列表选择其他会话。' : '邮件可能已被移动或删除。可以重新加载会话。'}
-      action={onRetry && <button type="button" className="reader-warning-primary-action" onClick={onRetry}>重新加载会话</button>}
+      action={onRetry && <Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={onRetry}>重新加载会话</Button>}
     />}
   </>;
 }

@@ -1,67 +1,15 @@
 /*
  * Composer polish layer
  *
- * Keep subtle interaction details here so they stay authoritative over the
- * legacy composer stylesheet without adding more specificity churn there.
+ * Holds only the small details that are not part of the canonical density
+ * layout in composer-layout.css: the pinned attachment strip, the rich-text
+ * size scale, the contact avatar chip and native window chrome.
+ *
+ * Do not redeclare field rows, focus rings or send controls here — those are
+ * owned by composer-layout.css and asserted by composerDeAiContract.
  */
 
-/* Thin, neutral field separators. Focus should not turn rows into thick bars. */
-.composer .composer-field-row,
-.composer .composer-recipient-field .composer-field-row {
-  border-bottom: 1px solid color-mix(in oklch, var(--ui-border) 72%, transparent);
-  box-shadow: none;
-}
-
-.composer .composer-field-row:focus-within,
-.composer .composer-field-row:has(input:focus-visible),
-.composer .composer-recipient-field .composer-field-row:focus-within {
-  border-bottom-color: var(--ui-accent);
-  background: var(--ui-surface);
-  box-shadow: inset 0 -1px 0 var(--ui-accent);
-  outline: none;
-}
-
-/* Recipient autocomplete: size to content instead of stretching into a wide panel. */
-.composer .recipient-suggestions {
-  width: fit-content;
-  min-width: 220px;
-  max-width: min(310px, calc(100% - 88px));
-}
-
-.composer .recipient-suggestions button {
-  width: 100%;
-}
-
-.composer .recipient-suggestions button.is-active,
-.composer .recipient-suggestions button.is-active:hover {
-  border: 0;
-  outline: none;
-  box-shadow: none;
-  background: var(--ui-control-hover);
-}
-
-/* Contact search: one focus boundary only. */
-.composer .composer-contacts-search,
-.composer .composer-contacts-search:focus-within {
-  box-shadow: none;
-  outline: none;
-}
-
-.composer .composer-contacts-search {
-  border: 1px solid var(--ui-border);
-}
-
-.composer .composer-contacts-search:focus-within {
-  border-color: var(--ui-accent);
-}
-
-.composer .composer-contacts-search input,
-.composer .composer-contacts-search input:focus,
-.composer .composer-contacts-search input:focus-visible {
-  border: 0;
-  outline: none;
-  box-shadow: none;
-}
+/* Contact search boundary rules live in composer-layout.css. */
 
 .composer .composer-contact-avatar {
   width: 32px;
@@ -71,21 +19,14 @@
   background: var(--ui-surface-muted);
 }
 
-/* The editor itself should stay quiet while typing: no green top/bottom rails. */
-.composer .composer-body-field:focus-within {
-  box-shadow: none;
-}
-
-.composer .composer-body-field:focus-within::after {
-  opacity: 1;
-}
-
+/* The editor body stays quiet while typing: composer-layout.css owns the
+   body field's focus state and disables its decorative ::after rail. */
 
 /* Composer font-size scale: keep toolbar labels equal to rendered sizes. */
-.composer .composer-richtext-body font[size="1"] { font-size: 12px; }
-.composer .composer-richtext-body font[size="2"] { font-size: 14px; }
-.composer .composer-richtext-body font[size="3"] { font-size: 16px; }
-.composer .composer-richtext-body font[size="4"] { font-size: 18px; }
+.composer .composer-richtext-body font[size="1"] { font-size: var(--ui-font-size-xs); }
+.composer .composer-richtext-body font[size="2"] { font-size: var(--ui-font-size-base); }
+.composer .composer-richtext-body font[size="3"] { font-size: var(--ui-font-size-xl); }
+.composer .composer-richtext-body font[size="4"] { font-size: var(--ui-font-size-2xl); }
 .composer .composer-richtext-body font[size="5"] { font-size: 20px; }
 .composer .composer-richtext-body font[size="6"] { font-size: 24px; }
 .composer .composer-richtext-body font[size="7"] { font-size: 32px; }
@@ -93,7 +34,6 @@
 .composer .composer-richtext-body font[size] {
   line-height: 1.55;
 }
-
 
 /* Keep literal tab characters visible and predictable in rich-text mail bodies. */
 .composer .composer-richtext-body {
@@ -154,7 +94,7 @@
 }
 
 .composer .composer-attachment-tile-copy strong {
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
   line-height: 1.5;
   white-space: normal;
@@ -162,7 +102,7 @@
 }
 
 .composer .composer-attachment-tile-copy small {
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
 }
 
 .composer .composer-attachment-tile > button {

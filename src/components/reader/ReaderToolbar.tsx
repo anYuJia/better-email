@@ -1,7 +1,9 @@
 import { Button } from '../ui/button';
 import {
   Archive,
+  ChevronDown,
   Clock,
+  Copy,
   Download,
   Languages,
   Loader2,
@@ -25,7 +27,7 @@ import SenderIdentity from './SenderIdentity';
 import ReaderSubject from './ReaderSubject';
 import ReaderAiContextActions from './ReaderAiContextActions';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   buildSingleMessageContextItems,
   type MessageContextAction,
@@ -54,6 +56,7 @@ type ReaderToolbarProps = {
   onComposeFromMessage: (message: Message, mode: ComposeMode, prefillBody?: string) => void;
   onReply?: () => void;
   metadata?: ReactNode;
+  labelsMenu?: ReactNode;
   onRestoreFromTrash: () => void;
   onMoveArchive: () => void;
   onToggleRead: (message: Message) => void;
@@ -111,6 +114,7 @@ function ReaderToolbar({
   onComposeFromMessage,
   onReply,
   metadata,
+  labelsMenu,
   onRestoreFromTrash,
   onMoveArchive,
   onToggleRead,
@@ -132,6 +136,9 @@ function ReaderToolbar({
   const canSnooze = canSnoozeRole(selected.folder_role);
   const isSnoozed = selected.folder_role === 'snoozed';
   const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth <= 720);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [aiMenuActions, setAiMenuActions] = useState<ContextMenuItem[]>([]);
+  const detailsId = useId();
   useEffect(() => {
     const media = window.matchMedia?.('(max-width: 720px)');
     if (!media) return undefined;
@@ -140,6 +147,7 @@ function ReaderToolbar({
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+  useEffect(() => setDetailsOpen(false), [selected.id, isMobileViewport]);
   const runContextAction = (action: MessageContextAction) => {
     switch (action) {
       case 'read':
@@ -179,7 +187,7 @@ function ReaderToolbar({
         break;
     }
   };
-  const readerMenuItems = buildSingleMessageContextItems({
+  const singleItems = buildSingleMessageContextItems({
     message: selected,
     folders,
     labels: [],
@@ -189,7 +197,9 @@ function ReaderToolbar({
     onRunMessageAction: (_message, action) => runContextAction(action),
     onMoveMessageToFolder: (_message, folder) => onMoveToFolder(folder),
     onToggleMessageLabel: () => {},
-  }).filter((item) => ![
+  });
+  const copyInfoItem = singleItems.find((item) => item.id === 'copy-message-info');
+  const readerMenuItems = singleItems.filter((item) => ![
     'open',
     ...(!isTrash ? ['reply'] : []),
     'snooze',
@@ -205,6 +215,8 @@ function ReaderToolbar({
       ? '显示译文'
       : '翻译邮件';
   const showTranslationAction = !isDraft && needsTranslation && !isMobileViewport;
+  const hasDetailsDisclosure = Boolean(metadata) && isMobileViewport;
+  const hasContextRow = Boolean(metadata || labelsMenu || showTranslationAction);
   const extraItems: ContextMenuItem[] = [
     {
       id: 'export-eml',
@@ -213,32 +225,13 @@ function ReaderToolbar({
       separatorBefore: true,
       onSelect: onExportMessage,
     },
-    ...(isMobileViewport
-      ? [
-          ...(selected.folder_role === 'snoozed'
-            ? [{
-                id: 'menu-unsnooze',
-                label: '取消稍后处理',
-                icon: <Clock size={18} />,
-                onSelect: onUnsnooze,
-              }]
-            : canSnooze
-              ? [{
-                  id: 'menu-snooze',
-                  label: '稍后处理',
-                  icon: <Clock size={18} />,
-                  onSelect: onSnooze,
-                }]
-              : []),
-          ...(!isDraft && needsTranslation
-              ? [{
-                id: 'menu-translate',
-                label: translationActionLabel,
-                icon: <Languages size={18} />,
-                onSelect: canToggleTranslation ? onToggleTranslation : onTranslateMessage,
-              }]
-            : []),
-        ]
+    ...(isMobileViewport && !isDraft && needsTranslation
+      ? [{
+          id: 'menu-translate',
+          label: translationActionLabel,
+          icon: <Languages size={18} />,
+          onSelect: canToggleTranslation ? onToggleTranslation : onTranslateMessage,
+        }]
       : []),
     ...(selected.remote_uid > 0 && !selected.body.trim()
       ? [{
@@ -293,6 +286,42 @@ function ReaderToolbar({
     });
   }
 
+  // Touch layout: the primary commands live in the bottom bar
+  // (回复／归档／稍后处理), so the More menu carries the secondary work and
+  // groups copy/export and AI into clearly named submenus.
+  const touchMenuItems: ContextMenuItem[] | null = isMobileViewport ? (() => {
+    const items = readerMenuItems.filter((item) => item.id !== 'export-eml');
+    const danger = items.filter((item) => item.danger).map((item) => ({ ...item, separatorBefore: true }));
+    const grouped: ContextMenuItem[] = items.filter((item) => !item.danger);
+    if (aiMenuActions.length > 0) {
+      grouped.push({
+        id: 'reader-ai-tools',
+        label: 'AI 工具',
+        detail: '外部 AI 遵循隐私确认设置',
+        icon: <Sparkles size={18} />,
+        separatorBefore: true,
+        children: aiMenuActions,
+      });
+    }
+    grouped.push({
+      id: 'copy-export',
+      label: '复制与导出',
+      icon: <Copy size={18} />,
+      separatorBefore: true,
+      children: [
+        ...(copyInfoItem?.children ?? []).map(({ separatorBefore: _separatorBefore, ...child }) => child),
+        {
+          id: 'export-eml',
+          label: '导出 EML',
+          icon: <Download size={18} />,
+          separatorBefore: true,
+          onSelect: onExportMessage,
+        },
+      ],
+    });
+    return [...grouped, ...danger];
+  })() : null;
+
   const renderDesktopAiMenu = (aiActions: ContextMenuItem[]) => {
     const items = [...readerMenuItems];
     const danger = items.findIndex((item) => item.danger);
@@ -310,7 +339,21 @@ function ReaderToolbar({
   return (
     <header className="reader-header">
       <ReaderSubject subject={selected.subject} />
-      <SenderIdentity message={selected} onComposeNew={onComposeNew} />
+      <div className="reader-identity-row">
+        <SenderIdentity message={selected} onComposeNew={onComposeNew} />
+        {hasDetailsDisclosure && (
+          <Button variant="inherit" size="auto"
+            type="button"
+            className="reader-details-toggle"
+            aria-expanded={detailsOpen}
+            aria-controls={detailsId}
+            onClick={() => setDetailsOpen((current) => !current)}
+          >
+            <span>{detailsOpen ? '收起' : '详情'}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </Button>
+        )}
+      </div>
       <div className="reader-actions" aria-label="邮件操作">
         {isTrash ? (
           <div className="reader-action-group reader-response-actions" role="group" aria-label="废纸篓操作">
@@ -367,14 +410,31 @@ function ReaderToolbar({
               key={`reader-ai:${selected.account_id}:${selected.id}`}
               message={selected}
               renderMenu={isMobileViewport ? undefined : renderDesktopAiMenu}
+              hideTrigger={isMobileViewport}
+              onMenuActions={isMobileViewport ? setAiMenuActions : undefined}
               onComposeFromMessage={onComposeFromMessage}
  />
           </div>
         )}
-        {(isDraft || isMobileViewport) && <ReaderMoreMenu items={readerMenuItems} />}
+        {(isDraft || isMobileViewport) && <ReaderMoreMenu items={isMobileViewport && touchMenuItems ? touchMenuItems : readerMenuItems} />}
       </div>
-      {(metadata || showTranslationAction) && <div className="reader-context-row">
-        {metadata}
+      {hasDetailsDisclosure && (
+        <div
+          className="reader-context-row reader-details-panel"
+          id={detailsId}
+          hidden={!detailsOpen}
+        >
+          {metadata}
+          <div className="reader-meta reader-meta-recipients">
+            {selected.recipients.trim() && <span>收件人：{selected.recipients}</span>}
+            {selected.cc.trim() && <span>抄送：{selected.cc}</span>}
+            {selected.bcc.trim() && <span>密送：{selected.bcc}</span>}
+          </div>
+        </div>
+      )}
+      {((hasContextRow && !isMobileViewport) || Boolean(labelsMenu)) && <div className="reader-context-row">
+        {!isMobileViewport && metadata}
+        {labelsMenu}
         {showTranslationAction && (
           <Button variant="inherit" size="auto"
             type="button"

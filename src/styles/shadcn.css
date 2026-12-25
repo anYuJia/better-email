@@ -43,13 +43,15 @@
   --color-sidebar-border: var(--ui-border);
   --color-sidebar-ring: var(--color-focus);
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
+  /* Utility radii resolve to the token ladder; never a second scale. */
+  --radius-xs: var(--ui-radius-xs);
+  --radius-sm: var(--ui-radius-sm);
+  --radius-md: var(--ui-radius-control);
   --radius-lg: var(--ui-radius-control);
   --radius-xl: var(--ui-radius-modal);
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
-  --radius-4xl: 999px;
+  --radius-2xl: var(--ui-radius-modal);
+  --radius-3xl: var(--ui-radius-modal);
+  --radius-4xl: var(--ui-radius-pill);
 }
 
 @layer base {

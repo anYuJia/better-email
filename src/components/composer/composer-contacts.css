@@ -1,0 +1,306 @@
+/*
+ * Composer — 联系人侧栏
+ *
+ * Contacts rail inside the composer: header, tabs, search, list rows and the polished empty state.
+ */
+
+/* Composer contacts rail ------------------------------------------------ */
+
+.composer {
+  position: relative;
+}
+
+.composer-workspace {
+  position: relative;
+  flex: 1;
+}
+
+.composer-contacts-panel {
+  color: var(--ui-text);
+}
+
+.composer-contacts-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.composer-contacts-heading-icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in oklch, var(--ui-accent) 22%, var(--ui-border));
+  border-radius: var(--ui-radius-panel);
+  color: var(--ui-text-accent);
+  background: color-mix(in oklch, var(--ui-accent-soft) 62%, var(--ui-surface));
+}
+
+.composer-contacts-heading > span:last-child {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.composer-contacts-heading strong,
+.composer-contacts-heading small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-contacts-heading strong {
+  color: var(--ui-text);
+  font-size: var(--ui-font-size-sm);
+  font-weight: 600;
+}
+
+.composer-contacts-heading small {
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-2xs);
+}
+
+.composer-contacts-close {
+  width: 28px;
+  min-height: 28px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text-tertiary);
+  background: transparent;
+}
+
+.composer-contacts-close:hover {
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+.composer-contacts-tabs button {
+  min-width: 0;
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.composer-contacts-tabs button span {
+  min-width: 16px;
+  padding: 1px 4px;
+  border-radius: var(--ui-radius-pill);
+  color: var(--ui-text-accent);
+  background: color-mix(in oklch, var(--ui-accent-soft) 72%, var(--ui-surface));
+  font-size: var(--ui-font-size-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-contacts-search {
+  min-width: 0;
+  color: var(--ui-text-tertiary);
+}
+
+.composer-contacts-search:focus-within {
+  border-color: var(--ui-border-strong);
+  box-shadow: var(--ui-box-shadow-none);
+}
+
+.composer-contacts-search > svg {
+  flex: 0 0 auto;
+}
+
+.composer-contacts-search input {
+  outline: 0;
+  box-shadow: none;
+}
+
+.composer-contacts-search input::placeholder {
+  color: var(--ui-text-tertiary);
+}
+
+.composer-contacts-search > button {
+  width: 20px;
+  min-height: 20px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ui-text-tertiary);
+  background: transparent;
+}
+
+.composer-contacts-search > button:hover {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+.composer-contacts-list {
+  align-content: start;
+  gap: 2px;
+  overflow: auto;
+}
+
+.composer-contact-row:hover {
+  border-color: transparent;
+}
+
+.composer-contact-row.is-added {
+  background: color-mix(in oklch, var(--ui-accent-soft) 26%, transparent);
+}
+
+.composer-contact-avatar {
+  color: var(--ui-text-accent);
+  letter-spacing: normal;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ui-accent) 16%, transparent);
+}
+
+.composer-contact-avatar.tone-blue {
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+}
+
+.composer-contact-avatar.tone-green {
+  color: var(--ui-success);
+  background: var(--ui-success-bg);
+}
+
+.composer-contact-avatar.tone-orange {
+  color: var(--ui-warning);
+  background: var(--ui-warning-bg);
+}
+
+.composer-contact-avatar.tone-purple {
+  color: color-mix(in oklch, var(--ui-accent) 56%, var(--ui-danger));
+  background: color-mix(in oklch, var(--ui-accent-soft) 58%, var(--ui-danger-bg));
+}
+
+.composer-contact-avatar.tone-teal {
+  color: color-mix(in oklch, var(--ui-accent) 70%, var(--ui-success));
+  background: color-mix(in oklch, var(--ui-accent-soft) 68%, var(--ui-success-bg));
+}
+
+.composer-contact-avatar.tone-rose {
+  color: color-mix(in oklch, var(--ui-danger) 70%, var(--ui-accent));
+  background: color-mix(in oklch, var(--ui-danger-bg) 72%, var(--ui-accent-soft));
+}
+
+.composer-contact-copy {
+  align-content: center;
+}
+
+.composer-contact-favorite {
+  width: fit-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 1px;
+  color: var(--ui-text-accent);
+  font-size: var(--ui-font-size-2xs);
+  font-weight: 600;
+}
+
+.composer-contacts-empty {
+  align-content: center;
+  justify-items: center;
+}
+
+.composer-contacts-empty-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 3px;
+
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-modal);
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+}
+
+.composer-contacts-empty strong {
+  color: var(--ui-text-secondary);
+  font-size: var(--ui-font-size-xs);
+  font-weight: 600;
+}
+
+.composer-contacts-empty small {
+  max-width: 190px;
+  font-size: var(--ui-font-size-2xs);
+  line-height: 1.5;
+}
+
+/* Contacts rail polish ----------------------------------------------------
+ * The rail is a task surface, not a decorative sidebar: row actions
+ * appear progressively, focus belongs to the whole search control, and
+ * an empty address book should use the available space instead of floating
+ * at the top of a large blank panel. */
+
+.composer .composer-contact-toggle[aria-expanded="true"] {
+  color: var(--ui-text-accent);
+  background: color-mix(in oklch, var(--ui-accent-soft) 72%, var(--ui-surface));
+}
+
+.composer .composer-contact-toggle[aria-expanded="true"]:hover {
+  color: var(--ui-text-accent);
+  background: color-mix(in oklch, var(--ui-accent-soft) 82%, var(--ui-control-hover));
+}
+
+.composer .composer-contacts-heading small,
+.composer .composer-contacts-search input,
+.composer .composer-contact-copy small,
+.composer .composer-contacts-empty small {
+  font-size: var(--ui-font-size-aux);
+}
+
+.composer .composer-contacts-tabs button {
+  font-size: var(--ui-font-size-aux);
+}
+
+.composer .composer-contact-copy strong {
+  font-size: var(--ui-font-size-secondary);
+  line-height: 1.25;
+}
+
+.composer .composer-contact-copy small {
+  line-height: 1.25;
+}
+
+.composer .composer-contact-favorite {
+  font-size: var(--ui-font-size-2xs);
+}
+
+.composer .composer-contacts-empty strong {
+  font-size: var(--ui-font-size-secondary);
+}
+
+.composer .composer-contacts-list:has(> .composer-contacts-empty) {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.composer .composer-contacts-list:has(> .composer-contacts-empty) .composer-contacts-empty {
+  flex: 1 1 auto;
+}
+
+.composer-contacts-panel button:focus-visible,
+.composer-contacts-search input:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 1px;
+}
+
+:root[data-theme="dark"] .composer-contacts-panel {
+  background: color-mix(in oklch, var(--ui-surface-muted) 34%, var(--ui-surface));
+}
+
+:root[data-theme="dark"] .composer-contacts-heading-icon {
+  background: color-mix(in oklch, var(--ui-accent-soft) 38%, var(--ui-surface));
+}
+
+:root[data-theme="dark"] .composer-contact-row:hover {
+  background: color-mix(in oklch, var(--ui-surface-muted) 58%, transparent);
+}

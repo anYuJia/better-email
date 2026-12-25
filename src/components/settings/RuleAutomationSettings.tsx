@@ -30,7 +30,21 @@ import {
   SettingsSection,
   SettingsSwitch,
 } from './shared';
-import { CustomSelect } from './accounts/CustomSelect';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/select';
+
+const ruleConditionFieldItems = ruleConditionFields.map((field) => ({
+  value: field.id,
+  label: field.label,
+}));
+
+/** Base UI Select has no empty-string item value: this sentinel means none. */
+const RULE_LABEL_ACTION_NONE = '__none__';
 
 type RuleAutomationSettingsProps = {
   accounts?: Account[];
@@ -122,6 +136,17 @@ export default function RuleAutomationSettings({
     [accountScope, rules],
   );
 
+  const labelActionItems = useMemo(
+    () => [
+      { value: RULE_LABEL_ACTION_NONE, label: '不打标签' },
+      ...labels.map((label) => ({ value: label.name, label: label.name })),
+    ],
+    [labels],
+  );
+  const selectedLabelAction = ruleActionParts(ruleForm.action)
+    .find((part) => part.toLowerCase().startsWith('apply label '))
+    ?.slice('apply label '.length) ?? '';
+
   if (accountScope === 'all') {
     return (
       <AccountScopeRequired
@@ -165,15 +190,28 @@ export default function RuleAutomationSettings({
             <div className="settings-rule-condition-fields">
               <div className="settings-rule-select-field">
                 <span>字段</span>
-                <CustomSelect
-                  ariaLabel="规则条件字段"
+                <Select
+                  items={ruleConditionFieldItems}
                   value={ruleBuilderField}
-                  options={ruleConditionFields.map((field) => ({
-                    value: field.id,
-                    label: field.label,
-                  }))}
-                  onChange={(nextField) => onRuleConditionFieldChange(nextField as RuleConditionField)}
- />
+                  onValueChange={(nextField) => {
+                    if (nextField) onRuleConditionFieldChange(nextField as RuleConditionField);
+                  }}
+                >
+                  <SelectTrigger
+                    className="settings-select-trigger settings-select-trigger--wide"
+                    aria-label="规则条件字段"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent
+              className="settings-select-content"
+              alignItemWithTrigger={false}
+            >
+                    {ruleConditionFieldItems.map((field) => (
+                      <SelectItem key={field.value} value={field.value}>{field.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <label>
                 <span>包含</span>
@@ -194,22 +232,30 @@ export default function RuleAutomationSettings({
             <strong>处理操作</strong>
             <div className="settings-rule-label-action">
               <span>打标签</span>
-              <CustomSelect
-                ariaLabel="规则标签动作"
-                value={
-                  ruleActionParts(ruleForm.action)
-                    .find((part) => part.toLowerCase().startsWith('apply label '))
-                    ?.slice('apply label '.length) ?? ''
-                }
-                options={[
-                  { value: '', label: '不打标签' },
-                  ...labels.map((label) => ({ value: label.name, label: label.name })),
-                ]}
-                onChange={(labelName) => {
+              <Select
+                items={labelActionItems}
+                value={selectedLabelAction || RULE_LABEL_ACTION_NONE}
+                onValueChange={(value) => {
                   clearSaveIssue();
-                  onRuleLabelActionChange(labelName);
+                  onRuleLabelActionChange(!value || value === RULE_LABEL_ACTION_NONE ? '' : String(value));
                 }}
- />
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="settings-select-trigger settings-select-trigger--compact"
+                  aria-label="规则标签动作"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent
+                  className="settings-select-content"
+                  alignItemWithTrigger={false}
+                >
+                  {labelActionItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="settings-rule-action-row">
               <span>附加操作</span>

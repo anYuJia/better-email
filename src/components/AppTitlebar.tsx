@@ -12,6 +12,7 @@ import {
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { logError } from '../app/logger';
+import { SYNC_INCOMPLETE_NOTICE } from '../hooks/useMailboxSync';
 import GlobalSearch, { type GlobalSearchProps } from './GlobalSearch';
 
 export type DesktopPlatform = 'macos' | 'windows' | 'linux' | 'web';
@@ -280,6 +281,19 @@ export default function AppTitlebar({
             <span className="titlebar-sync-status" role="status" aria-live="polite">
               {refreshNotice || '同步中'}
             </span>
+          )}
+          {!isRefreshing && refreshNotice === SYNC_INCOMPLETE_NOTICE && (
+            <Button variant="inherit" size="auto"
+              type="button"
+              className="titlebar-sync-retry"
+              aria-label="同步未完成，重试"
+              title="同步未完成，点击重试"
+              onClick={onRefresh}
+ >
+              <span className="titlebar-sync-status" role="status" aria-live="polite">
+                同步未完成 · 重试
+              </span>
+            </Button>
           )}
           {platform === 'windows' && (
             <div className="window-controls" aria-label="窗口控制">

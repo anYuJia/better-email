@@ -4,8 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ComposerCloseConfirmDialog from './ComposerCloseConfirmDialog';
 import useModalAccessibility from '../hooks/useModalAccessibility';
 import type { ComposerSaveResult } from '../app/types';
+import { publishComposerStash } from '../app/composerStash';
+import { emptyDraft } from '../app/appConfig';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  publishComposerStash(null);
+});
 
 type HarnessProps = {
   onClose?: () => void;
@@ -85,10 +90,36 @@ describe('ComposerCloseConfirmDialog modal accessibility', () => {
     render(<Harness />);
     openDialog();
 
-    expect(screen.getByText('当前内容还未保存到草稿箱')).not.toBeNull();
+    expect(screen.getByText('尚未保存到草稿箱，也尚未在本机暂存')).not.toBeNull();
     expect(screen.getByText('保存这封邮件？')).not.toBeNull();
-    expect(screen.getByText(/恢复点仅用于意外关闭/)).not.toBeNull();
+    expect(screen.getByText(/本机暂存只用于意外关闭后的恢复/)).not.toBeNull();
     expect(screen.getByRole('button', { name: '舍弃并关闭' })).not.toBeNull();
+    expect(screen.getByRole('button', { name: '保存到草稿箱并关闭' })).not.toBeNull();
+  });
+
+  it('names the local stash separately from the drafts folder', () => {
+    publishComposerStash({
+      draft: { ...emptyDraft, subject: '暂存内容' },
+      isRichComposer: false,
+      saved_at: '2026-08-23T13:17:00.000Z',
+      save_state: 'saved',
+    });
+    render(<Harness />);
+    openDialog();
+    expect(screen.getByText(/^尚未保存到草稿箱 · 已在本机暂存/)).not.toBeNull();
+  });
+
+  it('reports a failed local stash without implying the content was lost', () => {
+    publishComposerStash({
+      draft: { ...emptyDraft, subject: '暂存失败的内容' },
+      isRichComposer: false,
+      saved_at: '',
+      save_state: 'error',
+      save_error: '本地空间不足',
+    });
+    render(<Harness />);
+    openDialog();
+    expect(screen.getByText('尚未保存到草稿箱 · 本机暂存失败')).not.toBeNull();
   });
 
   it('focuses the safe action, isolates the background, and restores focus on close', () => {
@@ -118,7 +149,7 @@ describe('ComposerCloseConfirmDialog modal accessibility', () => {
     openDialog();
 
     const closeButton = screen.getByRole('button', { name: '关闭确认' });
-    const saveButton = screen.getByRole('button', { name: '保存并关闭' });
+    const saveButton = screen.getByRole('button', { name: '保存到草稿箱并关闭' });
     const backgroundButton = document.getElementById('background-action') as HTMLButtonElement;
 
     saveButton.focus();
@@ -139,7 +170,7 @@ describe('ComposerCloseConfirmDialog modal accessibility', () => {
     const confirmationBackdrop = container.querySelector<HTMLElement>('.dialog-backdrop')!;
     const composerBackdrop = container.querySelector<HTMLElement>('.composer-backdrop')!;
     const closeButton = screen.getByRole('button', { name: '关闭确认' });
-    const saveButton = screen.getByRole('button', { name: '保存并关闭' });
+    const saveButton = screen.getByRole('button', { name: '保存到草稿箱并关闭' });
 
     expect(confirmationBackdrop.hasAttribute('inert')).toBe(false);
     expect(confirmationBackdrop.getAttribute('aria-hidden')).toBeNull();
@@ -182,14 +213,14 @@ describe('ComposerCloseConfirmDialog modal accessibility', () => {
     openDialog();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '保存并关闭' }));
+      fireEvent.click(screen.getByRole('button', { name: '保存到草稿箱并关闭' }));
     });
 
-    expect(screen.getByRole('alert').textContent).toBe('保存草稿失败：磁盘暂时不可写');
-    expect(screen.getByRole('button', { name: '保存并关闭' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('alert').textContent).toBe('保存到草稿箱失败：磁盘暂时不可写');
+    expect(screen.getByRole('button', { name: '保存到草稿箱并关闭' }).hasAttribute('disabled')).toBe(false);
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '保存并关闭' }));
+      fireEvent.click(screen.getByRole('button', { name: '保存到草稿箱并关闭' }));
     });
     expect(onSaveDraft).toHaveBeenCalledTimes(2);
   });
@@ -199,10 +230,10 @@ describe('ComposerCloseConfirmDialog modal accessibility', () => {
     const onSaveDraft = vi.fn().mockResolvedValueOnce({ status, message }).mockResolvedValueOnce({ status: 'saved' });
     render(<Harness onSaveDraft={onSaveDraft} />);
     openDialog();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存并关闭' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存到草稿箱并关闭' })); });
     expect(screen.getByRole('alert').textContent).toBe(message);
     expect(screen.getByRole('button', { name: '继续编辑' }).hasAttribute('disabled')).toBe(false);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存并关闭' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存到草稿箱并关闭' })); });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

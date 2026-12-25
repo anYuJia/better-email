@@ -20,10 +20,10 @@ import useCompositionGuard from '../../hooks/useCompositionGuard';
 import { handleSettingsSearchKeys } from './settingsSearchKeyboard';
 import {
   accountScopedSections,
+  filterSettingsSearchEntries,
   getSettingsDetailItems,
   resolveSettingsNavigationSectionId,
   settingsNavigationGroups,
-  settingsSearchEntries,
   type SettingsSearchEntry,
   type SettingsSectionId,
 } from './settingsNavigation';
@@ -69,14 +69,10 @@ export const SettingsSearch = memo(function SettingsSearch({
   const searchPopoverRef = useRef<HTMLDivElement>(null);
   const normalizedQuery = query.trim().toLowerCase();
   useWheelContainment(searchPopoverRef, Boolean(normalizedQuery));
-  const searchResults = useMemo(() => {
-    if (!normalizedQuery) return [];
-    return settingsSearchEntries.filter((entry) => (
-      `${entry.label} ${entry.path} ${entry.keywords.join(' ')}`
-        .toLowerCase()
-        .includes(normalizedQuery)
-    )).slice(0, 10);
-  }, [normalizedQuery]);
+  const searchResults = useMemo(
+    () => filterSettingsSearchEntries(normalizedQuery),
+    [normalizedQuery],
+  );
 
   useLayoutEffect(() => {
     if (mobile && expanded) {

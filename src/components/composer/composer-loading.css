@@ -21,7 +21,7 @@
   justify-content: space-between;
   padding-inline: 20px;
   border-bottom: 1px solid var(--ui-border);
-  font-size: 15px;
+  font-size: var(--ui-font-size-lg);
 }
 
 .composer-loading header button {
@@ -45,7 +45,7 @@
   align-items: center;
   gap: 8px;
   padding: 16px 20px 0;
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   color: var(--ui-text-secondary);
 }
 
@@ -57,10 +57,10 @@
   height: 48px;
   border-bottom: 1px solid var(--ui-border);
   color: var(--ui-text-tertiary);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 .composer-loading-fields span { width: 4em; flex: 0 0 auto; }
-.composer-loading-fields i { width: 30%; height: 8px; background: var(--ui-surface-muted); border-radius: 4px; }
+.composer-loading-fields i { width: 30%; height: 8px; background: var(--ui-surface-muted); border-radius: var(--ui-radius-xs); }
 .composer-loading-body { flex: 1; }
 .composer-loading footer { flex: 0 0 64px; border-top: 1px solid var(--ui-border); }
 

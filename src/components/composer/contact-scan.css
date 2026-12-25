@@ -10,7 +10,7 @@
   border-radius: var(--ui-radius-control);
   color: var(--ui-text-secondary);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -40,6 +40,6 @@
   .composer-contacts-scan {
     min-height: 44px;
     padding-inline: 9px;
-    font-size: 12px;
+    font-size: var(--ui-font-size-xs);
   }
 }

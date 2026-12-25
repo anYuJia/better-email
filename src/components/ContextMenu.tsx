@@ -8,6 +8,7 @@ import {
 import { useWheelContainment } from '../hooks/useWheelContainment';
 import { focusMenuItem, focusPastMenu } from '../app/menuFocus';
 import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter } from '../app/transientMenuMotion';
+import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 import useExitPresence from '../hooks/useExitPresence';
 import './context-menu.css';
 
@@ -409,6 +410,15 @@ function ContextMenuSurface({
       if (motionOwnerRef.current) cancelMenuExit(motionOwnerRef.current);
     };
   }, []);
+
+  const dismissForOverlayRef = useRef(dismiss);
+  dismissForOverlayRef.current = dismiss;
+  // Back closes the menu before it can close the screen underneath it.
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!active || !menu) return undefined;
+    return registerMobileOverlay(menu, () => dismissForOverlayRef.current());
+  }, [active, contentKey]);
 
   useEffect(() => {
     if (!active) return undefined;

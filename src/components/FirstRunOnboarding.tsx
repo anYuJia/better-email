@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
+  ChevronLeft,
   FileUp,
   LoaderCircle,
   Mailbox,
@@ -18,6 +19,7 @@ import {
   CustomSelect,
   customSelectPortalLayers,
 } from './settings/accounts/CustomSelect';
+import { ONBOARDING_SEND_DELAY_TITLE } from './settings/settingsVocabulary';
 import ContactImportDialog from './settings/ContactImportDialog';
 import useContactImportManager from '../hooks/useContactImportManager';
 import './first-run-onboarding.css';
@@ -40,7 +42,9 @@ const stepOrder: StepId[] = ['attachments', 'send-delay', 'security', 'contacts'
 
 const stepTitles: Record<StepId, string> = {
   attachments: '新邮件附件自动下载',
-  'send-delay': '延迟发送',
+  // Shared with the settings search index so the onboarding screen and a
+  // query typed from it ("延迟发送") can never drift apart.
+  'send-delay': ONBOARDING_SEND_DELAY_TITLE,
   security: '邮件安全与内容显示',
   contacts: '导入联系人',
 };
@@ -367,6 +371,12 @@ export default function FirstRunOnboarding({
     setStepIndex((current) => current + 1);
   };
 
+ // 上一步只回退步骤，已选的开关与延迟原样保留（状态提升在组件内，改动即时生效）。
+  const goBack = () => {
+    if (stepIndex === 0 || saving || completing) return;
+    setStepIndex((current) => Math.max(0, current - 1));
+  };
+
   const handleSkipAll = () => {
     void runCompletion(onSkipAll);
   };
@@ -556,9 +566,22 @@ export default function FirstRunOnboarding({
         </div>
 
         <footer className="first-run-onboarding-actions">
-          <Button variant="inherit" size="auto" type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
-            跳过全部
-          </Button>
+          <div className="onboarding-footer-leading">
+            {stepIndex > 0 && (
+              <Button variant="inherit" size="auto"
+                type="button"
+                className="onboarding-back"
+                disabled={saving || completing}
+                onClick={goBack}
+ >
+                <ChevronLeft size={16} aria-hidden="true" />
+                上一步
+              </Button>
+            )}
+            <Button variant="inherit" size="auto" type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
+              跳过全部
+            </Button>
+          </div>
           <Button variant="inherit" size="auto"
             type="button"
             className="onboarding-primary"

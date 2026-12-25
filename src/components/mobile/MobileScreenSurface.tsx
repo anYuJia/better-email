@@ -16,6 +16,7 @@ export default function MobileScreenSurface({ active, persistent = false, kind, 
   const surfaceRef = useRef<HTMLDivElement>(null);
   const savedFocusRef = useRef<HTMLElement | null>(null);
   const wasActiveRef = useRef(active);
+  const wasActiveForExitRef = useRef(active);
   const needsFocusRef = useRef(false);
   if (presence.active !== active) {
     setPresence({ active, present: active || presence.present });
@@ -60,9 +61,21 @@ export default function MobileScreenSurface({ active, persistent = false, kind, 
   useEffect(() => {
     const surface = surfaceRef.current;
     if (!surface) return;
+    const wasActive = wasActiveForExitRef.current;
+    wasActiveForExitRef.current = active;
     if (!active) {
       surface.setAttribute('inert', '');
       surface.setAttribute('aria-hidden', 'true');
+      if (wasActive && kind === 'mailbox') {
+        // The drawer is leaving: hand focus back to the inbox trigger that
+        // owns it. A screen pushed above the drawer (Settings) claims focus in
+        // its own effect and keeps it.
+        const trigger = document.querySelector<HTMLElement>('.mobile-inbox-header [aria-label="打开邮箱导航"]');
+        const focused = document.activeElement;
+        if (trigger?.isConnected && (!focused || focused === document.body || surface.contains(focused))) {
+          trigger.focus({ preventScroll: true });
+        }
+      }
     } else if (needsFocusRef.current) {
       needsFocusRef.current = false;
       const focused = document.activeElement;

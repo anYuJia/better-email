@@ -398,7 +398,7 @@ export default function ComposerAdvancedTools({
               {saveDraftPending
                 ? <LoaderCircle className="spinning" size={16} aria-hidden="true" />
                 : <Save size={16} aria-hidden="true" />}
-              {saveDraftPending ? '正在保存…' : '保存并关闭'}
+              {saveDraftPending ? '正在保存到草稿箱…' : '保存到草稿箱并关闭'}
             </Button>
           ) : null}
           {onInsertSignature ? (

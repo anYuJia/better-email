@@ -44,6 +44,7 @@ import EmailReaderSkeleton, { EmailBodySkeleton } from './EmailReaderSkeleton';
 import DeferredSurface from './DeferredSurface';
 import ReaderDeliveryStatus from './reader/ReaderDeliveryStatus';
 import { EmptyMessageBody } from './reader/PlainMessageBody';
+import EmptyState from './EmptyState';
 import { MAX_AUTO_RENDER_BODY_LENGTH } from '../app/messageBodyPolicy';
 import type { MessageDetailLoadState } from '../hooks/useMailboxSelectionController';
 import type { ThreadLoadState } from '../hooks/useMailboxNavigation';
@@ -619,7 +620,13 @@ function ReaderPane({
             detail="邮件列表仍可使用。请重试，或选择另一封邮件。"
             action={<Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={onRetryDetail}>重新加载邮件</Button>}
  /></article> : <div className="empty-reader">
-          <div className="empty-reader-quiet" aria-live="polite"><span>未选择邮件</span></div>
+          <EmptyState
+            className="empty-reader-quiet"
+            role="status"
+            live="polite"
+            title="未选择邮件"
+            detail="从列表中选择一封邮件即可在这里阅读。"
+          />
         </div>}
       </section>
     );
@@ -677,21 +684,21 @@ function ReaderPane({
           onEmptyTrash={onEmptyTrash}
           onMoveToFolder={onMoveToFolder}
           metadata={(
-            <>
-              <div className="reader-meta">
-                <time dateTime={selected.received_at}>{formatDate(selected.received_at)}</time>
-                {showAccountSource && selected.account_email && <ReaderAccountSource email={selected.account_email} />}
-                {selected.snoozed_until && <span>稍后到 {formatDate(selected.snoozed_until)}</span>}
-              </div>
-              <ReaderLabelMenu
-                selectedLabels={selected.labels}
-                labels={labels}
-                onToggleLabel={onToggleLabel}
-                onCreateLabel={onCreateLabel}
-                onUpdateLabel={onUpdateLabel}
-                onDeleteLabel={onDeleteLabel}
+            <div className="reader-meta">
+              <time dateTime={selected.received_at}>{formatDate(selected.received_at)}</time>
+              {showAccountSource && selected.account_email && <ReaderAccountSource email={selected.account_email} />}
+              {selected.snoozed_until && <span>稍后到 {formatDate(selected.snoozed_until)}</span>}
+            </div>
+          )}
+          labelsMenu={(
+            <ReaderLabelMenu
+              selectedLabels={selected.labels}
+              labels={labels}
+              onToggleLabel={onToggleLabel}
+              onCreateLabel={onCreateLabel}
+              onUpdateLabel={onUpdateLabel}
+              onDeleteLabel={onDeleteLabel}
  />
-            </>
           )}
  />
 

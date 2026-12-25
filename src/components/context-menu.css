@@ -356,3 +356,10 @@
 @media (max-width: 720px), (hover: none) and (pointer: coarse) {
   .context-menu-items kbd { display: none; }
 }
+
+/* Touch shells never have a hardware keyboard: the mobile app hides the keycap
+ * in every menu regardless of viewport width or pointer media. Menus are
+ * portaled to <body>, so the shell flag is matched from the document. */
+body:has(.app-shell.is-mobile-app) :is(.context-menu-surface, .context-menu-items) kbd {
+  display: none;
+}

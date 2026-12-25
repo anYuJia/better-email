@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
 import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
 import RecipientField from './RecipientField';
 import type { ContactSearchEntry } from './contactSuggestions';
@@ -189,5 +190,102 @@ describe('RecipientField keyboard', () => {
     await act(async () => {});
     expect(onChange).not.toHaveBeenCalled();
     expect(input.value).toBe('涵涵');
+  });
+});
+
+function ControlledField({ initial }: { initial: string }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <div>
+      <RecipientField
+        label="收件人"
+        placeholder="输入收件人"
+        value={value}
+        contactSearchEntries={contacts}
+        onChange={setValue}
+      />
+      <span data-testid="field-value">{value}</span>
+    </div>
+  );
+}
+
+describe('RecipientField keeps malformed entries editable', () => {
+  it('keeps the invalid part of a mixed paste instead of filtering it out', () => {
+    const onChange = vi.fn();
+    renderField(onChange);
+    const input = recipientInput();
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'lead@example.com,broken-address,' } });
+
+    expect(onChange).toHaveBeenLastCalledWith('lead@example.com, broken-address');
+    expect(input.value).toBe('');
+    expect(screen.getByRole('status').textContent).toBe('1 个地址格式不正确，请修改或删除');
+    expect(screen.getByRole('button', { name: '移除 lead@example.com' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '移除 broken-address' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '修改 broken-address' })).toBeTruthy();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('keeps the invalid part when the batch is pasted from the clipboard', () => {
+    const onChange = vi.fn();
+    renderField(onChange);
+    const input = recipientInput();
+    fireEvent.focus(input);
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => 'lead@example.com,broken-address,' },
+    });
+
+    expect(onChange).toHaveBeenLastCalledWith('lead@example.com, broken-address');
+    expect(screen.getByRole('button', { name: '修改 broken-address' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('1 个地址格式不正确，请修改或删除');
+  });
+
+  it('handles Chinese separators, newlines, tabs and a trailing separator', () => {
+    const onChange = vi.fn();
+    renderField(onChange);
+    const input = recipientInput();
+    fireEvent.focus(input);
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => '甲 <a@example.com>；b@example.com\nbroken-one\tcarol@example.com，' },
+    });
+
+    expect(onChange).toHaveBeenLastCalledWith('甲 <a@example.com>, b@example.com, broken-one, carol@example.com');
+    expect(screen.getByRole('status').textContent).toContain('1 个地址格式不正确');
+
+    fireEvent.change(input, { target: { value: 'c@example.com;' } });
+    expect(onChange).toHaveBeenLastCalledWith('甲 <a@example.com>, b@example.com, broken-one, carol@example.com, c@example.com');
+    expect(input.value).toBe('');
+  });
+
+  it('lets the user delete an invalid entry and clears the field error', () => {
+    render(<ControlledField initial="lead@example.com, broken-address" />);
+    expect(screen.getByRole('status').textContent).toBe('1 个地址格式不正确，请修改或删除');
+    fireEvent.click(screen.getByRole('button', { name: '移除 broken-address' }));
+    expect(screen.getByTestId('field-value').textContent).toBe('lead@example.com');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(recipientInput().getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('moves an invalid chip back into the input so it can be corrected in place', async () => {
+    render(<ControlledField initial="lead@example.com, broken-address" />);
+    fireEvent.click(screen.getByRole('button', { name: '修改 broken-address' }));
+    const input = recipientInput();
+    expect(input.value).toBe('broken-address');
+    await act(async () => {});
+    fireEvent.change(input, { target: { value: 'broken@example.com' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByTestId('field-value').textContent).toBe('lead@example.com, broken@example.com');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('keeps an unfinished entry as an editable chip when focus leaves the field', () => {
+    render(<ControlledField initial="" />);
+    const input = recipientInput();
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'unfinished@' } });
+    fireEvent.blur(input);
+    expect(screen.getByTestId('field-value').textContent).toBe('unfinished@');
+    expect(screen.getByRole('status').textContent).toBe('1 个地址格式不正确，请修改或删除');
+    expect(screen.getByRole('button', { name: '修改 unfinished@' })).toBeTruthy();
   });
 });

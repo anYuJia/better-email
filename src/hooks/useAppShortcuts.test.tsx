@@ -357,3 +357,70 @@ describe('useAppShortcuts text selection boundary', () => {
     expect(options.runThreadAction).not.toHaveBeenCalled();
   });
 });
+
+describe('useAppShortcuts checkbox focus and reader arrow keys', () => {
+  function RowCheckbox() {
+    return <input type="checkbox" aria-label="选择 邮件" />;
+  }
+
+  it('leaves selection mode with Escape while focus is on a row checkbox', () => {
+    const options = makeOptions();
+    options.selectedMessageIds = [1];
+    render(<><ShortcutHarness options={options} /><RowCheckbox /></>);
+    const checkbox = screen.getByRole('checkbox', { name: '选择 邮件' });
+    checkbox.focus();
+
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    checkbox.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(options.clearSelection).toHaveBeenCalledOnce();
+  });
+
+  it('selects the visible list with Cmd/Ctrl+A while focus is on a row checkbox', () => {
+    for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+      const options = makeOptions();
+      options.messages = [{ id: 1 }, { id: 2 }] as MessageSummary[];
+      const view = render(<><ShortcutHarness options={options} /><RowCheckbox /></>);
+      const checkbox = screen.getByRole('checkbox', { name: '选择 邮件' });
+      checkbox.focus();
+
+      fireEvent.keyDown(checkbox, { key: 'a', ...modifier });
+
+      expect(options.toggleAllVisibleMessages).toHaveBeenCalledWith(true);
+      view.unmount();
+    }
+  });
+
+  it('keeps native Cmd/Ctrl+A inside the search field', () => {
+    const options = makeOptions();
+    render(<><ShortcutHarness options={options} /><input aria-label="搜索邮件" /></>);
+    const search = screen.getByRole('textbox', { name: '搜索邮件' });
+    search.focus();
+
+    fireEvent.keyDown(search, { key: 'a', metaKey: true });
+
+    expect(options.toggleAllVisibleMessages).not.toHaveBeenCalled();
+  });
+
+  it('keeps J/K moving across messages from inside the reader while arrows scroll the body', () => {
+    const options = makeOptions();
+    options.messages = [{ id: 1 }, { id: 2 }, { id: 3 }] as MessageSummary[];
+    options.selectedId = 2;
+    render(<>
+      <ShortcutHarness options={options} />
+      <section className="reader-panel"><div tabIndex={0} data-testid="reader-body" /></section>
+    </>);
+    const body = screen.getByTestId('reader-body');
+    body.focus();
+
+    fireEvent.keyDown(body, { key: 'ArrowDown' });
+    fireEvent.keyDown(body, { key: 'ArrowUp' });
+    expect(options.setSelectedId).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(body, { key: 'j' });
+    expect(options.setSelectedId).toHaveBeenCalledWith(3);
+    fireEvent.keyDown(body, { key: 'k' });
+    expect(options.setSelectedId).toHaveBeenLastCalledWith(1);
+  });
+});

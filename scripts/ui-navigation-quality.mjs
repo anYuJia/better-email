@@ -168,13 +168,15 @@ export async function runNavigationQuality(cdp, api) {
       const read = document.querySelector('.message-card:not(.is-unread) .subject');
       const unread = document.querySelector('.message-card.is-unread .subject');
       const sender = unread?.closest('.message-card').querySelector('.sender');
+      const readSender = read?.closest('.message-card').querySelector('.sender');
       const preview = read?.closest('.message-card').querySelector('p');
       const weight = element => Number(getComputedStyle(element).fontWeight);
-      return read && unread && sender && preview
-        && weight(unread) > weight(read) && weight(unread) > weight(sender)
+      return read && unread && sender && readSender && preview
+        && weight(unread) > weight(read) && weight(sender) >= weight(unread)
+        && weight(sender) > weight(readSender) && weight(sender) <= 600
         && parseFloat(getComputedStyle(read).fontSize) > parseFloat(getComputedStyle(preview).fontSize)
-        && read.closest('.message-card').getBoundingClientRect().height === 76;
-    })()`, `Desktop list keeps a 76px row with subject and unread hierarchy in ${theme}`);
+        && read.closest('.message-card').getBoundingClientRect().height === 68;
+    })()`, `Desktop list keeps a 68px row with subject and unread hierarchy in ${theme}`);
     await assert(`(() => {
       const actions = document.querySelector('.reader-actions');
       return actions?.querySelector('.reader-reply-action') && actions.querySelector('.reader-more-menu > summary')

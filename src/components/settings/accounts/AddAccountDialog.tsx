@@ -6,7 +6,8 @@ import {
   Plus,
   X,
 } from '../../icons';
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { AccountCreateInput, IncomingProtocol } from '../../../app/types';
 import type { AccountProviderPreset } from '../../../providerCatalog';
@@ -83,6 +84,41 @@ export default function AddAccountDialog({
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const submitLockRef = useRef(false);
+  const submittingRef = useRef(submitting);
+  submittingRef.current = submitting;
+
+  // The lock lives for one attempt. A round-trip flips `submitting`, a rejected
+  // attempt sets `error`; either answer releases Enter for the next try.
+  useEffect(() => {
+    submitLockRef.current = false;
+  }, [submitting, error]);
+
+  /**
+   * Enter inside any field and the 添加 button both submit this one form, so
+   * validation and the duplicate-submit guard cover the keyboard too.
+   */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting || submitLockRef.current) return;
+    submitLockRef.current = true;
+    onSubmit();
+    // A synchronous validation rejection can repeat the very same error text,
+    // so the [submitting, error] effect never fires. Release the lock once the
+    // turn ends unless a real round-trip (submitting) started.
+    window.setTimeout(() => {
+      if (!submittingRef.current) submitLockRef.current = false;
+    }, 0);
+  };
+
+  const handleFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Enter' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.type === 'checkbox') return;
+    // Inputs own no newline: Enter runs the same submit path as the button.
+    event.preventDefault();
+    event.currentTarget.requestSubmit();
+  };
 
   useModalAccessibility({
     dialogRef,
@@ -98,7 +134,8 @@ export default function AddAccountDialog({
       className="settings-account-add-overlay"
       role="presentation"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        // Submitting owns the dialog until the account round-trip settles.
+        if (event.target === event.currentTarget && !submitting) onClose();
       }}
  >
       <section
@@ -119,6 +156,12 @@ export default function AddAccountDialog({
           </Button>
         </header>
 
+        <form
+          className="settings-account-add-form"
+          noValidate
+          onSubmit={handleSubmit}
+          onKeyDown={handleFormKeyDown}
+        >
         <div className="st-section-body settings-account-form-grid">
           <label>
             邮箱地址
@@ -280,16 +323,18 @@ export default function AddAccountDialog({
         )}
 
         <footer>
-          <SettingsButton onClick={onClose}>取消</SettingsButton>
+          <SettingsButton onClick={onClose} disabled={submitting}>取消</SettingsButton>
           <SettingsButton
+            type="submit"
             variant="primary"
             disabled={!canSubmit || submitting}
+            aria-busy={submitting}
             icon={!submitting ? <Plus size={16} /> : undefined}
-            onClick={onSubmit}
  >
             {submitting ? '添加中' : '添加'}
           </SettingsButton>
         </footer>
+        </form>
       </section>
     </div>
   );

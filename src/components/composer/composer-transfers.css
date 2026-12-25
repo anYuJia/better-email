@@ -8,7 +8,7 @@
   padding: 12px 20px;
   border-top: 1px solid var(--ui-border);
   color: var(--ui-text-secondary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   line-height: 1.5;
 }
 .composer-transfer-summary { margin: 0 0 4px; }
@@ -67,7 +67,7 @@
 }
 .composer-send-progress.is-indeterminate .composer-send-progress-fill {
   width: 32%;
-  animation: composer-server-progress 1.4s ease-in-out infinite;
+  animation: composer-server-progress var(--ui-motion-loop) ease-in-out infinite;
 }
 @keyframes composer-server-progress {
   from { transform: translateX(-110%); }

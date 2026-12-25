@@ -26,6 +26,10 @@ export async function runWorkflowQuality(cdp, api) {
     const mobile = w <= 720;
     const label = `${w}x${h}-${theme}-${scale * 100}`;
     await setUiViewport(cdp, w, h);
+    // Flush pending drafts (the app writes them on pagehide) before wiping
+    // storage, so an unsent quick reply from the previous case cannot be
+    // restored into this one by the unload flush that runs after clear().
+    await evalInPage(cdp, "window.dispatchEvent(new Event('pagehide'))");
     await evalInPage(cdp, `localStorage.clear(); localStorage.setItem('better-email.theme-mode', '${theme}'); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
     await waitForExpression(cdp, "document.querySelector('.message-card-main')");
     if (mobile) await clickButton(cdp, '搜索邮件', "document.querySelector('.mobile-inbox-header')");
@@ -72,7 +76,7 @@ export async function runWorkflowQuality(cdp, api) {
     await waitForExpression(cdp, "document.querySelector('.composer')");
     await clickButton(cdp, '更多写信工具', "document.querySelector('.composer')");
     await waitForExpression(cdp, "document.querySelector('.composer-more-menu')");
-    await clickButton(cdp, '保存并关闭', "document.querySelector('.composer-more-menu')");
+    await clickButton(cdp, '保存到草稿箱并关闭', "document.querySelector('.composer-more-menu')");
     await waitForExpression(cdp, "document.querySelector('.composer-more-menu .composer-save-feedback')");
     if (!await evalInPage(cdp, "!!document.querySelector('.composer') && !window.__betterEmailMockInvocations.some(call => call.command === 'save_draft')")) {
       throw new Error(`Empty save unexpectedly persisted or closed: ${label}`);
@@ -107,13 +111,13 @@ export async function runWorkflowQuality(cdp, api) {
       return null;
     }`);
     await clickButton(cdp, '更多写信工具', "document.querySelector('.composer')");
-    await clickButton(cdp, '保存并关闭', "document.querySelector('.composer-more-menu')");
+    await clickButton(cdp, '保存到草稿箱并关闭', "document.querySelector('.composer-more-menu')");
     await waitForExpression(cdp, "document.querySelector('.composer-more-menu [role=alert]') && document.querySelector('.composer input[aria-label=\"主题\"]').value === '保存失败后仍然可以继续编辑'");
     await scaleText(scale);
     await captureScreenshot(cdp, `workflow-${label}-save-failure`);
     const saveBounds = await evalInPage(cdp, `(() => {
       const panel = document.querySelector('.composer-advanced-popover'); const p = panel.getBoundingClientRect();
-      const button = [...panel.querySelectorAll('button')].find(b => b.textContent === '保存并关闭');
+      const button = [...panel.querySelectorAll('button')].find(b => b.textContent === '保存到草稿箱并关闭');
       return { fits: p.left >= 0 && p.right <= innerWidth && p.top >= 0 && p.bottom <= innerHeight,
         textFits: panel.scrollWidth <= panel.clientWidth + 1, retryEnabled: !button.disabled,
         duplicateToasts: document.querySelectorAll('.message-toast').length };
@@ -161,6 +165,10 @@ export async function runWorkflowQuality(cdp, api) {
   }
   for (const [w, h] of [[390, 844], [393, 852], [430, 932]]) {
     await setUiViewport(cdp, w, h);
+    // Flush pending drafts (the app writes them on pagehide) before wiping
+    // storage, so an unsent quick reply from the previous step cannot be
+    // restored by the unload flush that runs after clear().
+    await evalInPage(cdp, "window.dispatchEvent(new Event('pagehide'))");
     await evalInPage(cdp, `localStorage.clear(); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
     await waitForExpression(cdp, "document.querySelector('.mobile-bottom-compose')");
     await clickButton(cdp, '写邮件', "document.querySelector('.mobile-bottom-nav')");
@@ -214,6 +222,10 @@ export async function runWorkflowQuality(cdp, api) {
     const mobile = w <= 720;
     const label = `${w}x${h}-${theme}-${scale * 100}`;
     await setUiViewport(cdp, w, h);
+    // Flush pending drafts (the app writes them on pagehide) before wiping
+    // storage, so an unsent quick reply from the previous step cannot be
+    // restored by the unload flush that runs after clear().
+    await evalInPage(cdp, "window.dispatchEvent(new Event('pagehide'))");
     await evalInPage(cdp, `localStorage.clear(); localStorage.setItem('better-email.theme-mode', '${theme}'); localStorage.setItem('better-email.sendUndoDelaySeconds', '0'); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
     await waitForExpression(cdp, "document.querySelector('.message-card-main')");
     if (mobile) {

@@ -125,6 +125,7 @@ summary,
   --ui-control-duration: var(--ui-motion-press);
   --ui-control-scale-duration: var(--ui-motion-press);
   --ui-control-easing: var(--ui-ease-press);
+  /* Contract-pinned fallback (composerDeAiContract matches this exact form). */
   --ui-control-scale: var(--ui-control-press-scale, 0.98);
 }
 

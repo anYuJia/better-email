@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { AttachmentImportItem } from '../app/attachmentImports';
+import { stripErrorPrefixes } from '../app/errorText';
 import type { ComposerSendIssue } from './useComposerSend';
 
 // A visible, actionable composer error already has its own live region.
@@ -19,6 +20,6 @@ export default function useStatusFeedback(
     if (previous.current === status) return;
     previous.current = status;
     if (inline || (!sendError && !/(?:^Error:|失败|错误|出错|无法|不能|被拒绝|超时|请先|尚未配置|不存在)/i.test(status))) return;
-    showToast(status.replace(/^Error:\s*/i, ''), 'error');
+    showToast(stripErrorPrefixes(status), 'error');
   }, [status, inline, sendError, showToast]);
 }

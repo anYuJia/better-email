@@ -7,7 +7,13 @@ import type {
   OAuthTokenExchangeReport,
 } from '../../../app/types';
 import OAuthSettingsPanel from '../OAuthSettingsPanel';
-import { CustomSelect } from '../accounts/CustomSelect';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../ui/select';
 import { SettingsBadge, SettingsSection, SettingsField } from '../shared';
 
 type AuthenticationSettingsPageProps = {
@@ -36,6 +42,11 @@ type AuthenticationSettingsPageProps = {
   onWaitForOAuth2Callback: () => void;
   onExchangeOAuth2Token: (sessionId: number) => void;
 };
+
+const authTypeItems = [
+  { value: 'password', label: '应用专用密码 / 授权码' },
+  { value: 'oauth2', label: 'OAuth2 Token' },
+];
 
 export default function AuthenticationSettingsPage({
   accountForm,
@@ -72,16 +83,29 @@ export default function AuthenticationSettingsPage({
         dataSection="auth"
       >
         <SettingsField label="登录方式" labelMode="static">
-          <CustomSelect
-            dense
-            ariaLabel="登录方式"
+          <Select
+            items={authTypeItems}
             value={accountForm.auth_type}
-            options={[
-              { value: 'password', label: '应用专用密码 / 授权码' },
-              { value: 'oauth2', label: 'OAuth2 Token' },
-            ]}
-            onChange={(nextAuthType) => onAccountFormChange({ ...accountForm, auth_type: nextAuthType })}
-          />
+            onValueChange={(nextAuthType) => {
+              if (!nextAuthType) return;
+              onAccountFormChange({ ...accountForm, auth_type: nextAuthType });
+            }}
+          >
+            <SelectTrigger
+              className="settings-select-trigger settings-select-trigger--wide"
+              aria-label="登录方式"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent
+              className="settings-select-content"
+              alignItemWithTrigger={false}
+            >
+              {authTypeItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </SettingsField>
         {authTypeChanged && authTypeChangeNotice && (
           <p className="settings-auth-change-notice" role="status">

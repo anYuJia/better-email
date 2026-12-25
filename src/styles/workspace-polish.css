@@ -1,6 +1,0 @@
-/* Shared reduced-motion policy. Pane geometry is owned by its component. */
-@media (prefers-reduced-motion: reduce) {
-  .app-shell .message-card,
-  .app-shell .reader-actions button,
-  .app-shell .reader-actions summary { transition: none; }
-}

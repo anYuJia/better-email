@@ -196,8 +196,57 @@ export async function runQualityMatrix(cdp, api) {
       await waitForExpression(cdp, "!document.querySelector('.mobile-active-search') && document.querySelector('.mobile-clear-filter') && document.querySelectorAll('.message-card').length === 1");
       await clickButton(cdp, '清除筛选：附件', "document.querySelector('.mobile-inbox-header')");
       await waitForExpression(cdp, "!document.querySelector('.mobile-inbox-refinements') && document.querySelectorAll('.message-card').length > 1");
+      await evalInPage(cdp, "document.querySelector('[aria-label^=\"打开邮件操作\"]').click()");
+      await waitForExpression(cdp, "document.querySelector('.context-menu')");
+      const touchRowMenu = await evalInPage(cdp, `(() => {
+        const menu = document.querySelector('.context-menu');
+        const top = [...menu.querySelectorAll('.context-menu-items > div > button, .context-menu-items > .context-menu-branch > button')];
+        const box = menu.getBoundingClientRect();
+        return {
+          topCount: top.length,
+          firstIds: top.slice(0, 4).map(button => button.dataset.contextItem),
+          kbdsVisible: [...menu.querySelectorAll('kbd')].filter(kbd => kbd.getBoundingClientRect().width > 0).length,
+          fits: box.top >= 0 && box.bottom <= innerHeight && menu.scrollHeight <= menu.clientHeight,
+          secondaryGroup: Boolean(menu.querySelector('[data-context-item="touch-more-actions"]')),
+        };
+      })()`);
+      if (touchRowMenu.topCount > 8 || touchRowMenu.kbdsVisible > 0 || !touchRowMenu.secondaryGroup || !touchRowMenu.fits
+        || touchRowMenu.firstIds.slice(0, 4).join(',') !== 'select-message,open,reply,archive') {
+        throw new Error('Touch row menu layout: ' + JSON.stringify(touchRowMenu));
+      }
+      await evalInPage(cdp, 'history.back()');
+      await waitForExpression(cdp, "!document.querySelector('.context-menu') && !history.state?.betterEmailOverlay && document.querySelector('.mobile-screen-layer--mail.is-active')");
       await evalInPage(cdp, "document.querySelector('.message-card-main').click()");
       await waitForExpression(cdp, "document.querySelector('.mobile-screen-layer--reader.is-active .reader h1')");
+      const mobileReaderBar = await evalInPage(cdp, `(() => {
+        const actions = document.querySelector('.reader-actions');
+        const barLabels = ['回复', '归档', '稍后处理', '更多操作'];
+        const visible = barLabels.every(label => [...actions.querySelectorAll('button, summary')].some(node => {
+          const box = node.getBoundingClientRect();
+          return box.width >= 44 && box.height >= 44
+            && (node.getAttribute('aria-label') === label || node.getAttribute('title') === label);
+        }));
+        return { visible, standaloneAi: Boolean(actions.querySelector('.reader-ai-trigger')) };
+      })()`);
+      if (!mobileReaderBar.visible || mobileReaderBar.standaloneAi) throw new Error('Mobile reader bottom bar: ' + JSON.stringify(mobileReaderBar));
+      await evalInPage(cdp, "document.querySelector('.reader-more-menu > summary').click()");
+      await waitForExpression(cdp, "document.querySelector('.reader-more-menu[open][data-menu-positioned]')");
+      await waitForExpression(cdp, "document.querySelector('.reader-more-menu .reader-more-menu-panel').getAnimations().length === 0");
+      const touchReaderMenu = await evalInPage(cdp, `(() => {
+        const menu = document.querySelector('.reader-more-menu');
+        const box = menu.querySelector('.reader-more-menu-panel').getBoundingClientRect();
+        return {
+          aiGroup: Boolean(menu.querySelector('[data-context-item="reader-ai-tools"]')),
+          copyExportGroup: Boolean(menu.querySelector('[data-context-item="copy-export"]')),
+          kbdsVisible: [...menu.querySelectorAll('kbd')].filter(kbd => kbd.getBoundingClientRect().width > 0).length,
+          fits: box.top >= 0 && box.bottom <= innerHeight,
+        };
+      })()`);
+      if (!touchReaderMenu.aiGroup || !touchReaderMenu.copyExportGroup || touchReaderMenu.kbdsVisible > 0 || !touchReaderMenu.fits) {
+        throw new Error('Touch reader More menu: ' + JSON.stringify(touchReaderMenu));
+      }
+      await evalInPage(cdp, 'history.back()');
+      await waitForExpression(cdp, "!document.querySelector('.reader-more-menu[open]') && !history.state?.betterEmailOverlay && document.querySelector('.mobile-screen-layer--reader.is-active')");
       await waitForExpression(cdp, "document.querySelector('.quick-reply-entry') && !document.querySelector('.quick-reply textarea')");
       await check('reader');
       await checkLabels();

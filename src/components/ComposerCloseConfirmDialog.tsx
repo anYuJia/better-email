@@ -3,8 +3,10 @@ import {
   Mail,
   X,
 } from './icons';
-import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import useModalAccessibility from '../hooks/useModalAccessibility';
+import { registerMobileOverlay } from '../app/mobileOverlayHistory';
+import { useComposerStash } from '../app/composerStash';
 import type { ComposerSaveResult } from '../app/types';
 
 type ComposerCloseConfirmDialogProps = {
@@ -13,6 +15,12 @@ type ComposerCloseConfirmDialogProps = {
   onSaveDraft: () => Promise<ComposerSaveResult | void>;
   setOpen: Dispatch<SetStateAction<boolean>>;
 };
+
+function formatStashClock(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(date);
+}
 
 export default function ComposerCloseConfirmDialog({
   onClose,
@@ -27,6 +35,18 @@ export default function ComposerCloseConfirmDialog({
   const continueButtonRef = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const stash = useComposerStash();
+  const stashSavedLabel = stash?.state === 'saved'
+    ? `已在本机暂存${stash.savedAt ? ` · ${formatStashClock(stash.savedAt)}` : ''}`
+    : '';
+  // Distinguish the local stash (recovery point) from the drafts folder so
+  // neither label can be mistaken for the other.
+  const stashNote = stash?.state === 'saving' ? '正在本机暂存…'
+    : stash?.state === 'error' ? '本机暂存失败'
+      : stashSavedLabel || '尚未在本机暂存';
+  const saveStateLine = stash
+    ? `尚未保存到草稿箱 · ${stashNote}`
+    : '尚未保存到草稿箱，也尚未在本机暂存';
 
   function handleClose() {
     if (!pending) onClose();
@@ -45,7 +65,7 @@ export default function ComposerCloseConfirmDialog({
       setOpen(false);
     } catch (saveError) {
       const message = saveError instanceof Error ? saveError.message : String(saveError);
-      setError(`保存草稿失败：${message || '未知错误'}`);
+      setError(`保存到草稿箱失败：${message || '未知错误'}`);
     } finally {
       setPending(false);
     }
@@ -58,6 +78,15 @@ export default function ComposerCloseConfirmDialog({
     onEscape: handleClose,
     escapeDisabled: pending,
   });
+
+  // Back dismisses this confirmation first, before the composer layer below it.
+  const handleCloseRef = useRef(handleClose);
+  handleCloseRef.current = handleClose;
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    return registerMobileOverlay(dialog, () => handleCloseRef.current());
+  }, []);
 
   return (
     <div
@@ -85,7 +114,7 @@ export default function ComposerCloseConfirmDialog({
           </span>
           <span className="dialog-card-heading">
             <strong id={titleId}>保存这封邮件？</strong>
-            <small>当前内容还未保存到草稿箱</small>
+            <small>{saveStateLine}</small>
           </span>
           <Button variant="inherit" size="auto"
             className="dialog-card-close"
@@ -99,7 +128,7 @@ export default function ComposerCloseConfirmDialog({
           </Button>
         </header>
         <p id={descriptionId} className="composer-close-dialog-description">
-          保存后可随时从草稿箱继续编辑。恢复点仅用于意外关闭，不能代替草稿。
+          保存到草稿箱后可在草稿箱里继续编辑。本机暂存只用于意外关闭后的恢复，不能代替草稿。
         </p>
         {error && (
           <div className="confirm-dialog-error" role="alert">
@@ -130,7 +159,7 @@ export default function ComposerCloseConfirmDialog({
             disabled={pending}
             onClick={() => { void handleSaveDraft(); }}
  >
-            {pending ? '正在保存…' : '保存并关闭'}
+            {pending ? '正在保存到草稿箱…' : '保存到草稿箱并关闭'}
           </Button>
         </footer>
       </section>

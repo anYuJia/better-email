@@ -5,7 +5,7 @@
 .mailbox-load-state strong { color: var(--ui-text); font-weight: 600; }
 /* Rows occupy the first loading frame; only the optional status text waits. */
 .mailbox-load-placeholder { display: flex; flex-direction: column; }
-.mailbox-load-placeholder > span { order: 1; display: block; padding: 12px 16px; font-size: var(--ui-font-size-aux); animation: mailbox-load-appear var(--ui-motion-fast) var(--ui-ease-standard) 120ms both; }
+.mailbox-load-placeholder > span { order: 1; display: block; padding: 12px 16px; font-size: var(--ui-font-size-aux); animation: mailbox-load-appear var(--ui-motion-fast) var(--ui-ease-standard) var(--ui-motion-fast) both; }
 .mailbox-load-row {
   --mailbox-placeholder-text-start: 64px;
   position: relative;
@@ -29,7 +29,7 @@
 .mailbox-load-lines > span:first-child { margin-bottom: 2px; }
 .mailbox-load-lines > span:nth-child(2) { min-height: 1.3em; font-size: var(--ui-font-size-secondary); }
 .mailbox-load-lines > span:nth-child(3) { min-height: 1.4em; font-size: var(--ui-font-size-meta); }
-.mailbox-load-lines i { width: 78%; height: 0.65em; border-radius: 3px; }
+.mailbox-load-lines i { width: 78%; height: var(--ui-skeleton-line-height); border-radius: var(--ui-skeleton-radius); }
 .mailbox-load-lines > span:nth-child(2) > i { width: 55%; }
 .mailbox-load-lines > span:nth-child(3) > i { width: 90%; }
 .mailbox-load-placeholder[data-list-mode="threads"] .mailbox-load-row {

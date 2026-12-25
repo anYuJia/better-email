@@ -19,7 +19,8 @@
  *  11.  Translation panel    — banner, content
  *  12.  Image preview        — backdrop, toolbar, stage, context menu
  *  13.  Empty / loading      — empty state, skeleton hooks
- *  14.  Responsive           — narrow reader adjustments
+ *  14.  Delivery status      — outbox delivery status card
+ *  15.  Responsive           — narrow reader adjustments
  * ========================================================================= */
 
 /* ---------------------------------------------------------------------------
@@ -45,10 +46,13 @@
   background: var(--workspace-reader);
 }
 
-/* Keep the header, body and reply on the same reading measure. */
+/* Keep the header, body and reply on the same reading measure.
+   The reading column is 760px (UI_UX_SPEC plain-text measure: 680-760px)
+   plus the responsive gutter on each side (max 40px -> 840px outer). */
 .reader {
+  --reader-measure: 760px;
   width: 100%;
-  max-width: 840px;
+  max-width: calc(var(--reader-measure) + 2 * clamp(24px, 5cqi, 40px));
   margin: 0 auto;
   padding: 16px clamp(24px, 5cqi, 40px) 48px;
   overflow: visible;
@@ -65,20 +69,27 @@
 .reader-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--ui-border);
 }
 
 .app-shell .reader-header {
-  gap: 10px;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--ui-border);
 }
 
 /* The subject leads the reading surface; controls stay subordinate. */
+.reader-title {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
 .reader-header h1,
 .app-shell .reader-header h1 {
   max-width: 100%;
@@ -91,8 +102,138 @@
   overflow-wrap: anywhere;
 }
 
+/* Long subjects collapse to three lines on every viewport. The disclosure is
+   rendered only when the natural title actually exceeds the clamp, so short
+   subjects never reserve empty space. */
+.reader-title-block--clamped,
+.app-shell .reader-title-block--clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
 .reader-subject-toggle {
+  width: fit-content;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-xs);
+  color: var(--ui-text-accent);
+  background: transparent;
+  box-shadow: var(--ui-box-shadow-none);
+  font-size: var(--ui-font-size-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.reader-subject-toggle > svg {
+  flex: 0 0 auto;
+  transition: var(--ui-transition-transform-fast);
+}
+
+.reader-subject-toggle[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+.reader-subject-toggle:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reader-subject-toggle:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+/* Identity row keeps sender + the mobile details disclosure together. */
+.reader-identity-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reader-identity-row .reader-sender {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Mobile-only disclosure toggle: collapsed by default so the body reaches the
+   first screen. Hidden on desktop where metadata stays visible. */
+.reader-details-toggle {
   display: none;
+}
+
+@media (max-width: 720px) {
+  .app-shell .reader-details-toggle {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--ui-space-2);
+    border: 0;
+    border-radius: var(--ui-radius-control);
+    color: var(--ui-text-secondary);
+    background: transparent;
+    box-shadow: var(--ui-box-shadow-none);
+    font-size: var(--ui-font-size-sm);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .app-shell .reader-details-toggle[aria-expanded="true"] {
+    color: var(--ui-text);
+    background: var(--ui-surface-muted);
+  }
+
+  .app-shell .reader-details-toggle > svg {
+    flex: 0 0 auto;
+    transition: var(--ui-transition-transform-fast);
+  }
+
+  .app-shell .reader-details-toggle[aria-expanded="true"] > svg {
+    transform: rotate(180deg);
+  }
+
+  .app-shell .reader-details-toggle:focus-visible {
+    outline: var(--ui-focus-outline);
+    outline-offset: -2px;
+  }
+
+  .app-shell .reader-header > .reader-context-row {
+    padding: 0 0 0 48px;
+  }
+
+  .app-shell .reader-header > .reader-context-row:not(.reader-details-panel) {
+    margin-top: -4px;
+  }
+
+  /* On mobile the recipient summary joins the details disclosure, keeping the
+     sender identity line readable. */
+  .app-shell .reader-identity-row :is(.reader-recipient-summary, .reader-recipient-expand) {
+    display: none;
+  }
+
+  .app-shell .reader-subject-toggle {
+    min-height: 40px;
+  }
+}
+
+.reader-meta-recipients {
+  flex-basis: 100%;
+  row-gap: 2px;
 }
 
 .reader-header p {
@@ -131,16 +272,16 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px 16px;
-    margin-bottom: 14px;
-    padding-bottom: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
     border-bottom: 1px solid var(--ui-border);
   }
 
-  .reader-header > :is(.reader-title-block, .reader-context-row) {
+  .reader-header > :is(.reader-title, .reader-context-row) {
     grid-column: 1 / -1;
   }
 
-  .reader-header > .reader-sender {
+  .reader-header > .reader-identity-row {
     grid-column: 1;
     min-width: 0;
   }
@@ -176,7 +317,7 @@
       max-width: 100%;
     }
 
-    .app-shell .reader-sender :is(.reader-sender-email, .reader-sender-email-text) {
+    .app-shell .reader-identity-row .reader-sender :is(.reader-sender-email, .reader-sender-email-text) {
       white-space: normal;
       overflow-wrap: anywhere;
     }
@@ -634,6 +775,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
+}
+
+.reader-context-row[hidden] {
+  display: none;
 }
 
 .reader-meta {
@@ -1112,7 +1257,7 @@
 
 .app-shell .body-text,
 .app-shell .reader-html {
-  max-width: 760px;
+  max-width: var(--reader-measure, 760px);
   min-height: 0;
   padding: 12px 0 24px;
   border-top: 0;
@@ -1307,7 +1452,7 @@
 /* Compact attachment rows, not big cards. File icon + filename + metadata +
    download/open action. */
 .attachment-section {
-  max-width: 760px;
+  max-width: var(--reader-measure, 760px);
   margin: 4px 0 8px;
 }
 
@@ -1379,8 +1524,18 @@
   color: var(--ui-text-tertiary);
 }
 
+.attachment-summary-toggle > svg:last-child {
+  transition: var(--ui-transition-transform-fast);
+}
+
 .attachment-summary-toggle[aria-expanded="true"] > svg:last-child {
   transform: rotate(180deg);
+}
+
+.attachment-section-header > button:focus-visible,
+.attachment-actions button:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: -2px;
 }
 
 .attachment-summary-error {
@@ -1605,17 +1760,17 @@
   }
 }
 
-/* Inline image notice */
+/* Inline image notice — same quiet status-row rhythm as the security panel. */
 .inline-image-notice {
-  width: min(100%, 760px);
+  width: 100%;
+  max-width: var(--reader-measure, 760px);
   min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 8px 0;
+  gap: 8px 12px;
+  margin: var(--ui-space-2) 0;
+  padding: 6px 0;
   border: 0;
-  border-top: 1px solid var(--ui-border);
   border-bottom: 1px solid var(--ui-border);
   border-radius: 0;
   color: var(--ui-text-secondary);
@@ -1623,19 +1778,20 @@
 }
 
 .inline-image-notice-icon {
-  width: 28px;
+  width: 20px;
   height: 28px;
-  flex: 0 0 28px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--ui-radius-sm);
+  flex: 0 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
   color: var(--ui-text-accent);
-  background: var(--ui-accent-soft);
+  background: transparent;
 }
 
 .inline-image-notice-copy {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 12em;
   display: grid;
   gap: 2px;
 }
@@ -1644,36 +1800,43 @@
   color: var(--ui-text);
   font-size: var(--ui-font-size-sm);
   font-weight: 600;
+  line-height: 1.35;
 }
 
 .inline-image-notice-copy small {
-  overflow: hidden;
   color: var(--ui-text-tertiary);
   font-size: var(--ui-font-size-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .inline-image-notice button {
-  min-height: 36px;
-  padding: 0 10px;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 11px;
   border: 0;
   border-radius: var(--ui-radius-sm);
   color: var(--ui-text-accent);
-  background: var(--ui-accent-soft);
+  background: transparent;
+  box-shadow: var(--ui-box-shadow-none);
   font-size: var(--ui-font-size-xs);
   font-weight: 600;
+  transition: var(--ui-transition-control);
 }
 
 .inline-image-notice button:hover:not(:disabled) {
-  border-color: var(--ui-border-strong);
-  background: var(--ui-accent-soft);
+  background: var(--ui-control-hover);
+}
+
+.inline-image-notice button:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 1px;
+  box-shadow: var(--ui-focus-ring);
 }
 
 .inline-image-notice button:disabled {
   color: var(--ui-text-tertiary);
   cursor: progress;
-  border-color: var(--ui-border);
   background: var(--ui-surface-muted);
 }
 
@@ -1684,7 +1847,7 @@
 /* Compact privacy status: visually quieter than the message, but still easy
    to scan before loading remote content or revealing links. */
 .reader-warning-panel {
-  max-width: 760px;
+  max-width: var(--reader-measure, 760px);
   margin: var(--ui-space-2) 0 var(--ui-space-2);
   padding: 6px 0;
   display: flex;
@@ -1798,6 +1961,7 @@
 }
 .reader-security-disclosure:hover { color: var(--ui-text); }
 .reader-security-disclosure[aria-expanded="true"] svg { transform: rotate(180deg); }
+.reader-security-disclosure > svg { transition: var(--ui-transition-transform-fast); }
 .reader-security-disclosure:focus-visible {
   outline: var(--ui-focus-outline);
   outline-offset: 2px;
@@ -1936,6 +2100,12 @@
 .reader-warning-primary-action:hover {
   color: var(--ui-text);
   background: var(--ui-surface-muted);
+}
+
+.reader-warning-primary-action:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 1px;
+  box-shadow: var(--ui-focus-ring);
 }
 
 /* ---------------------------------------------------------------------------
@@ -2247,7 +2417,7 @@
    simple heading, plain text. */
 
 .reader-translation-panel {
-  max-width: 760px;
+  max-width: var(--reader-measure, 760px);
   margin: 10px 0 0;
 }
 
@@ -2637,54 +2807,26 @@ body:has(.window-chrome) .reader-image-preview-backdrop {
  * 13. Empty / loading states
  * --------------------------------------------------------------------------- */
 
-/* The empty pane leaves recovery actions to the list. */
+/* The empty pane leaves recovery actions to the list. One shared definition
+   (layout, padding, tone) across desktop and mobile; the surrounding grid
+   place-items rules live here instead of leaking in from message-list.css. */
 .empty-reader {
-  padding: 32px;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--ui-space-7);
+  color: var(--ui-text-secondary);
   background: var(--ui-reader);
-}
-
-.app-shell .empty-reader {
-  padding: 28px;
+  animation: var(--ui-animation-reader-body-fade-in);
 }
 
 .empty-reader-quiet {
   display: grid;
   place-items: center;
+  padding: var(--ui-space-8) var(--ui-space-6);
   color: var(--ui-text-tertiary);
   font-size: var(--ui-font-size-secondary);
-  padding: 40px 24px;
   text-align: center;
-}
-
-@media (max-width: 720px) {
-  .app-shell .reader-title-block--clamped {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
-
-  .app-shell .reader-subject-toggle {
-    width: fit-content;
-    min-height: 32px;
-    display: inline-flex;
-    align-items: center;
-    padding: 0;
-    border: 0;
-    color: var(--ui-text-accent);
-    background: transparent;
-    font-size: var(--ui-font-size-xs);
-    font-weight: 500;
-  }
-
-  .app-shell .reader-subject-toggle:focus-visible {
-    outline: var(--ui-focus-outline);
-    outline-offset: 2px;
-  }
-
-  .app-shell .empty-reader {
-    padding: 24px 16px;
-  }
 }
 
 /* Reader body fade-in (empty states only; body must not re-fade on switch) */
@@ -2699,21 +2841,13 @@ body:has(.window-chrome) .reader-image-preview-backdrop {
   }
 }
 
-.empty-state,
-.empty-reader {
+.empty-state {
   animation: var(--ui-animation-reader-body-fade-in);
 }
 
 /* ---------------------------------------------------------------------------
- * 14. Responsive
+ * 14. Delivery status
  * --------------------------------------------------------------------------- */
-
-@media (prefers-reduced-motion: reduce) {
-  .empty-state,
-  .empty-reader {
-    animation: var(--ui-animation-none);
-  }
-}
 
 .reader-delivery-status {
   margin-block: var(--ui-space-3);
@@ -2724,6 +2858,35 @@ body:has(.window-chrome) .reader-image-preview-backdrop {
   color: var(--ui-text);
   overflow-wrap: anywhere;
 }
-.reader-delivery-status p { margin-block: var(--ui-space-2); }
-.reader-delivery-actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-.reader-delivery-actions button { min-height: var(--ui-control-height); padding-inline: var(--ui-space-3); }
+
+.reader-delivery-status p {
+  margin-block: var(--ui-space-2);
+}
+
+.reader-delivery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
+.reader-delivery-actions button {
+  min-height: var(--ui-control-height);
+  padding-inline: var(--ui-space-3);
+}
+
+/* ---------------------------------------------------------------------------
+ * 15. Responsive
+ * --------------------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .app-shell .empty-reader {
+    padding: var(--ui-space-6) var(--ui-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty-state,
+  .empty-reader {
+    animation: var(--ui-animation-none);
+  }
+}

@@ -1,6 +1,7 @@
 import { Button } from '../ui/button';
 import {
   Archive,
+  ChevronDown,
   Clock,
   Download,
   Languages,
@@ -25,7 +26,7 @@ import SenderIdentity from './SenderIdentity';
 import ReaderSubject from './ReaderSubject';
 import ReaderAiContextActions from './ReaderAiContextActions';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   buildSingleMessageContextItems,
   type MessageContextAction,
@@ -54,6 +55,7 @@ type ReaderToolbarProps = {
   onComposeFromMessage: (message: Message, mode: ComposeMode, prefillBody?: string) => void;
   onReply?: () => void;
   metadata?: ReactNode;
+  labelsMenu?: ReactNode;
   onRestoreFromTrash: () => void;
   onMoveArchive: () => void;
   onToggleRead: (message: Message) => void;
@@ -111,6 +113,7 @@ function ReaderToolbar({
   onComposeFromMessage,
   onReply,
   metadata,
+  labelsMenu,
   onRestoreFromTrash,
   onMoveArchive,
   onToggleRead,
@@ -132,6 +135,8 @@ function ReaderToolbar({
   const canSnooze = canSnoozeRole(selected.folder_role);
   const isSnoozed = selected.folder_role === 'snoozed';
   const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth <= 720);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsId = useId();
   useEffect(() => {
     const media = window.matchMedia?.('(max-width: 720px)');
     if (!media) return undefined;
@@ -140,6 +145,7 @@ function ReaderToolbar({
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+  useEffect(() => setDetailsOpen(false), [selected.id, isMobileViewport]);
   const runContextAction = (action: MessageContextAction) => {
     switch (action) {
       case 'read':
@@ -205,6 +211,8 @@ function ReaderToolbar({
       ? '显示译文'
       : '翻译邮件';
   const showTranslationAction = !isDraft && needsTranslation && !isMobileViewport;
+  const hasDetailsDisclosure = Boolean(metadata) && isMobileViewport;
+  const hasContextRow = Boolean(metadata || labelsMenu || showTranslationAction);
   const extraItems: ContextMenuItem[] = [
     {
       id: 'export-eml',
@@ -310,7 +318,21 @@ function ReaderToolbar({
   return (
     <header className="reader-header">
       <ReaderSubject subject={selected.subject} />
-      <SenderIdentity message={selected} onComposeNew={onComposeNew} />
+      <div className="reader-identity-row">
+        <SenderIdentity message={selected} onComposeNew={onComposeNew} />
+        {hasDetailsDisclosure && (
+          <Button variant="inherit" size="auto"
+            type="button"
+            className="reader-details-toggle"
+            aria-expanded={detailsOpen}
+            aria-controls={detailsId}
+            onClick={() => setDetailsOpen((current) => !current)}
+          >
+            <span>{detailsOpen ? '收起' : '详情'}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </Button>
+        )}
+      </div>
       <div className="reader-actions" aria-label="邮件操作">
         {isTrash ? (
           <div className="reader-action-group reader-response-actions" role="group" aria-label="废纸篓操作">
@@ -373,8 +395,23 @@ function ReaderToolbar({
         )}
         {(isDraft || isMobileViewport) && <ReaderMoreMenu items={readerMenuItems} />}
       </div>
-      {(metadata || showTranslationAction) && <div className="reader-context-row">
-        {metadata}
+      {hasDetailsDisclosure && (
+        <div
+          className="reader-context-row reader-details-panel"
+          id={detailsId}
+          hidden={!detailsOpen}
+        >
+          {metadata}
+          <div className="reader-meta reader-meta-recipients">
+            {selected.recipients.trim() && <span>收件人：{selected.recipients}</span>}
+            {selected.cc.trim() && <span>抄送：{selected.cc}</span>}
+            {selected.bcc.trim() && <span>密送：{selected.bcc}</span>}
+          </div>
+        </div>
+      )}
+      {((hasContextRow && !isMobileViewport) || Boolean(labelsMenu)) && <div className="reader-context-row">
+        {!isMobileViewport && metadata}
+        {labelsMenu}
         {showTranslationAction && (
           <Button variant="inherit" size="auto"
             type="button"

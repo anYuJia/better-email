@@ -1989,8 +1989,7 @@
   color: var(--ui-text-secondary);
 }
 
-.empty-state,
-.empty-reader {
+.empty-state {
   color: var(--ui-text-secondary);
   display: grid;
   place-items: center;

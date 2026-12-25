@@ -82,6 +82,35 @@ describe('MobileSettingsRoot', () => {
     }));
   });
 
+  it('narrows settings search by every word on phones too', () => {
+    render(
+      <MobileSettingsRoot
+        account={account}
+        accounts={[account]}
+        accountScope={account.id}
+        onBack={vi.fn()}
+        onOpenSection={vi.fn()}
+      />,
+    );
+    const search = screen.getByRole('searchbox', { name: '搜索设置' });
+    const results = () => [...document.querySelectorAll('[data-settings-search-result]')]
+      .map((node) => node.textContent ?? '');
+
+    // 两个词必须同时出现，和桌面设置搜索同一条规则：结果只会更少、不会变多。
+    fireEvent.change(search, { target: { value: '深色' } });
+    const single = results();
+    expect(single.length).toBeGreaterThan(0);
+
+    fireEvent.change(search, { target: { value: '深色 主题' } });
+    const narrowed = results();
+    expect(narrowed.length).toBeGreaterThan(0);
+    expect(narrowed.length).toBeLessThanOrEqual(single.length);
+    expect(narrowed.every((text) => single.includes(text))).toBe(true);
+
+    fireEvent.change(search, { target: { value: '通知 深色' } });
+    expect(results()).toHaveLength(0);
+  });
+
   it('labels the account summary with the same all-account scope used by settings', () => {
     render(
       <MobileSettingsRoot

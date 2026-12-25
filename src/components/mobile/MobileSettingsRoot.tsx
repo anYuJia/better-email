@@ -11,8 +11,8 @@ import { handleSettingsSearchKeys } from '../settings/settingsSearchKeyboard';
 import type { Account, AccountScope } from '../../app/types';
 import {
   accountScopedSections,
+  filterSettingsSearchEntries,
   getSettingsDetailItems,
-  settingsSearchEntries,
   settingsNavigationGroups,
   type SettingsSearchEntry,
   type SettingsSectionId,
@@ -38,13 +38,12 @@ export default function MobileSettingsRoot({
   const resultId = useId();
   const ime = useCompositionGuard();
   const normalizedQuery = query.trim().toLowerCase();
-  const searchResults = useMemo(() => normalizedQuery
-    ? settingsSearchEntries.filter((entry) => (
-      `${entry.label} ${entry.path} ${entry.keywords.join(' ')}`
-        .toLowerCase()
-        .includes(normalizedQuery)
-    )).slice(0, 10)
-    : [], [normalizedQuery]);
+  // Same matcher as the desktop search header: every word must appear, so a
+  // second term narrows the list on phones too.
+  const searchResults = useMemo(
+    () => filterSettingsSearchEntries(normalizedQuery, 10),
+    [normalizedQuery],
+  );
   const activeAccount = accountScope === 'all'
     ? null
     : accounts.find((candidate) => candidate.id === accountScope) ?? account;

@@ -19,6 +19,7 @@ import {
   CustomSelect,
   customSelectPortalLayers,
 } from './settings/accounts/CustomSelect';
+import { ONBOARDING_SEND_DELAY_TITLE } from './settings/settingsVocabulary';
 import ContactImportDialog from './settings/ContactImportDialog';
 import useContactImportManager from '../hooks/useContactImportManager';
 import './first-run-onboarding.css';
@@ -41,7 +42,9 @@ const stepOrder: StepId[] = ['attachments', 'send-delay', 'security', 'contacts'
 
 const stepTitles: Record<StepId, string> = {
   attachments: '新邮件附件自动下载',
-  'send-delay': '延迟发送',
+  // Shared with the settings search index so the onboarding screen and a
+  // query typed from it ("延迟发送") can never drift apart.
+  'send-delay': ONBOARDING_SEND_DELAY_TITLE,
   security: '邮件安全与内容显示',
   contacts: '导入联系人',
 };

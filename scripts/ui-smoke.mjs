@@ -2904,7 +2904,7 @@ async function main() {
     await fillInput(cdp, '.settings-rule-editor input[placeholder="规则名称"]', 'Smoke Rule');
     await pickUiSelect(cdp, '.settings-rule-builder [data-slot="select-trigger"][aria-label="规则条件字段"]', '主题');
     await fillInput(cdp, '.settings-rule-builder input[placeholder="关键词或邮箱"]', 'Smoke');
-    await pickCustomSelect(cdp, '.settings-rule-builder .custom-select-summary[aria-label="规则标签动作"]', '工作');
+    await pickUiSelect(cdp, '.settings-rule-builder [data-slot="select-trigger"][aria-label="规则标签动作"]', '工作');
     await clickButton(cdp, '加星标', "document.querySelector('.settings-rule-action-chips')");
     await waitForExpression(cdp, "document.querySelector('input[aria-label=\"规则条件语法\"]').value === 'subject contains Smoke' && document.querySelector('input[aria-label=\"规则动作语法\"]').value.includes('apply label 工作') && document.querySelector('input[aria-label=\"规则动作语法\"]').value.includes('star')");
     await clickButton(cdp, '新增规则', "document.querySelector('.settings-rule-editor')");

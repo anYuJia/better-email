@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { AccountScope, MailRule, MailRuleInput } from '../../app/types';
+import type { AccountScope, Label, MailRule, MailRuleInput } from '../../app/types';
 import RuleAutomationSettings from './RuleAutomationSettings';
 
 const validRule: MailRuleInput = {
@@ -40,6 +40,40 @@ function renderSettings(
 describe('RuleAutomationSettings', () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it('routes the rule label action through the shared select with a none entry', async () => {
+    const onRuleLabelActionChange = vi.fn();
+    render(
+      <RuleAutomationSettings
+        accountScope={1}
+        ruleForm={{ ...validRule, action: 'mark read' }}
+        ruleBuilderField="from"
+        ruleBuilderNeedle="billing@example.com"
+        editingRuleId={null}
+        labels={[{ id: 1, name: '工作' } as Label]}
+        rules={[]}
+        onRuleFormChange={() => undefined}
+        onRuleConditionFieldChange={() => undefined}
+        onRuleConditionValueChange={() => undefined}
+        onRuleLabelActionChange={onRuleLabelActionChange}
+        onToggleRuleAction={() => undefined}
+        onSaveRule={async () => undefined}
+        onToggleRule={() => undefined}
+        onEditRule={() => undefined}
+        onRemoveRule={() => undefined}
+      />,
+    );
+    const trigger = screen.getByRole('combobox', { name: '规则标签动作' });
+    expect(trigger.textContent).toContain('不打标签');
+
+    fireEvent.click(trigger);
+    const option = await screen.findByRole('option', { name: '工作' });
+    fireEvent.pointerEnter(option, { pointerType: 'mouse' });
+    fireEvent.pointerDown(option, { pointerType: 'mouse' });
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+    await waitFor(() => expect(onRuleLabelActionChange).toHaveBeenCalledWith('工作'));
   });
 
   it('shows a field-level error instead of silently ignoring an incomplete rule', () => {

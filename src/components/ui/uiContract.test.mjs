@@ -219,11 +219,11 @@ it('keeps settings selections on one dropdown implementation per surface', () =>
     // CustomSelect stays only where its own contract is required: nested
     // dialogs that own a portal focus scope, and rows whose option list
     // carries an explicit empty "none" value Base UI Select reads as a
-    // placeholder. Everything else uses the shared ui/select.
+    // placeholder. RuleAutomationSettings uses the shared ui/select now; its
+    // "不打标签" entry maps to a sentinel item value instead of ''.
     .sort();
   expect(customSelectFiles).toEqual([
     'ContactImportDialog.tsx',
-    'RuleAutomationSettings.tsx',
     'SyncOperationsSettings.tsx',
     'accounts/AccountManageDialog.tsx',
     'accounts/AddAccountDialog.tsx',

@@ -85,6 +85,8 @@ export default function AddAccountDialog({
   const dialogRef = useRef<HTMLElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const submitLockRef = useRef(false);
+  const submittingRef = useRef(submitting);
+  submittingRef.current = submitting;
 
   // The lock lives for one attempt. A round-trip flips `submitting`, a rejected
   // attempt sets `error`; either answer releases Enter for the next try.
@@ -101,6 +103,12 @@ export default function AddAccountDialog({
     if (submitting || submitLockRef.current) return;
     submitLockRef.current = true;
     onSubmit();
+    // A synchronous validation rejection can repeat the very same error text,
+    // so the [submitting, error] effect never fires. Release the lock once the
+    // turn ends unless a real round-trip (submitting) started.
+    window.setTimeout(() => {
+      if (!submittingRef.current) submitLockRef.current = false;
+    }, 0);
   };
 
   const handleFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {

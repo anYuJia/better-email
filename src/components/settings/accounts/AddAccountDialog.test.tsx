@@ -210,6 +210,21 @@ describe('AddAccountDialog', () => {
     expect(onSubmit).toHaveBeenCalledTimes(2);
   });
 
+  it('releases the submit lock after a validation error repeats the same message', async () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(<AddAccountDialog {...addDialogProps} onSubmit={onSubmit} error="请输入邮箱地址。" />);
+    const emailInput = screen.getByRole('textbox', { name: '邮箱地址' });
+
+    fireEvent.keyDown(emailInput, { key: 'Enter' });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    // 校验失败后错误文案与上一次相同，用户切换登录方式再按回车仍须能提交。
+    rerender(<AddAccountDialog {...addDialogProps} onSubmit={onSubmit} error="请输入邮箱地址。" />);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fireEvent.keyDown(emailInput, { key: 'Enter' });
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
   it('leaves Enter alone while composing and on the attachment checkbox row', () => {
     const onSubmit = vi.fn();
     render(<AddAccountDialog {...addDialogProps} onSubmit={onSubmit} />);

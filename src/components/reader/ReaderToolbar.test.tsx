@@ -185,6 +185,34 @@ describe('ReaderToolbar common actions', () => {
     expect(onPermanentlyDelete).toHaveBeenCalledOnce();
   });
 
+  it('keeps desktop metadata visible without a details disclosure', () => {
+    renderToolbar(message(), { metadata: <div>2030-01-02 08:00</div> });
+    expect(screen.queryByRole('button', { name: '详情' })).toBeNull();
+    expect(screen.getByText('2030-01-02 08:00')).toBeDefined();
+  });
+
+  it('folds mobile metadata and recipients behind an accessible details disclosure', () => {
+    vi.stubGlobal('innerWidth', 390);
+    try {
+      renderToolbar(
+        message({ recipients: 'team@example.com', cc: 'lead@example.com' }),
+        { metadata: <div>2030-01-02 08:00</div> },
+      );
+      const toggle = screen.getByRole('button', { name: '详情' });
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      const region = document.getElementById(toggle.getAttribute('aria-controls')!);
+      expect(region?.hidden).toBe(true);
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(region?.hidden).toBe(false);
+      expect(region?.textContent).toContain('2030-01-02 08:00');
+      expect(region?.textContent).toContain('收件人：team@example.com');
+      expect(region?.textContent).toContain('抄送：lead@example.com');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does not expose message-state actions that do not apply to drafts or sent mail', () => {
     const view = renderToolbar(message({ folder_role: 'drafts' }));
     fireEvent.click(screen.getByTitle('更多操作'));

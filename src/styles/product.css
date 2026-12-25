@@ -311,7 +311,6 @@
   }
 
   .app-shell.is-mobile-app .reader-header h1 {
-    margin-bottom: 10px;
     /* Contract-pinned literal (readerDeAiContract: mobile h1 is 22px). */
     font-size: 22px;
     line-height: 1.28;
@@ -891,7 +890,6 @@
   }
 
   .app-shell.is-mobile-app .reader-header h1 {
-    margin-bottom: 7px;
     /* Contract-pinned literal (readerDeAiContract: mobile h1 is 22px). */
     font-size: 22px;
     line-height: 1.27;

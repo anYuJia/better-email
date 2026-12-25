@@ -78,6 +78,7 @@ textarea:focus-visible {
   [contenteditable]:not([contenteditable="false"]),
   .body-text,
   .reader-html,
+  .reader-title-block,
   .reader-translation-text
 ) {
   -webkit-user-select: text;

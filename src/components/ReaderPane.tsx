@@ -677,21 +677,21 @@ function ReaderPane({
           onEmptyTrash={onEmptyTrash}
           onMoveToFolder={onMoveToFolder}
           metadata={(
-            <>
-              <div className="reader-meta">
-                <time dateTime={selected.received_at}>{formatDate(selected.received_at)}</time>
-                {showAccountSource && selected.account_email && <ReaderAccountSource email={selected.account_email} />}
-                {selected.snoozed_until && <span>稍后到 {formatDate(selected.snoozed_until)}</span>}
-              </div>
-              <ReaderLabelMenu
-                selectedLabels={selected.labels}
-                labels={labels}
-                onToggleLabel={onToggleLabel}
-                onCreateLabel={onCreateLabel}
-                onUpdateLabel={onUpdateLabel}
-                onDeleteLabel={onDeleteLabel}
+            <div className="reader-meta">
+              <time dateTime={selected.received_at}>{formatDate(selected.received_at)}</time>
+              {showAccountSource && selected.account_email && <ReaderAccountSource email={selected.account_email} />}
+              {selected.snoozed_until && <span>稍后到 {formatDate(selected.snoozed_until)}</span>}
+            </div>
+          )}
+          labelsMenu={(
+            <ReaderLabelMenu
+              selectedLabels={selected.labels}
+              labels={labels}
+              onToggleLabel={onToggleLabel}
+              onCreateLabel={onCreateLabel}
+              onUpdateLabel={onUpdateLabel}
+              onDeleteLabel={onDeleteLabel}
  />
-            </>
           )}
  />
 

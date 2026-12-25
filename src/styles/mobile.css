@@ -894,7 +894,6 @@
   }
 
   .mobile-app-surface .reader-header h1 {
-    margin-bottom: 8px;
     font-size: var(--ui-font-size-3xl);
     line-height: 1.32;
   }

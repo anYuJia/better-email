@@ -317,7 +317,9 @@
       max-width: 100%;
     }
 
-    .app-shell .reader-identity-row .reader-sender :is(.reader-sender-email, .reader-sender-email-text) {
+    /* Covers every reader-header host: toolbar identity row, summary/loading
+       header in ReaderPane and the thread reader header. */
+    .app-shell .reader-header .reader-sender :is(.reader-sender-email, .reader-sender-email-text) {
       white-space: normal;
       overflow-wrap: anywhere;
     }

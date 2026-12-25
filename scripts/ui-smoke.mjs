@@ -965,11 +965,15 @@ async function assertOAuthResultCardGeometry(cdp, label) {
       failures.push(`container padding=${first.paddingTop}/${first.paddingRight}/${first.paddingBottom}/${first.paddingLeft}`);
     }
   }
+  // Secondary metadata reads --st-font-size-secondary, which aliases the shared
+  // type ladder (--ui-font-size-secondary → --ui-font-size-sm, 13px since R1
+  // collapsed 13.5 into 13). Settings keeps the same step as every other
+  // surface instead of reintroducing a Settings-only 13.5px value.
   const expectedChildren = {
     strong: { fontSize: '14px', fontWeight: '600', fontStyle: 'normal' },
-    span: { fontSize: '13.5px', fontWeight: '400', fontStyle: 'normal' },
-    small: { fontSize: '13.5px', fontWeight: '400', fontStyle: 'normal' },
-    em: { fontSize: '13.5px', fontWeight: '400', fontStyle: 'normal' },
+    span: { fontSize: '13px', fontWeight: '400', fontStyle: 'normal' },
+    small: { fontSize: '13px', fontWeight: '400', fontStyle: 'normal' },
+    em: { fontSize: '13px', fontWeight: '400', fontStyle: 'normal' },
   };
   for (const [sel, exp] of Object.entries(expectedChildren)) {
     const child = data.children[sel];

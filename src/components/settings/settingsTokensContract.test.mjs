@@ -78,3 +78,29 @@ describe('settings token contract — every referenced --st-* token resolves', (
     expect(settingsCss).not.toMatch(/box-shadow:\s*0 1px 2px/);
   });
 });
+
+describe('settings type scale — one ladder with the rest of the app', () => {
+  const componentsCss = rulesOnly(read('src/components/settings/settings-components.css'));
+  const smokeScript = read('scripts/ui-smoke.mjs');
+
+  it('keeps secondary copy on the shared --ui-font-size ladder', () => {
+    expect(tokensCss).toMatch(/--st-font-size-secondary:\s*var\(--ui-font-size-secondary\)/);
+    expect(tokensCss).toMatch(/--st-font-size-body:\s*var\(--ui-font-size-body\)/);
+    // R1 collapsed the old 13.5px settings step into the shared 13px step.
+    expect(designTokensCss).toMatch(/--ui-font-size-sm:\s*13px/);
+    expect(designTokensCss).toMatch(/--ui-font-size-secondary:\s*var\(--ui-font-size-sm\)/);
+    expect(designTokensCss).toMatch(/--ui-font-size-base:\s*14px/);
+  });
+
+  it('renders OAuth result metadata from that token and the smoke suite expects the same size', () => {
+    expect(componentsCss).toMatch(
+      /\.settings-oauth-result,\s*\.settings-oauth-sessions\)\s*:is\(span, small, em\)\s*\{[^}]*font-size:\s*var\(--st-font-size-secondary\)/,
+    );
+    const expectedBlock = smokeScript.match(/const expectedChildren = \{[\s\S]*?\};/)?.[0] ?? '';
+    expect(expectedBlock).toContain("strong: { fontSize: '14px'");
+    for (const child of ['span', 'small', 'em']) {
+      expect(expectedBlock, child).toContain(`${child}: { fontSize: '13px'`);
+    }
+    expect(expectedBlock).not.toContain('13.5px');
+  });
+});

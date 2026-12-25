@@ -1045,6 +1045,15 @@
   cursor: not-allowed;
 }
 
+/* The trigger says --st-font-size-secondary (13px). The Base UI popup lives in
+   a body portal outside the settings workspace, so it reads the application
+   token that --st-font-size-secondary aliases. Without this, Settings menus
+   would render one Tailwind step smaller than the controls they open from and
+   than the CustomSelect rows that still share this surface. */
+.settings-select-content [data-slot="select-item"] {
+  font-size: var(--ui-font-size-secondary);
+}
+
 /* Keep authentication cards aligned with the surrounding page sections. */
 .settings-modal[data-ui="settings-v2"] .settings-auth-guide,
 .settings-modal[data-ui="settings-v2"] .settings-oauth-primary {

@@ -186,7 +186,10 @@ export default function SyncOperationsSettings({
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent
+              className="settings-select-content"
+              alignItemWithTrigger={false}
+            >
                 {syncFrequencyOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
                 ))}

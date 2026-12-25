@@ -462,7 +462,10 @@ export default function TemplateSettings({
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent
+              className="settings-select-content"
+              alignItemWithTrigger={false}
+            >
                 {accountScopeItems.map((item) => (
                   <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
                 ))}

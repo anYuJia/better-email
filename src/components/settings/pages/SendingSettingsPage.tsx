@@ -47,7 +47,10 @@ export default function SendingSettingsPage({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent
+              className="settings-select-content"
+              alignItemWithTrigger={false}
+            >
               {undoOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
               ))}

@@ -190,7 +190,10 @@ export default function RuleAutomationSettings({
                   >
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent
+              className="settings-select-content"
+              alignItemWithTrigger={false}
+            >
                     {ruleConditionFieldItems.map((field) => (
                       <SelectItem key={field.value} value={field.value}>{field.label}</SelectItem>
                     ))}

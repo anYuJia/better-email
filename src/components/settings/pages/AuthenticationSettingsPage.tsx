@@ -97,7 +97,10 @@ export default function AuthenticationSettingsPage({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent
+              className="settings-select-content"
+              alignItemWithTrigger={false}
+            >
               {authTypeItems.map((item) => (
                 <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
               ))}

@@ -90,7 +90,10 @@ export default function ProviderSettingsPage({
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="provider-select-content">
+          <SelectContent
+            className="provider-select-content settings-select-content"
+            alignItemWithTrigger={false}
+          >
             <SelectItem value="imap">IMAP</SelectItem>
             <SelectItem value="pop3">POP3</SelectItem>
           </SelectContent>
@@ -141,7 +144,10 @@ export default function ProviderSettingsPage({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="provider-select-content">
+            <SelectContent
+            className="provider-select-content settings-select-content"
+            alignItemWithTrigger={false}
+          >
               {ordinaryProviderOptions.map((option) => (
                 <SelectItem
                   key={option.id}

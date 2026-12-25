@@ -230,7 +230,7 @@ describe('message list de-AI contract — CSS/TS row-height chain', () => {
     expect(cssHeight).not.toBeNull();
     expect(tsHeight).not.toBeNull();
     expect(cssHeight).toBe(tsHeight);
-    expect(cssHeight).toBe(76);
+    expect(cssHeight).toBe(68);
   });
 
   it('message-date-header CSS height === GROUP_HEADER_HEIGHT TS constant', () => {
@@ -359,8 +359,21 @@ describe('message list de-AI contract — selection states are distinguishable',
       /\.message-card\.is-current[\s\S]*?background:\s*var\(--quiet-row-selected\)/,
     );
     expect(messageListCss).toMatch(
-      /\.message-card\.selected[\s\S]*?background:\s*var\(--quiet-row-selected\)/,
+      /\.message-card\.is-selected:not\(\.is-current\)[\s\S]*?background:\s*var\(--quiet-row-selected\)/,
     );
+  });
+
+  it('uses one row-state vocabulary: is-current (open row) and is-selected (checked row)', () => {
+    // The legacy `.selected` class is retired; the two states never share a name.
+    expect(messageListCss).not.toMatch(/\.message-card\.selected\b/);
+    expect(messageListCss).not.toMatch(/\.message-card\.is-unread\.selected\b/);
+    expect(messageListCss).not.toMatch(/\.thread-card\.selected\b/);
+    expect(readTs('src/components/MessageListCard.tsx')).not.toContain("'selected is-current'");
+  });
+
+  it('unread cue is not erased by hover or selection (dot + weight stay)', () => {
+    expect(messageListCss).not.toMatch(/message-card:hover[^}]*message-unread-dot/);
+    expect(messageListCss).not.toMatch(/message-card:has\(\.message-card-main:focus-visible\)[^}]*message-unread-dot/);
   });
 
   it('unread rows share the same surface as read rows (no separate card bg)', () => {

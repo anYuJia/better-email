@@ -237,7 +237,7 @@ export default function ThreadListView({
                 <Button variant="inherit" size="auto"
                   className={[
                     'thread-card',
-                    activeThread?.thread_key === thread.thread_key ? 'selected' : '',
+                    activeThread?.thread_key === thread.thread_key ? 'is-current' : '',
                     hasUnread ? 'is-unread' : 'is-read',
                   ].filter(Boolean).join(' ')}
                   data-thread-key={thread.thread_key}

@@ -241,9 +241,11 @@
   text-align: right;
 }
 
-/* Hover / selected: one or two signals only.
+/* Hover / selected: same language as the message list.
  * Hover    — quiet neutral surface.
- * Selected — muted accent surface + stronger text + accent icon, no rail. */
+ * Selected — muted accent surface + stronger text + accent icon + the 2px
+ *            accent leading indicator shared with the open mail row, so the
+ *            active folder is not signalled by tint alone. */
 .folder:hover,
 .folder:focus-within,
 .folder-main:focus-visible {
@@ -255,6 +257,7 @@
 .folder.active:hover {
   color: var(--ui-text);
   background: var(--quiet-row-selected);
+  box-shadow: inset 2px 0 0 var(--ui-accent);
 }
 
 .folder.active .folder-main {

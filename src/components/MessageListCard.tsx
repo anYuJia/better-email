@@ -126,7 +126,7 @@ export default React.memo(function MessageListCard({
       className={[
         'message-card',
         message.is_read ? 'is-read' : 'is-unread',
-        isCurrentMessage && !mobile ? 'selected is-current' : '',
+        isCurrentMessage && !mobile ? 'is-current' : '',
         isSelected ? 'is-selected' : '',
         isSelectionMode ? 'is-selection-mode' : '',
         isDragging ? 'dragging' : '',

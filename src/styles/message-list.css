@@ -842,7 +842,7 @@
   box-sizing: border-box;
   min-height: 32px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   border-bottom: 1px solid color-mix(in srgb, var(--ui-border) 78%, transparent);
@@ -864,7 +864,7 @@
 
 .message-selection-all {
   position: absolute;
-  left: 12px;
+  left: 16px;
   top: 0;
   width: auto;
   height: 32px;
@@ -917,7 +917,7 @@
 
 .message-date-range-trigger {
   position: absolute;
-  right: 12px;
+  right: 16px;
   top: 3px;
   min-height: 26px;
   height: 26px;
@@ -1049,7 +1049,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 12px;
+  /* 16px = the row's leading gutter, so the header checkbox lines up with
+   * the row checkbox column and the list title below. */
+  padding: 0 16px;
   color: var(--ui-text-tertiary);
   background: var(--ui-list);
   backdrop-filter: none;
@@ -1100,7 +1102,10 @@
 
 .message-list-item {
   box-sizing: border-box;
-  height: 76px;
+  /* Contract-pinned to MESSAGE_ROW_HEIGHT (68px) in messageListLayout.ts.
+   * The inline virtual height is an estimate; the card grows with content
+   * (zoom / 125–150% text scaling) and ResizeObserver re-measures it. */
+  height: 68px;
   padding: 0;
 }
 
@@ -1120,10 +1125,10 @@
   box-sizing: border-box;
   position: relative;
   height: auto;
-  min-height: 76px;
+  min-height: 68px;
   overflow: hidden;
   margin: 0;
-  padding: 10px 16px 10px 64px;
+  padding: 6px 16px 6px 64px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: 0;
@@ -1445,19 +1450,8 @@
   pointer-events: none;
 }
 
-.message-card:hover > .message-unread-dot,
-.message-card:has(.message-card-main:focus-visible) > .message-unread-dot,
-.message-card:has(.message-select input:checked) > .message-unread-dot {
-  opacity: 0;
-}
-
-.message-card:hover .message-unread-dot {
-  border-color: var(--quiet-row-hover);
-}
-
-.message-card.selected .message-unread-dot {
-  border-color: var(--quiet-row-selected);
-}
+/* The dot is the row's non-colour unread cue: hover, focus and selection
+ * swap the avatar slot for the checkbox, never the unread dot. */
 
 
 /* ---------------------------------------------------------------------------
@@ -1473,16 +1467,16 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  min-height: 18px;
+  min-height: 17px;
   overflow: hidden;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 
 .sender {
   min-width: 0;
   color: var(--ui-text);
   font-size: var(--ui-font-size-body);
-  line-height: 1.25;
+  line-height: 1.2;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1504,7 +1498,7 @@
   color: var(--ui-text-secondary);
   font-size: var(--ui-font-size-secondary);
   font-weight: 400;
-  line-height: 1.3;
+  line-height: 1.28;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1522,7 +1516,7 @@
   max-width: 100%;
   color: var(--ui-text-tertiary);
   font-size: var(--ui-font-size-meta);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .message-card time {
@@ -1606,9 +1600,12 @@
     font-weight: 500;
   }
 
+  /* Unread emphasis keeps the sender one tier above the subject
+   * (650 vs 600) — the same hierarchy the mobile/default rules state. */
   .app-shell .message-card .sender.unread,
   .app-shell .thread-card .thread-sender.is-unread {
     color: var(--ui-text);
+    font-weight: 650;
   }
 
   .app-shell .message-card .subject,
@@ -1620,7 +1617,7 @@
 
   .app-shell .message-card .subject.unread,
   .app-shell .thread-card .thread-subject.is-unread {
-    font-weight: 650;
+    font-weight: 600;
   }
 }
 
@@ -1722,10 +1719,12 @@
  * Each state is expressed minimally — never background + border + accent
  * + bold + dot + shadow all at once.
  *
- * Unread:    font weight + small dot
+ * Unread:    font weight + small dot (dot survives hover / focus / selection)
  * Hover:     very subtle neutral surface
- * Current:   soft selection surface + slightly stronger text
- * Selected:  checkbox + selection tint (distinguishable from current)
+ * Current:   .is-current — selection tint + 2px accent leading bar (open row)
+ * Selected:  .is-selected — checked box in the leading slot + selection tint
+ *            held by a 1px accent hairline (bulk-selected, not the open row)
+ * Focus:     inset focus outline on the row's button (never colour-only)
  * New:       brief appear animation
  * Dragging:  opacity only
  * ------------------------------------------------------------------------- */
@@ -1742,48 +1741,43 @@
   box-shadow: var(--ui-box-shadow-none);
 }
 
-/* Current = reader-open row: soft selection surface, no blue rail. */
-.message-card.selected,
-.message-card.selected:hover,
-.message-card.is-unread.selected,
-.message-card.is-unread.selected:hover,
-.message-card.is-current {
+/* Current (.is-current) = reader-open row: accent-tinted surface plus the
+ * 2px accent leading bar drawn by .is-current::before — the same "leading
+ * indicator" language the sidebar's selected folder uses. */
+.message-card.is-current,
+.message-card.is-current:hover,
+.message-card.is-unread.is-current,
+.message-card.is-unread.is-current:hover {
   border-color: transparent;
-  background: color-mix(in srgb, var(--ui-accent) 5%, var(--ui-list));
+  background: var(--quiet-row-selected);
   box-shadow: var(--ui-box-shadow-none);
 }
 
-.app-shell .message-card.selected,
-.app-shell .message-card.selected:hover,
-.app-shell .message-card.is-unread.selected,
-.app-shell .message-card.is-unread.selected:hover,
-.app-shell .message-card.is-current {
+.app-shell .message-card.is-current,
+.app-shell .message-card.is-current:hover,
+.app-shell .message-card.is-unread.is-current,
+.app-shell .message-card.is-unread.is-current:hover {
   border-color: transparent;
-  background: color-mix(in srgb, var(--ui-accent) 5%, var(--ui-list));
+  background: var(--quiet-row-selected);
   box-shadow: var(--ui-box-shadow-none);
 }
 
 /* The current row still needs a visible keyboard focus indicator. Keeping
  * it inset avoids changing row geometry or drawing a second outer border. */
-.app-shell .message-card:is(.selected, .is-current) .message-card-main:focus-visible {
+.app-shell .message-card.is-current .message-card-main:focus-visible {
   outline: var(--ui-focus-outline);
   outline-offset: -3px;
 }
 
-.message-card.selected {
-  border-color: transparent;
-}
-
-/* Multi-selected rows (checkbox checked but not the reader-open row): give
- * them a quiet hover-level tint so the user can see which rows belong to the
- * bulk selection. The reader-open (.is-current/.selected) row stays on the
- * stronger --quiet-row-selected surface, so current vs multi-selected stays
- * distinguishable at a glance. */
+/* Multi-selected rows (checkbox checked but not the reader-open row): same
+ * quiet selection surface, held inside a 1px accent hairline instead of the
+ * leading bar — distinguishable from current without relying on colour
+ * alone, and the checked box stays visible in the leading slot. */
 .app-shell .message-card.is-selected:not(.is-current),
 .app-shell .message-card.is-selected:not(.is-current):hover,
 .app-shell .message-card:has(.message-select input:checked):not(.is-current) {
-  background: var(--quiet-row-hover);
-  box-shadow: var(--ui-box-shadow-none);
+  background: var(--quiet-row-selected);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 38%, transparent);
 }
 
 /* New message appear animation — brief, color only. */
@@ -1850,11 +1844,22 @@
   box-shadow: var(--ui-box-shadow-none);
 }
 
-.thread-card.selected,
-.thread-card.selected:hover {
+.thread-card.is-current,
+.thread-card.is-current:hover {
   border-color: transparent;
   background: var(--quiet-row-selected);
   box-shadow: var(--ui-box-shadow-none);
+}
+
+/* Same leading-indicator language as mail rows: the open thread carries a
+ * 2px accent bar, so current vs hover never depends on tint alone. */
+.app-shell .thread-card.is-current::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--ui-accent);
+  content: "";
+  pointer-events: none;
 }
 
 .thread-unread-dot {

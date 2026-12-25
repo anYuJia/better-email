@@ -109,7 +109,8 @@
   box-shadow: none;
 }
 
-@media (max-width: 520px) {.composer-header-actions .composer-contact-toggle {
+@media (max-width: 520px) {
+  .composer-header-actions .composer-contact-toggle {
     min-width: 0;
     padding-inline: 9px;
     font-size: 0;
@@ -136,4 +137,5 @@
 .composer-send-primary {
     padding-inline: 8px;
     font-size: var(--ui-font-size-sm);
-  }}
+  }
+}

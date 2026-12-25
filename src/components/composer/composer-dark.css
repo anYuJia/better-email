@@ -15,16 +15,16 @@
 }
 
 :root[data-theme="dark"] .composer .composer-field-row {
-  border-bottom-color: var(--ui-border);
+  /* Same divider and focus bar as light mode; dark only remaps the roles. */
+  border-bottom-color: var(--compose-divider);
   color: var(--ui-text-tertiary);
   background: transparent;
 }
 
 :root[data-theme="dark"] .composer .composer-field-row:focus-within,
 :root[data-theme="dark"] .composer-recipient-field .composer-field-row:focus-within {
-  border-bottom-color: var(--ui-border-strong);
-  background: var(--ui-surface);
-  box-shadow: inset 0 -1px 0 var(--ui-accent);
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--ui-accent);
 }
 
 :root[data-theme="dark"] .composer .composer-field-row input,

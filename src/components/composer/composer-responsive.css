@@ -25,7 +25,8 @@
   box-shadow: var(--ui-shadow-popover);
 }
 
-@container composer (min-width: 900px) {.composer-workspace.has-contacts {
+@container composer (min-width: 900px) {
+  .composer-workspace.has-contacts {
     grid-template-columns: minmax(0, 1fr) 304px;
   }
 
@@ -39,9 +40,11 @@
 .composer-contacts-layer > .composer-contacts-panel {
     width: 100%;
     box-shadow: none;
-  }}
+  }
+}
 
-@container composer (max-width: 600px) {.composer .composer-sender-context {
+@container composer (max-width: 600px) {
+  .composer .composer-sender-context {
     min-height: max(var(--compose-field-height), calc(3.2em + 8px));
     flex: 0 0 auto;
     padding-block: 4px;
@@ -56,9 +59,11 @@
 
 .composer .composer-sender-context .custom-select-summary :is(strong, small) {
     max-width: 100%;
-  }}
+  }
+}
 
-@media (max-width: 720px) {.composer {
+@media (max-width: 720px) {
+  .composer {
     --compose-field-label-width: 3.5em;
   }
 
@@ -166,4 +171,5 @@
   .composer .composer-contacts-search input {
     min-width: 44px;
     min-height: 44px;
-  }}
+  }
+}

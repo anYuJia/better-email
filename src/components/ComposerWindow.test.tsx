@@ -543,6 +543,31 @@ describe('ComposerWindow focus lifecycle', () => {
     expect(screen.getByText(/^已在本机暂存/)).not.toBeNull();
   });
 
+  it('refreshes the 草稿箱 baseline when the app reopens a newer version of the same draft', () => {
+    const first = { ...emptyDraft, draft_id: 42, to: 'friend@example.com', subject: '草稿箱旧版本' };
+    const autosave = {
+      draft: first,
+      isRichComposer: false,
+      saved_at: '2026-08-23T13:17:00.000Z',
+      save_state: 'saved' as const,
+    };
+    const { rerender } = render(cloneElement(composer(), { draft: first, autosave, focusRequest: 1 }));
+    expect(screen.getByText('已保存到草稿箱')).not.toBeNull();
+
+    // Same draft_id, different content, new open request (focusRequest) and a
+    // replaced draft object: the editor is showing the newer 草稿箱 version, so
+    // that version is the new baseline.
+    const refreshed = { ...first, subject: '草稿箱新版本', body: '另一台设备改过的正文' };
+    rerender(cloneElement(composer(), { draft: refreshed, autosave: { ...autosave, draft: refreshed }, focusRequest: 2 }));
+    expect(screen.getByText('已保存到草稿箱')).not.toBeNull();
+
+    // In-place edits keep the baseline: they read as local stash only.
+    const edited = { ...refreshed, subject: '本机修改' };
+    rerender(cloneElement(composer(), { draft: edited, autosave: { ...autosave, draft: edited }, focusRequest: 2 }));
+    expect(screen.queryByText('已保存到草稿箱')).toBeNull();
+    expect(screen.getByText(/^已在本机暂存/)).not.toBeNull();
+  });
+
   it('does not treat a mailbox or settings failure as a draft save failure', () => {
     const draft = { ...emptyDraft, subject: '写信仍在继续' };
     const onSaveDraft = vi.fn();

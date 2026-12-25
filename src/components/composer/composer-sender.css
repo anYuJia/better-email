@@ -196,8 +196,7 @@
   scale: 1;
 }
 
-.composer .composer-field-row,
-.composer .composer-body-field,
+/* Field rows and the body field repeat this reset in composer-layout.css. */
 .composer .composer-attachments {
   transition: none;
 }

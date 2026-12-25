@@ -409,6 +409,8 @@
   background: var(--ui-surface);
 }
 
-@media (max-width: 520px) {.composer-schedule-picker-popover {
+@media (max-width: 520px) {
+  .composer-schedule-picker-popover {
     width: min(318px, calc(100vw - 16px));
-  }}
+  }
+}

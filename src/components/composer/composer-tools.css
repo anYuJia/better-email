@@ -83,8 +83,12 @@
   box-shadow: var(--ui-shadow-popover);
 }
 
+/* Size to the menu labels so the longest action ("保存到草稿箱并关闭") still
+   fits at 150% text scaling on a phone-sized window instead of clipping. */
 .composer-more-popover {
-  width: min(200px, calc(100vw - 24px));
+  width: fit-content;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 24px));
   gap: 0;
   padding: 6px;
 }

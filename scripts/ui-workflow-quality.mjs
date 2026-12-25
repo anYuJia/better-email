@@ -26,6 +26,10 @@ export async function runWorkflowQuality(cdp, api) {
     const mobile = w <= 720;
     const label = `${w}x${h}-${theme}-${scale * 100}`;
     await setUiViewport(cdp, w, h);
+    // Flush pending drafts (the app writes them on pagehide) before wiping
+    // storage, so an unsent quick reply from the previous case cannot be
+    // restored into this one by the unload flush that runs after clear().
+    await evalInPage(cdp, "window.dispatchEvent(new Event('pagehide'))");
     await evalInPage(cdp, `localStorage.clear(); localStorage.setItem('better-email.theme-mode', '${theme}'); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
     await waitForExpression(cdp, "document.querySelector('.message-card-main')");
     if (mobile) await clickButton(cdp, '搜索邮件', "document.querySelector('.mobile-inbox-header')");
@@ -161,6 +165,10 @@ export async function runWorkflowQuality(cdp, api) {
   }
   for (const [w, h] of [[390, 844], [393, 852], [430, 932]]) {
     await setUiViewport(cdp, w, h);
+    // Flush pending drafts (the app writes them on pagehide) before wiping
+    // storage, so an unsent quick reply from the previous step cannot be
+    // restored by the unload flush that runs after clear().
+    await evalInPage(cdp, "window.dispatchEvent(new Event('pagehide'))");
     await evalInPage(cdp, `localStorage.clear(); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
     await waitForExpression(cdp, "document.querySelector('.mobile-bottom-compose')");
     await clickButton(cdp, '写邮件', "document.querySelector('.mobile-bottom-nav')");
@@ -214,6 +222,10 @@ export async function runWorkflowQuality(cdp, api) {
     const mobile = w <= 720;
     const label = `${w}x${h}-${theme}-${scale * 100}`;
     await setUiViewport(cdp, w, h);
+    // Flush pending drafts (the app writes them on pagehide) before wiping
+    // storage, so an unsent quick reply from the previous step cannot be
+    // restored by the unload flush that runs after clear().
+    await evalInPage(cdp, "window.dispatchEvent(new Event('pagehide'))");
     await evalInPage(cdp, `localStorage.clear(); localStorage.setItem('better-email.theme-mode', '${theme}'); localStorage.setItem('better-email.sendUndoDelaySeconds', '0'); history.replaceState({}, '', ${JSON.stringify(url)}); location.reload()`);
     await waitForExpression(cdp, "document.querySelector('.message-card-main')");
     if (mobile) {

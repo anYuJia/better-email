@@ -98,7 +98,6 @@
   font-size: var(--ui-font-size-xl);
   font-weight: 600;
   letter-spacing: normal;
-  white-space: nowrap;
 }
 
 .composer-header-actions {
@@ -896,7 +895,8 @@
   background: var(--ui-control-hover);
 }
 
-@media (max-width: 1280px) {.composer-schedule-label-full,
+@media (max-width: 1280px) {
+  .composer-schedule-label-full,
   .composer-send-label-full {
     display: none;
   }
@@ -918,7 +918,8 @@
 
 .composer-send-split:has(.composer-send-label-full) {
     min-width: 148px;
-  }}
+  }
+}
 
 .composer-contacts-panel {
   display: flex;
@@ -996,6 +997,30 @@
   color: var(--ui-text);
   background: transparent;
   font-size: var(--ui-font-size-sm);
+}
+
+/* Contact search: one focus boundary only — the wrapper draws the border and
+   focus colour, the nested input contributes no ring of its own. */
+.composer .composer-contacts-search,
+.composer .composer-contacts-search:focus-within {
+  box-shadow: none;
+  outline: none;
+}
+
+.composer .composer-contacts-search {
+  border: 1px solid var(--ui-border);
+}
+
+.composer .composer-contacts-search:focus-within {
+  border-color: var(--ui-accent);
+}
+
+.composer .composer-contacts-search input,
+.composer .composer-contacts-search input:focus,
+.composer .composer-contacts-search input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 
 .composer-contacts-tabs {

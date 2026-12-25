@@ -362,11 +362,20 @@
   max-width: 38em;
 }
 
+/* Three actions, one of them long: let them wrap instead of clipping the
+   primary button when text is scaled (125% / 150%). */
 .composer-close-dialog > .composer-close-dialog-actions {
+  flex-wrap: wrap;
   gap: var(--ui-space-2);
   margin-top: 0;
   padding-top: var(--ui-space-4);
   border-top: 1px solid var(--ui-border);
+}
+
+.composer-close-dialog .dialog-button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
 }
 
 .dialog-button:disabled {
@@ -401,17 +410,15 @@
     padding: var(--ui-space-4);
   }
 
+  /* One action per row: at 150% text scaling the primary button needs the
+     full dialog width, and touch targets stay 44px tall. */
   .composer-close-dialog > .composer-close-dialog-actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .composer-close-dialog .dialog-button {
     width: 100%;
-  }
-
-  .composer-close-dialog .dialog-button-secondary {
-    grid-column: 1 / -1;
   }
 }
 

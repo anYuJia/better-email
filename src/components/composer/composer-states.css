@@ -64,7 +64,8 @@
 
 /* 21. Responsive ========================================================= */
 
-@media (max-width: 720px) {.composer {
+@media (max-width: 720px) {
+  .composer {
     width: calc(100vw - 20px);
     height: calc(100vh - 20px);
     max-height: calc(100vh - 20px);
@@ -77,4 +78,5 @@
 
 .composer footer {
     justify-content: flex-end;
-  }}
+  }
+}

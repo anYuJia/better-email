@@ -287,16 +287,6 @@
   flex: 1 1 auto;
 }
 
-.composer .composer-contacts-search:focus-within {
-  border-color: var(--ui-accent);
-  outline: var(--ui-focus-outline);
-  outline-offset: 1px;
-}
-
-.composer .composer-contacts-search input:focus-visible {
-  outline: none;
-}
-
 .composer-contacts-panel button:focus-visible,
 .composer-contacts-search input:focus-visible {
   outline: var(--ui-focus-outline);

@@ -3,34 +3,13 @@
  *
  * Holds only the small details that are not part of the canonical density
  * layout in composer-layout.css: the pinned attachment strip, the rich-text
- * size scale, the contacts search boundary and native window chrome.
+ * size scale, the contact avatar chip and native window chrome.
  *
  * Do not redeclare field rows, focus rings or send controls here — those are
  * owned by composer-layout.css and asserted by composerDeAiContract.
  */
 
-/* Contact search: one focus boundary only. */
-.composer .composer-contacts-search,
-.composer .composer-contacts-search:focus-within {
-  box-shadow: none;
-  outline: none;
-}
-
-.composer .composer-contacts-search {
-  border: 1px solid var(--ui-border);
-}
-
-.composer .composer-contacts-search:focus-within {
-  border-color: var(--ui-accent);
-}
-
-.composer .composer-contacts-search input,
-.composer .composer-contacts-search input:focus,
-.composer .composer-contacts-search input:focus-visible {
-  border: 0;
-  outline: none;
-  box-shadow: none;
-}
+/* Contact search boundary rules live in composer-layout.css. */
 
 .composer .composer-contact-avatar {
   width: 32px;
@@ -40,14 +19,8 @@
   background: var(--ui-surface-muted);
 }
 
-/* The editor itself should stay quiet while typing: no green top/bottom rails. */
-.composer .composer-body-field:focus-within {
-  box-shadow: none;
-}
-
-.composer .composer-body-field:focus-within::after {
-  opacity: 1;
-}
+/* The editor body stays quiet while typing: composer-layout.css owns the
+   body field's focus state and disables its decorative ::after rail. */
 
 /* Composer font-size scale: keep toolbar labels equal to rendered sizes. */
 .composer .composer-richtext-body font[size="1"] { font-size: var(--ui-font-size-xs); }

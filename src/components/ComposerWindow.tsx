@@ -308,11 +308,22 @@ export default function ComposerWindow({
  // folder. A draft opened from 草稿箱 reports that until it is edited.
   const draftFingerprint = draftBoxFingerprint(draft);
   const draftBoxBaselineRef = useRef<{ draftId: number; fingerprint: string } | null>(null);
+  const lastRenderedDraftRef = useRef(draft);
+  const lastFocusRequestRef = useRef(focusRequest);
+  const focusRequestChanged = focusRequest !== lastFocusRequestRef.current;
+  const draftReplaced = draft !== lastRenderedDraftRef.current;
+  lastRenderedDraftRef.current = draft;
+  lastFocusRequestRef.current = focusRequest;
   if (draft.draft_id > 0) {
-    if (draftBoxBaselineRef.current?.draftId !== draft.draft_id) {
+    const baseline = draftBoxBaselineRef.current;
+    // Recapture when the draft changes, and when the app loads a draft again
+    // (openComposer bumps focusRequest and replaces the draft object). A newer
+    // version of the same draft in 草稿箱 therefore becomes the new baseline;
+    // in-place edits keep the old one and read as 本机暂存.
+    if (baseline === null || baseline.draftId !== draft.draft_id || (focusRequestChanged && draftReplaced)) {
       draftBoxBaselineRef.current = { draftId: draft.draft_id, fingerprint: draftFingerprint };
     }
-  } else if (draftBoxBaselineRef.current) {
+  } else if (draftBoxBaselineRef.current !== null) {
     draftBoxBaselineRef.current = null;
   }
   const unchangedSinceDraftBox = Boolean(

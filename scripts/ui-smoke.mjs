@@ -1259,6 +1259,25 @@ async function pickCustomSelect(cdp, summarySelector, optionText) {
   });
 }
 
+// shadcn/Base UI Select (settings pages): the trigger is a combobox button and
+// options render inside the portaled [data-slot="select-content"] popup.
+async function pickUiSelect(cdp, triggerSelector, optionText) {
+  return withStep(`pickUiSelect ${shortText(triggerSelector)} -> ${shortText(optionText)}`, async () => {
+    await evalInPage(
+      cdp,
+      `(() => { const trigger = document.querySelector(${JSON.stringify(triggerSelector)}); if (!trigger) throw new Error('Select trigger not found: ${triggerSelector}'); trigger.click(); })()`,
+    );
+    await waitForExpression(
+      cdp,
+      `[...document.querySelectorAll('[data-slot="select-content"] [role="option"]')].some((item) => item.textContent.includes(${JSON.stringify(optionText)}))`,
+    );
+    await evalInPage(
+      cdp,
+      `(() => { const option = [...document.querySelectorAll('[data-slot="select-content"] [role="option"]')].find((item) => item.textContent.includes(${JSON.stringify(optionText)})); if (!option) throw new Error('Select option not found: ${optionText}'); option.click(); return true; })()`,
+    );
+  });
+}
+
 async function dragElement(cdp, selector, deltaX) {
   return withStep(`dragElement ${selector} ${deltaX}`, async () => {
     const rect = await evalInPage(
@@ -2675,8 +2694,8 @@ async function main() {
       }
       return true;
     })()`);
-    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"general\"] [data-settings-section=\"sending\"] .custom-select-summary span')?.textContent.includes('10')");
-    await pickCustomSelect(cdp, '.settings-page[data-settings-page="general"] [data-settings-section="sending"] .custom-select-summary', '5 秒');
+    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"general\"] [data-settings-section=\"sending\"] [data-settings-search-control=\"undo-send-delay\"] [data-slot=\"select-value\"]')?.textContent.includes('10')");
+    await pickUiSelect(cdp, '.settings-page[data-settings-page="general"] [data-settings-search-control="undo-send-delay"]', '5 秒');
     await waitForExpression(cdp, "localStorage.getItem('better-email.sendUndoDelaySeconds') === '5' && document.querySelector('[data-settings-section=\"sending\"]')?.innerText.includes('5 秒')");
     await openSettingsSection(cdp, '服务器与协议', 'providers', '.settings-page[data-settings-page="providers"]');
     await openSettingsAccountSwitcherMenu(cdp, '[data-context-item="account-scope-1"]');
@@ -2883,7 +2902,7 @@ async function main() {
     })()`);
     await waitForExpression(cdp, "document.querySelector('.settings-rule-advanced > .settings-animated-disclosure-trigger')?.getAttribute('aria-expanded') === 'true'");
     await fillInput(cdp, '.settings-rule-editor input[placeholder="规则名称"]', 'Smoke Rule');
-    await pickCustomSelect(cdp, '.settings-rule-builder .custom-select-summary[aria-label="规则条件字段"]', '主题');
+    await pickUiSelect(cdp, '.settings-rule-builder [data-slot="select-trigger"][aria-label="规则条件字段"]', '主题');
     await fillInput(cdp, '.settings-rule-builder input[placeholder="关键词或邮箱"]', 'Smoke');
     await pickCustomSelect(cdp, '.settings-rule-builder .custom-select-summary[aria-label="规则标签动作"]', '工作');
     await clickButton(cdp, '加星标', "document.querySelector('.settings-rule-action-chips')");

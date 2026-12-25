@@ -15,6 +15,13 @@ import {
   Workflow,
   type IconComponent,
 } from '../icons';
+import {
+  ONBOARDING_SEND_DELAY_TITLE,
+  SETTINGS_APPEARANCE_SECTION_TITLE,
+  SETTINGS_NOTIFICATION_SECTION_TITLE,
+  SETTINGS_THEME_ROW_TITLE,
+  settingsThemeCopy,
+} from './settingsVocabulary';
 
 export type SettingsSectionId =
   | 'general'
@@ -308,31 +315,210 @@ export const settingsNavigationItems = settingsNavigationGroups.flatMap((group) 
 ));
 
 export const settingsSearchEntries: SettingsSearchEntry[] = [
-  { label: '界面外观', path: '偏好 › 通用', section: 'general', target: 'appearance', keywords: ['主题', '系统', '亮色', '暗色', 'theme'] },
-  { label: '撤销发送', path: '偏好 › 通用', section: 'general', target: 'sending', focusControl: 'undo-send-delay', keywords: ['发送延迟', '撤回', 'undo', '5秒', '10秒'] },
-  { label: '只提醒 VIP', path: '偏好 › 通用', section: 'general', target: 'notifications', focusControl: 'vip-only', keywords: ['vip', '只提醒', '重点联系人'] },
-  { label: '免打扰时段', path: '偏好 › 通用', section: 'general', target: 'notifications', focusControl: 'quiet-hours', keywords: ['免打扰', '静音', '时间', 'dnd'] },
-  { label: '账号信息', path: '偏好 › 邮箱账号', section: 'accounts', target: 'account-overview', keywords: ['添加账号', '删除账号', '邮箱', 'display name'] },
-  { label: '同步频率', path: '邮箱账号 › 同步', section: 'sync', target: 'sync-preferences', focusControl: 'sync-frequency', keywords: ['获取新邮件', '后台检查', 'sync'] },
-  { label: '自动下载附件', path: '邮箱账号 › 同步', section: 'sync', target: 'sync-preferences', focusControl: 'auto-download', keywords: ['附件', '自动下载', 'download'] },
-  { label: '跨邮箱发送提醒', path: '邮箱账号 › 账号信息', section: 'accounts', target: 'account-preferences', keywords: ['发送提醒', '跨账号', 'risk'] },
-  { label: '收信与发信服务器', path: '邮箱账号 › 服务器与协议', section: 'providers', keywords: ['imap', 'pop3', 'smtp', '端口', 'ssl', 'tls'] },
-  { label: '登录凭据与授权码', path: '邮箱账号 › 登录与安全', section: 'auth', keywords: ['密码', '授权码', 'oauth', 'token'] },
-  { label: '发件身份', path: '邮箱账号 › 发件身份', section: 'identities', keywords: ['签名', '别名', 'reply-to', '回复地址', '显示名'] },
-  { label: '同步与文件夹映射', path: '邮箱账号 › 同步', section: 'sync', target: 'sync-mailboxes', keywords: ['文件夹', '同步', 'imap folder'] },
-  { label: '远程图片与账号安全', path: '邮箱账号 › 隐私与安全', section: 'privacy', keywords: ['图片', '隐私', '信任', '外部发件人', '安全'] },
-  { label: 'AI 功能', path: '智能与集成 › AI 接入', section: 'ai', target: 'ai', keywords: ['翻译', '摘要', '模板生成', '人工智能'] },
-  { label: 'AI 服务与模型', path: '智能与集成 › AI 接入', section: 'ai', target: 'ai-llm-provider', keywords: ['openai', '模型', 'api', 'llm'] },
-  { label: 'AI 连接参数', path: '智能与集成 › AI 接入 › 高级连接', section: 'ai', target: 'ai-advanced', keywords: ['endpoint', 'api key', 'token', 'timeout', '端点'] },
-  { label: 'MCP 服务', path: '智能与集成 › MCP', section: 'mcp', target: 'mcp', keywords: ['mcp', '工具', 'json-rpc'] },
-  { label: 'MCP 连接参数', path: '智能与集成 › MCP › 连接参数', section: 'mcp', target: 'mcp-connection', keywords: ['mcp', 'endpoint', 'token', '端点', '访问密钥'] },
-  { label: '联系人与 VIP', path: '效率工具 › 联系人', section: 'contacts', keywords: ['联系人', '通讯录', '别名', 'vip'] },
-  { label: '写信模板', path: '效率工具 › 模板', section: 'templates', keywords: ['模板', '变量', '常用模板'] },
-  { label: '邮件自动化规则', path: '效率工具 › 自动化', section: 'rules', keywords: ['规则', '过滤', '自动处理'] },
-  { label: '附件缓存与下载位置', path: '工具与数据 › 数据与存储', section: 'backup', keywords: ['缓存', '附件', '下载目录', '存储'] },
-  { label: '备份与恢复', path: '工具与数据 › 数据与存储', section: 'backup', keywords: ['备份', '恢复', '导入', '导出'] },
-  { label: '版本与更新', path: '支持 › 关于', section: 'about', keywords: ['版本', '更新', 'github', 'license'] },
+  {
+    label: '界面外观',
+    path: '偏好 › 通用',
+    section: 'general',
+    target: 'appearance',
+    keywords: [
+      SETTINGS_APPEARANCE_SECTION_TITLE,
+      SETTINGS_THEME_ROW_TITLE,
+      ...Object.values(settingsThemeCopy).flatMap((option) => [option.label, option.description]),
+      '主题', '外观', '亮色', '暗色', '模式', 'theme',
+    ],
+  },
+  {
+    label: '撤销发送',
+    path: '偏好 › 通用',
+    section: 'general',
+    target: 'sending',
+    focusControl: 'undo-send-delay',
+    keywords: [
+      ONBOARDING_SEND_DELAY_TITLE,
+      '延迟发送', '发送延迟', '撤销发送延迟', '撤销', '撤回', 'undo', '5秒', '10秒',
+    ],
+  },
+  {
+    label: SETTINGS_NOTIFICATION_SECTION_TITLE,
+    path: '偏好 › 通用',
+    section: 'general',
+    target: 'notifications',
+    keywords: ['通知', '提醒', '通知设置', 'notification'],
+  },
+  {
+    label: '只提醒 VIP',
+    path: '偏好 › 通用',
+    section: 'general',
+    target: 'notifications',
+    focusControl: 'vip-only',
+    keywords: ['通知', 'vip', '只提醒', '重点联系人', '提醒'],
+  },
+  {
+    label: '免打扰时段',
+    path: '偏好 › 通用',
+    section: 'general',
+    target: 'notifications',
+    focusControl: 'quiet-hours',
+    keywords: ['通知', '免打扰', '静音', '时间', 'dnd'],
+  },
+  {
+    label: '账号信息',
+    path: '偏好 › 邮箱账号',
+    section: 'accounts',
+    target: 'account-overview',
+    keywords: ['添加账号', '添加邮箱', '删除账号', '移除账号', '邮箱', 'display name'],
+  },
+  {
+    label: '同步频率',
+    path: '邮箱账号 › 同步',
+    section: 'sync',
+    target: 'sync-preferences',
+    focusControl: 'sync-frequency',
+    keywords: ['检查新邮件频率', '获取新邮件', '后台检查', 'sync'],
+  },
+  {
+    label: '自动下载附件',
+    path: '邮箱账号 › 同步',
+    section: 'sync',
+    target: 'sync-preferences',
+    focusControl: 'auto-download',
+    keywords: ['自动下载新邮件附件', '附件', '自动下载', 'download'],
+  },
+  {
+    label: '跨邮箱发送提醒',
+    path: '邮箱账号 › 账号信息',
+    section: 'accounts',
+    target: 'account-preferences',
+    keywords: ['跨邮箱', '发送提醒', '跨账号', 'risk'],
+  },
+  {
+    label: '收信与发信服务器',
+    path: '邮箱账号 › 服务器与协议',
+    section: 'providers',
+    keywords: ['收信服务器', '发信服务器', 'imap', 'pop3', 'smtp', '端口', 'ssl', 'tls'],
+  },
+  {
+    label: '登录凭据与授权码',
+    path: '邮箱账号 › 登录与安全',
+    section: 'auth',
+    keywords: ['登录方式', '密码', '授权码', 'oauth', 'oauth2', 'token', '登录'],
+  },
+  {
+    label: '发件身份',
+    path: '邮箱账号 › 发件身份',
+    section: 'identities',
+    keywords: ['身份', '别名', '签名', 'reply-to', '回复地址', '显示名'],
+  },
+  {
+    label: '同步与文件夹映射',
+    path: '邮箱账号 › 同步',
+    section: 'sync',
+    target: 'sync-mailboxes',
+    keywords: ['文件夹', '同步', '映射', 'imap folder'],
+  },
+  {
+    label: '远程图片与账号安全',
+    path: '邮箱账号 › 隐私与安全',
+    section: 'privacy',
+    keywords: ['隐藏远程图片', '隐藏邮件中的链接', '图片', '隐私', '信任', '外部发件人', '安全'],
+  },
+  {
+    label: 'AI 功能',
+    path: '智能与集成 › AI 接入',
+    section: 'ai',
+    target: 'ai',
+    keywords: ['翻译', '摘要', '模板生成', '人工智能', 'ai 服务'],
+  },
+  {
+    label: 'AI 服务与模型',
+    path: '智能与集成 › AI 接入',
+    section: 'ai',
+    target: 'ai-llm-provider',
+    keywords: ['openai', '模型', 'api', 'llm'],
+  },
+  {
+    label: 'AI 连接参数',
+    path: '智能与集成 › AI 接入 › 高级连接',
+    section: 'ai',
+    target: 'ai-advanced',
+    keywords: ['endpoint', 'api key', 'token', 'timeout', '端点'],
+  },
+  {
+    label: 'MCP 服务',
+    path: '智能与集成 › MCP',
+    section: 'mcp',
+    target: 'mcp',
+    keywords: ['mcp', '工具', 'json-rpc'],
+  },
+  {
+    label: 'MCP 连接参数',
+    path: '智能与集成 › MCP › 连接参数',
+    section: 'mcp',
+    target: 'mcp-connection',
+    keywords: ['mcp', 'endpoint', 'token', '端点', '访问密钥'],
+  },
+  {
+    label: '联系人与 VIP',
+    path: '效率工具 › 联系人',
+    section: 'contacts',
+    keywords: ['联系人', '通讯录', '别名', 'vip', '导入联系人', '导入'],
+  },
+  {
+    label: '写信模板',
+    path: '效率工具 › 模板',
+    section: 'templates',
+    keywords: ['模板', '变量', '常用模板'],
+  },
+  {
+    label: '邮件自动化规则',
+    path: '效率工具 › 自动化',
+    section: 'rules',
+    keywords: ['规则', '过滤', '自动处理'],
+  },
+  {
+    label: '附件缓存与下载位置',
+    path: '工具与数据 › 数据与存储',
+    section: 'backup',
+    keywords: ['缓存', '附件', '下载目录', '下载位置', '存储占用', '存储'],
+  },
+  {
+    label: '备份与恢复',
+    path: '工具与数据 › 数据与存储',
+    section: 'backup',
+    keywords: ['备份', '恢复', '导入', '导出'],
+  },
+  {
+    label: '版本与更新',
+    path: '支持 › 关于',
+    section: 'about',
+    keywords: ['版本', '更新', 'github', 'license', '关于'],
+  },
 ];
+
+export const SETTINGS_SEARCH_RESULT_LIMIT = 10;
+
+/** Single definition of the text a settings entry answers to. */
+export function settingsSearchHaystack(entry: SettingsSearchEntry) {
+  return [entry.label, entry.path, ...entry.keywords].join(' ').toLowerCase();
+}
+
+/**
+ * Header search matching. Every whitespace-separated term must appear, so a
+ * second word narrows the result list instead of widening it.
+ */
+export function filterSettingsSearchEntries(
+  query: string,
+  limit = SETTINGS_SEARCH_RESULT_LIMIT,
+): SettingsSearchEntry[] {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return [];
+  return settingsSearchEntries
+    .filter((entry) => {
+      const haystack = settingsSearchHaystack(entry);
+      return terms.every((term) => haystack.includes(term));
+    })
+    .slice(0, limit);
+}
 
 export const connectionSettingsSections = new Set<SettingsSectionId>([
   'providers',

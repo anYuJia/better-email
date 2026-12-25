@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
+  ChevronLeft,
   FileUp,
   LoaderCircle,
   Mailbox,
@@ -367,6 +368,12 @@ export default function FirstRunOnboarding({
     setStepIndex((current) => current + 1);
   };
 
+ // 上一步只回退步骤，已选的开关与延迟原样保留（状态提升在组件内，改动即时生效）。
+  const goBack = () => {
+    if (stepIndex === 0 || saving || completing) return;
+    setStepIndex((current) => Math.max(0, current - 1));
+  };
+
   const handleSkipAll = () => {
     void runCompletion(onSkipAll);
   };
@@ -556,9 +563,22 @@ export default function FirstRunOnboarding({
         </div>
 
         <footer className="first-run-onboarding-actions">
-          <Button variant="inherit" size="auto" type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
-            跳过全部
-          </Button>
+          <div className="onboarding-footer-leading">
+            {stepIndex > 0 && (
+              <Button variant="inherit" size="auto"
+                type="button"
+                className="onboarding-back"
+                disabled={saving || completing}
+                onClick={goBack}
+ >
+                <ChevronLeft size={16} aria-hidden="true" />
+                上一步
+              </Button>
+            )}
+            <Button variant="inherit" size="auto" type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
+              跳过全部
+            </Button>
+          </div>
           <Button variant="inherit" size="auto"
             type="button"
             className="onboarding-primary"

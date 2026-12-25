@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  filterSettingsSearchEntries,
   getSettingsNavigationContext,
   getSettingsDetailItems,
   getSettingsSectionPresentation,
@@ -8,9 +9,17 @@ import {
   settingsAccountDetailItems,
   settingsNavigationGroups,
   settingsNavigationItems,
+  settingsSearchEntries,
   settingsToolDetailItems,
   type SettingsSectionId,
 } from './settingsNavigation';
+import {
+  ONBOARDING_SEND_DELAY_TITLE,
+  SETTINGS_APPEARANCE_SECTION_TITLE,
+  SETTINGS_NOTIFICATION_SECTION_TITLE,
+  SETTINGS_THEME_ROW_TITLE,
+  settingsThemeCopy,
+} from './settingsVocabulary';
 
 describe('settingsNavigation information architecture', () => {
   it('places technical account destinations behind the account hub', () => {
@@ -86,5 +95,59 @@ describe('settingsNavigation information architecture', () => {
     const backup = settingsNavigationItems.find((item) => item.id === 'backup');
     expect(backup?.label).toBe('数据与存储');
     expect(getSettingsSectionPresentation('backup').description).toContain('附件缓存');
+  });
+});
+
+describe('settings search index — reuses the words the pages render', () => {
+  it('answers the audit queries that used to return zero results', () => {
+    const expectations: Array<[string, Partial<{ section: SettingsSectionId; target: string; focusControl: string }>]> = [
+      ['通知', { section: 'general', target: 'notifications' }],
+      ['深色', { section: 'general', target: 'appearance' }],
+      ['浅色', { section: 'general', target: 'appearance' }],
+      ['延迟发送', { section: 'general', target: 'sending', focusControl: 'undo-send-delay' }],
+    ];
+    for (const [query, expected] of expectations) {
+      const results = filterSettingsSearchEntries(query);
+      expect(results.length, `"${query}" should have a result`).toBeGreaterThan(0);
+      expect(results[0], `"${query}" should land on its own destination`).toMatchObject(expected);
+    }
+  });
+
+  it('indexes the visible appearance, notification and onboarding copy', () => {
+    const appearance = settingsSearchEntries.find((entry) => entry.target === 'appearance');
+    const haystack = `${appearance?.label} ${appearance?.keywords.join(' ')}`;
+    expect(haystack).toContain(SETTINGS_APPEARANCE_SECTION_TITLE);
+    expect(haystack).toContain(SETTINGS_THEME_ROW_TITLE);
+    for (const option of Object.values(settingsThemeCopy)) {
+      expect(haystack, option.label).toContain(option.label);
+      expect(haystack, option.description).toContain(option.description);
+    }
+
+    const notification = settingsSearchEntries.find((entry) => (
+      entry.label === SETTINGS_NOTIFICATION_SECTION_TITLE
+    ));
+    expect(notification?.target).toBe('notifications');
+    expect(notification?.path).toBe('偏好 › 通用');
+
+    const undo = settingsSearchEntries.find((entry) => entry.focusControl === 'undo-send-delay');
+    expect(undo?.keywords).toContain(ONBOARDING_SEND_DELAY_TITLE);
+  });
+
+  it('keeps common destinations reachable from everyday wording', () => {
+    for (const query of ['主题', '密码', '授权码', '备份', '附件', '模板', '自动化', '导入联系人', '版本']) {
+      expect(filterSettingsSearchEntries(query).length, query).toBeGreaterThan(0);
+    }
+  });
+
+  it('narrows by every typed term and stays empty for blank queries', () => {
+    expect(filterSettingsSearchEntries('   ')).toEqual([]);
+    const narrowed = filterSettingsSearchEntries('深色 主题');
+    expect(narrowed.length).toBeGreaterThan(0);
+    expect(narrowed.every((entry) => entry.target === 'appearance')).toBe(true);
+    expect(filterSettingsSearchEntries('通知 深色')).toEqual([]);
+  });
+
+  it('caps the result list', () => {
+    expect(filterSettingsSearchEntries('通用', 2)).toHaveLength(2);
   });
 });

@@ -90,9 +90,12 @@ export default function ProviderSettingsPage({
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="provider-select-content rounded-[var(--ui-radius-panel)] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1 text-[var(--ui-text)] shadow-[var(--ui-shadow-popover)]">
-            <SelectItem value="imap" className="min-h-8 rounded-[var(--ui-radius-control)] px-2 text-[13.5px] focus:bg-[var(--ui-control-hover)] data-[highlighted]:bg-[var(--ui-control-hover)]">IMAP</SelectItem>
-            <SelectItem value="pop3" className="min-h-8 rounded-[var(--ui-radius-control)] px-2 text-[13.5px] focus:bg-[var(--ui-control-hover)] data-[highlighted]:bg-[var(--ui-control-hover)]">POP3</SelectItem>
+          <SelectContent
+            className="provider-select-content settings-select-content"
+            alignItemWithTrigger={false}
+          >
+            <SelectItem value="imap">IMAP</SelectItem>
+            <SelectItem value="pop3">POP3</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -141,12 +144,14 @@ export default function ProviderSettingsPage({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="provider-select-content rounded-[var(--ui-radius-panel)] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1 text-[var(--ui-text)] shadow-[var(--ui-shadow-popover)]">
+            <SelectContent
+            className="provider-select-content settings-select-content"
+            alignItemWithTrigger={false}
+          >
               {ordinaryProviderOptions.map((option) => (
                 <SelectItem
                   key={option.id}
                   value={option.id}
-                  className="min-h-8 rounded-[var(--ui-radius-control)] px-2 text-[13.5px] focus:bg-[var(--ui-control-hover)] data-[highlighted]:bg-[var(--ui-control-hover)]"
                 >
                   {option.label}
                 </SelectItem>

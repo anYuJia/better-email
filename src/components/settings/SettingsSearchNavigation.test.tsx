@@ -62,6 +62,28 @@ it('traverses desktop settings results with arrow keys and opens the first match
   expect(navigate).toHaveBeenLastCalledWith(expect.objectContaining({ label: second.querySelector('strong')?.textContent }));
 });
 
+it('finds the theme, notification and delay destinations from the words the pages show', () => {
+  const navigate = vi.fn();
+  render(<SettingsSearch mobile={false} expanded={false} onExpandedChange={vi.fn()} onNavigate={navigate} />);
+  const input = screen.getByRole('searchbox', { name: '搜索设置' });
+  const cases: Array<[string, string, string, string | undefined]> = [
+    ['深色', '界面外观', 'appearance', undefined],
+    ['浅色', '界面外观', 'appearance', undefined],
+    ['通知', '通知', 'notifications', undefined],
+    ['延迟发送', '撤销发送', 'sending', 'undo-send-delay'],
+  ];
+  for (const [query, label, target, focusControl] of cases) {
+    fireEvent.input(input, { target: { value: query } });
+    const results = [...document.querySelectorAll<HTMLButtonElement>('[data-settings-search-result]')];
+    expect(results.length, query).toBeGreaterThan(0);
+    expect(results[0].querySelector('strong')?.textContent, query).toBe(label);
+    fireEvent.click(results[0]);
+    expect(navigate, query).toHaveBeenLastCalledWith(expect.objectContaining(
+      focusControl ? { target, focusControl } : { target },
+    ));
+  }
+});
+
 it('clears mobile settings search from the touch control or Escape and returns focus to the input', () => {
   render(<MobileSettingsRoot account={null} accounts={[]} onBack={vi.fn()} onOpenSection={vi.fn()} />);
   const input = screen.getByRole('searchbox', { name: '搜索设置' });

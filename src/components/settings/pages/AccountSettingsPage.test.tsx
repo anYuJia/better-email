@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { Account, AccountCreateInput, AccountScope } from '../../../app/types';
@@ -159,5 +160,54 @@ describe('AccountSettingsPage account-first layout', () => {
     await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: '永久移除' })));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(remove).toHaveBeenCalledTimes(2);
+  });
+});
+describe('AccountSettingsPage add-account keyboard path', () => {
+  afterEach(cleanup);
+
+  function AddAccountHarness({ onCreateNewAccount }: {
+    onCreateNewAccount: (secret?: string, onProgress?: (stage: string) => void) => Promise<void>;
+  }) {
+    const [form, setForm] = useState<AccountCreateInput>(emptyNewAccount);
+    return (
+      <AccountSettingsPage
+        accounts={[]}
+        accountScope="all"
+        accountForm={null}
+        accountValues={accountValues}
+        accountCount={0}
+        newAccountForm={form}
+        onAccountFormChange={vi.fn()}
+        onAccountValueChange={vi.fn()}
+        onNewAccountFormChange={setForm}
+        onApplyNewAccountPreset={vi.fn()}
+        onCreateNewAccount={onCreateNewAccount}
+        onRemoveAccount={async () => undefined}
+        onSaveAccountSettings={async () => undefined}
+        onNavigate={vi.fn()}
+      />
+    );
+  }
+
+  it('validates and submits the add-account dialog from Enter', async () => {
+    const onCreateNewAccount = vi.fn(async (_secret?: string, _onProgress?: (stage: string) => void) => undefined);
+    render(<AddAccountHarness onCreateNewAccount={onCreateNewAccount} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /添加账号/ }));
+    const emailInput = screen.getByRole('textbox', { name: '邮箱地址' });
+
+    fireEvent.keyDown(emailInput, { key: 'Enter' });
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', '请输入邮箱地址。');
+    expect(onCreateNewAccount).not.toHaveBeenCalled();
+
+    fireEvent.change(emailInput, { target: { value: 'new@qq.com' } });
+    const secretInput = screen.getByPlaceholderText(/授权码|专用密码/);
+    fireEvent.change(secretInput, { target: { value: 'app-password' } });
+    fireEvent.keyDown(secretInput, { key: 'Enter' });
+    fireEvent.keyDown(secretInput, { key: 'Enter' });
+
+    await act(async () => undefined);
+    expect(onCreateNewAccount).toHaveBeenCalledTimes(1);
+    expect(onCreateNewAccount.mock.calls[0][0]).toBe('app-password');
   });
 });

@@ -232,4 +232,50 @@ describe('FirstRunOnboarding', () => {
     await waitFor(() => expect(onAccountSettingsChange).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('switch', { name: '自动下载新邮件附件' })).toHaveProperty('checked', true);
   });
+
+  it('offers 上一步 from the second step and keeps the chosen options', async () => {
+    const { onAccountSettingsChange, onComplete } = renderOnboarding();
+
+    // 第一步没有上一步。
+    expect(screen.queryByRole('button', { name: /上一步/ })).toBeNull();
+    const attachmentSwitch = screen.getByRole('switch', { name: '自动下载新邮件附件' });
+    fireEvent.click(attachmentSwitch);
+    await waitFor(() => expect(onAccountSettingsChange).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    expect(screen.getByText(/多久才真正发出/)).not.toBeNull();
+
+    const back = screen.getByRole('button', { name: /上一步/ });
+    back.focus();
+    expect(document.activeElement).toBe(back);
+    fireEvent.click(back);
+
+    // 回到第一步，已选的开关仍在，且可以继续前进。
+    expect(screen.getByText(/是否自动下载新接收邮件的附件/)).not.toBeNull();
+    expect(screen.getByRole('switch', { name: '自动下载新邮件附件' })).toHaveProperty('checked', true);
+    expect(screen.queryByRole('button', { name: /上一步/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    expect(screen.getByText(/多久才真正发出/)).not.toBeNull();
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it('does not move back while the current choice is still saving', () => {
+    const onAccountSettingsChange = vi.fn(() => new Promise<void>(() => undefined));
+    render(
+      <FirstRunOnboarding
+        accountId={1}
+        account={newAccount()}
+        sendUndoDelaySeconds={10}
+        onAccountSettingsChange={onAccountSettingsChange}
+        onSendUndoDelayChange={vi.fn()}
+        onComplete={vi.fn().mockResolvedValue(undefined)}
+        onSkipAll={vi.fn().mockResolvedValue(undefined)}
+        onStatus={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
+    fireEvent.click(screen.getByRole('switch', { name: '隐藏远程图片' }));
+    expect(screen.getByRole('button', { name: /上一步/ })).toHaveProperty('disabled', true);
+  });
 });

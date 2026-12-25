@@ -278,7 +278,9 @@ export default function AppTitlebar({
             <RefreshCw size={16} aria-hidden="true" className={isRefreshing ? 'animate-spin' : ''} />
           </Button>
           {isRefreshing && (
-            <span className="titlebar-sync-status" role="status" aria-live="polite">
+            // Visual only: sync progress is announced once by the app-level
+            // status live region (App.tsx), so this slot does not re-announce.
+            <span className="titlebar-sync-status">
               {refreshNotice || '同步中'}
             </span>
           )}
@@ -290,7 +292,7 @@ export default function AppTitlebar({
               title="同步未完成，点击重试"
               onClick={onRefresh}
  >
-              <span className="titlebar-sync-status" role="status" aria-live="polite">
+              <span className="titlebar-sync-status">
                 同步未完成 · 重试
               </span>
             </Button>

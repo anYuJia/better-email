@@ -735,25 +735,50 @@
   }
 
   .mobile-inbox-sync-bar.is-error {
+    gap: 8px;
+    padding-block: 2px;
     color: var(--ui-danger);
     background: color-mix(in srgb, var(--ui-danger) 8%, var(--ui-surface));
   }
 
   .mobile-inbox-sync-text {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  /* Keeps the 44px touch target inside a compact bordered chip; the bar's
+     reduced block padding absorbs the difference so the strip stays slim. */
   .mobile-inbox-sync-retry {
-    padding: 2px 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: var(--ui-control-height-touch);
+    min-height: var(--ui-control-height-touch);
+    padding: 0 10px;
     border: 1px solid currentColor;
     border-radius: var(--ui-radius-control);
-    background: transparent;
+    background: var(--ui-surface);
     color: inherit;
     font-size: var(--ui-font-size-2xs);
-    cursor: pointer;
+    font-weight: 600;
+    line-height: 1.2;
     white-space: nowrap;
+    cursor: pointer;
+    transition: var(--ui-transition-fast-color-background);
+  }
+
+  .mobile-inbox-sync-retry:hover:not(:disabled),
+  .mobile-inbox-sync-retry:focus-visible {
+    background: color-mix(in srgb, var(--ui-danger) 14%, var(--ui-surface));
+  }
+
+  .mobile-inbox-sync-retry:disabled {
+    opacity: 0.55;
+    cursor: default;
   }
 
   .app-shell.is-mobile-app .mobile-message-list-panel .message-unread-dot {

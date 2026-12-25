@@ -183,11 +183,23 @@ describe('AppTitlebar', () => {
     const retry = screen.getByRole('button', { name: '同步未完成，重试' });
     expect(retry.querySelector('.titlebar-sync-status')?.textContent).toBe('同步未完成 · 重试');
     expect(retry.closest('.titlebar-sync-status')).toBeNull();
+    // The app-level status live region already announces the failure once, so
+    // the compact retry slot carries no second live region.
+    expect(retry.querySelector('[role="status"], [aria-live]')).toBeNull();
+    expect(document.querySelector('.titlebar-sync-status')?.hasAttribute('role')).toBe(false);
     fireEvent.click(retry);
     expect(onRefresh).toHaveBeenCalledOnce();
 
     // 短暂的成功提示不变成重试按钮。
     view.rerender(<AppTitlebar {...base} isRefreshing={false} refreshNotice="已是最新" />);
     expect(screen.queryByRole('button', { name: '同步未完成，重试' })).toBeNull();
+
+    // In-flight progress text is visual only too; the app-level status live
+    // region is the single announcer.
+    view.rerender(<AppTitlebar {...base} isRefreshing refreshNotice={null} />);
+    const progress = document.querySelector('.titlebar-sync-status');
+    expect(progress?.textContent).toBe('同步中');
+    expect(progress?.hasAttribute('role')).toBe(false);
+    expect(progress?.hasAttribute('aria-live')).toBe(false);
   });
 });

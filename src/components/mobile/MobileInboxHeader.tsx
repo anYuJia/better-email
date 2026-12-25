@@ -17,6 +17,7 @@ import type { FilterMode, ListMode, SearchScope } from '../../app/types';
 import { describeSearchScope } from '../../app/searchScopePresentation';
 import { smtpUploadPercent } from '../../app/smtpUploadProgress';
 import { useDetailsMenu } from '../../hooks/useDetailsMenu';
+import { SYNC_INCOMPLETE_NOTICE } from '../../hooks/useMailboxSync';
 import ContextMenu, { type ContextMenuItem } from '../ContextMenu';
 
 type MobileInboxHeaderProps = {
@@ -337,18 +338,24 @@ export default function MobileInboxHeader({
         </Button>}
       </div>}
       {(isRefreshing || refreshNotice) && (
-        <div className={`mobile-inbox-sync-bar${refreshNotice && !isRefreshing ? ' is-notice' : ''}`} role="status" aria-live="polite">
+        // Visual only: the app-level status live region (App.tsx) is the single
+        // screen-reader announcer for sync progress and failure, so the bar
+        // does not repeat the same event.
+        <div className={`mobile-inbox-sync-bar${!isRefreshing && refreshNotice === SYNC_INCOMPLETE_NOTICE ? ' is-error' : ''}`}>
           {isRefreshing ? (
             <>
               <RefreshCw size={18}  className="animate-spin" aria-hidden="true" />
-              <span>{refreshNotice || '正在同步邮件…'}</span>
+              <span className="mobile-inbox-sync-text">{refreshNotice || '正在同步邮件…'}</span>
             </>
           ) : (
             <>
-              <span>{refreshNotice}</span>
-              <Button variant="inherit" size="auto" type="button" className="mobile-sync-retry-btn" onClick={onRefresh}>
-                重试
-              </Button>
+              <span className="mobile-inbox-sync-text">{refreshNotice}</span>
+              {refreshNotice === SYNC_INCOMPLETE_NOTICE && (
+                <Button variant="inherit" size="auto" type="button" className="mobile-inbox-sync-retry"
+                  aria-label={`${refreshNotice}，重试`} title="同步未完成，点击重试" onClick={onRefresh}>
+                  重试
+                </Button>
+              )}
             </>
           )}
         </div>

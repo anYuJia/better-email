@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 
 const read = (path) => readFileSync(path, 'utf8');
 const pkg = JSON.parse(read('package.json'));
+const UI_FILES = ['badge.tsx', 'button.tsx', 'input.tsx', 'select.tsx', 'switch.tsx', 'textarea.tsx'];
 
 it('pins Base UI, Tailwind and shadcn runtime utilities within React 18 compatibility', () => {
   expect(pkg.dependencies).toMatchObject({
@@ -34,7 +35,9 @@ it('keeps Tailwind preflight-free and bridges shadcn roles to Better Email token
 });
 
 it('keeps the migrated source-owned kit small, Tabler-only and Base UI-backed', () => {
-  const files = readdirSync('src/components/ui').filter((name) => name.endsWith('.tsx')).sort();
+  const files = readdirSync('src/components/ui')
+    .filter((name) => name.endsWith('.tsx') && !name.endsWith('.test.tsx'))
+    .sort();
   expect(files).toEqual(['badge.tsx', 'button.tsx', 'input.tsx', 'select.tsx', 'switch.tsx', 'textarea.tsx']);
   for (const file of files) {
     const source = read(`src/components/ui/${file}`);
@@ -91,7 +94,6 @@ it('updates UI smoke selectors for Base UI switch and select semantics', () => {
   expect(smoke).toContain('settings-providers-select-open');
   expect(smoke).toContain("!document.querySelector('.provider-select-content[data-open]')");
 });
-
 
 it('routes every product button through the shared Base UI Button', () => {
   const button = read('src/components/ui/button.tsx');
@@ -158,4 +160,53 @@ it('routes product text fields through shadcn Input/Textarea and leaves only dom
   ]) {
     expect(read(`src/${surface}`), surface).toMatch(/ui\/(input|textarea)['"]/);
   }
+});
+
+it('shares one token-based size and state contract across every primitive', () => {
+  const contract = read('src/components/ui/contract.ts');
+  for (const token of [
+    '--ui-control-height-dense',
+    '--ui-control-height',
+    '--ui-control-height-comfortable',
+    '--ui-control-padding-inline',
+    '--ui-radius-control',
+    '--ui-radius-panel',
+    '--ui-radius-pill',
+    '--ui-control-hover',
+    '--ui-control-pressed',
+  ]) {
+    expect(contract, token).toContain(token);
+  }
+  // One focus treatment for all controls: focus border + 3px soft halo.
+  expect(contract).toContain('focus-visible:ring-[3px] focus-visible:ring-ring/50');
+  expect(contract).toContain('focus-visible:border-ring');
+  // Icon tiers stay within the 16 / 18 / 20px contract.
+  expect(contract).toContain('size-[16px]');
+  expect(contract).toContain('size-[18px]');
+  expect(contract).toContain('size-[20px]');
+  expect(contract).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  expect(contract).not.toMatch(/\bdark:/);
+  for (const file of UI_FILES) {
+    const source = read(`src/components/ui/${file}`);
+    expect(source, file).toMatch(/from ['"]\.\/contract['"]/);
+    // Theme switching stays token-driven; no component-local dark: overrides.
+    expect(source, file).not.toMatch(/\bdark:/);
+    // Icons never drop below the 16 / 18 / 20px contract.
+    expect(source, file).not.toMatch(/\]:(?:size-3(?:\.5)?|size-2|size-4|size-5)\b/);
+    // No raw hex colours or raw neutral palette values baked into primitives.
+    expect(source, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  }
+  const button = read('src/components/ui/button.tsx');
+  expect(button).toContain('loading?: boolean');
+  expect(button).toContain('aria-busy');
+  expect(button).toContain('data-slot="button-spinner"');
+  expect(button).not.toContain('translate-y-px');
+  const select = read('src/components/ui/select.tsx');
+  expect(select).toContain('data-[highlighted]:bg-[var(--ui-control-hover)]');
+  expect(select).toContain('data-[selected]:font-medium');
+  const switchSource = read('src/components/ui/switch.tsx');
+  expect(switchSource).toContain('data-checked:hover:bg-[var(--ui-accent-hover)]');
+  expect(switchSource).toContain('group-data-[size=lg]/switch');
+  expect(read('src/components/ui/input.tsx')).toContain('aria-invalid:border-destructive');
+  expect(read('src/components/ui/textarea.tsx')).toContain('aria-invalid:border-destructive');
 });

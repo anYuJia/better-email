@@ -412,6 +412,83 @@ mod startup_tests {
     }
 }
 
+#[cfg(test)]
+mod shell_contract_tests {
+    //! Desktop shell contract guards: the frontend chrome (AppTitlebar,
+    //! DesktopWindowChrome, nativeComposerGeometry) depends on these values and
+    //! permissions staying aligned with docs/design/UI_UX_SPEC.md.
+
+    const CAPABILITIES: &str = include_str!("../capabilities/default.json");
+    const TAURI_CONF: &str = include_str!("../tauri.conf.json");
+
+    fn string_list(value: &serde_json::Value, key: &str) -> Vec<String> {
+        value[key]
+            .as_array()
+            .unwrap_or_else(|| panic!("missing array field {key}"))
+            .iter()
+            .map(|item| item.as_str().expect("string array item").to_string())
+            .collect()
+    }
+
+    #[test]
+    fn capability_grants_every_window_api_the_chrome_calls() {
+        let capabilities: serde_json::Value =
+            serde_json::from_str(CAPABILITIES).expect("capabilities/default.json parses");
+        let permissions = string_list(&capabilities, "permissions");
+        // DesktopWindowChrome calls setDecorations(false) on Windows for the
+        // standalone composer/settings windows; without this permission the
+        // call is rejected by the ACL and those windows keep a second,
+        // native titlebar above the app titlebar row.
+        assert!(permissions.iter().any(|p| p == "core:window:allow-set-decorations"));
+        for required in [
+            "core:default",
+            "core:window:allow-start-dragging",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-is-maximized",
+            "core:window:allow-minimize",
+            "core:window:allow-close",
+            "core:window:allow-destroy",
+            "core:window:allow-show",
+            "core:window:allow-hide",
+            "core:window:allow-set-focus",
+            "core:window:allow-set-position",
+            "core:webview:allow-create-webview-window",
+        ] {
+            assert!(permissions.iter().any(|p| p == required), "missing capability {required}");
+        }
+        // One capability file covers the main window and both standalone surfaces.
+        let windows = string_list(&capabilities, "windows");
+        for label in ["main", "composer", "settings"] {
+            assert!(windows.iter().any(|w| w == label), "capability missing window {label}");
+        }
+    }
+
+    #[test]
+    fn main_window_keeps_desktop_minimum_and_overlay_titlebar_contract() {
+        let conf: serde_json::Value =
+            serde_json::from_str(TAURI_CONF).expect("tauri.conf.json parses");
+        let windows = conf["app"]["windows"].as_array().expect("app.windows array");
+        let main = windows
+            .iter()
+            .find(|window| window["label"] == "main")
+            .expect("main window config");
+        // Desktop minimum is 960x640; the frontend falls back to the 721-1040px
+        // drawered layout below 1040px and never needs a smaller window.
+        assert_eq!(main["minWidth"], 960);
+        assert_eq!(main["minHeight"], 640);
+        // macOS keeps native traffic lights inside the 64px app titlebar row.
+        assert_eq!(main["decorations"], true);
+        assert_eq!(main["titleBarStyle"], "Overlay");
+        assert_eq!(main["hiddenTitle"], true);
+        assert_eq!(main["trafficLightPosition"]["x"], 16);
+        assert!(main["trafficLightPosition"]["y"].as_f64().unwrap_or(0.0) > 0.0);
+        // Light canvas colour matches Rust's native light window background.
+        assert_eq!(main["backgroundColor"], "#f7f8f7");
+        // Main window stays hidden until the frontend reveals it.
+        assert_eq!(main["visible"], false);
+    }
+}
+
 /// 把 Rust panic 记录到应用数据目录的 crash.log，便于用户侧可诊断。
 fn install_crash_log_hook() {
     let default_hook = std::panic::take_hook();
@@ -562,18 +639,20 @@ fn get_platform() -> String {
 /// the titlebar controls. macOS keeps native decorations so its traffic lights
 /// and native window behaviour remain intact; Linux keeps its default chrome.
 /// Called once the webview is ready.
+///
+/// The command acts on the window that invoked it: the main window, and the
+/// standalone composer / settings windows all render their own titlebar row,
+/// so each one must drop its native frame on Windows before it is revealed.
 #[tauri::command]
-fn window_chrome_ready(app: tauri::AppHandle) -> Result<(), String> {
+fn window_chrome_ready(window: tauri::WebviewWindow) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        if let Some(window) = app.get_webview_window("main") {
-            window
-                .set_decorations(false)
-                .map_err(|error| format!("无法隐藏系统标题栏：{error}"))?;
-        }
+        window
+            .set_decorations(false)
+            .map_err(|error| format!("无法隐藏系统标题栏：{error}"))?;
     }
     #[cfg(not(target_os = "windows"))]
-    let _ = &app;
+    let _ = &window;
     Ok(())
 }
 

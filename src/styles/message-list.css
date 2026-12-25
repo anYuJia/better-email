@@ -1600,12 +1600,12 @@
     font-weight: 500;
   }
 
-  /* Unread emphasis keeps the sender one tier above the subject
-   * (650 vs 600) — the same hierarchy the mobile/default rules state. */
+  /* Unread emphasis stays on the spec's 500 / 600 scale: the sender carries
+   * 600, the unread subject steps up to 600 from the read subject's 500. */
   .app-shell .message-card .sender.unread,
   .app-shell .thread-card .thread-sender.is-unread {
     color: var(--ui-text);
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .app-shell .message-card .subject,
@@ -1722,8 +1722,8 @@
  * Unread:    font weight + small dot (dot survives hover / focus / selection)
  * Hover:     very subtle neutral surface
  * Current:   .is-current — selection tint + 2px accent leading bar (open row)
- * Selected:  .is-selected — checked box in the leading slot + selection tint
- *            held by a 1px accent hairline (bulk-selected, not the open row)
+ * Selected:  .is-selected — checked box in the leading slot + light accent
+ *            tint only (bulk-selected, not the open row)
  * Focus:     inset focus outline on the row's button (never colour-only)
  * New:       brief appear animation
  * Dragging:  opacity only
@@ -1769,15 +1769,15 @@
   outline-offset: -3px;
 }
 
-/* Multi-selected rows (checkbox checked but not the reader-open row): same
- * quiet selection surface, held inside a 1px accent hairline instead of the
- * leading bar — distinguishable from current without relying on colour
- * alone, and the checked box stays visible in the leading slot. */
+/* Multi-selected rows (checkbox checked but not the reader-open row): a very
+ * light accent tint plus the checked box in the leading slot — no outline
+ * ring, so a large bulk selection stays a calm band instead of a grid of
+ * boxes. The open row keeps its 2px leading bar, so the two stay distinct. */
 .app-shell .message-card.is-selected:not(.is-current),
 .app-shell .message-card.is-selected:not(.is-current):hover,
 .app-shell .message-card:has(.message-select input:checked):not(.is-current) {
   background: var(--quiet-row-selected);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 38%, transparent);
+  box-shadow: var(--ui-box-shadow-none);
 }
 
 /* New message appear animation — brief, color only. */

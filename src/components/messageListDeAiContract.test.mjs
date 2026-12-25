@@ -376,6 +376,33 @@ describe('message list de-AI contract — selection states are distinguishable',
     expect(messageListCss).not.toMatch(/message-card:has\(\.message-card-main:focus-visible\)[^}]*message-unread-dot/);
   });
 
+  it('current row keeps the straight 2px accent leading bar (non-colour selection cue)', () => {
+    const rail = extractBlock(messageListCss, '.app-shell .message-card.is-current::before');
+    expect(rail.length).toBeGreaterThan(0);
+    expect(rail[0]).toMatch(/width:\s*2px/);
+    expect(rail[0]).toMatch(/background:\s*var\(--ui-accent\)/);
+  });
+
+  it('multi-selected rows are tint + checked box only (no outline ring on every row)', () => {
+    const selected = extractBlock(
+      messageListCss,
+      '.app-shell .message-card.is-selected:not(.is-current),\n.app-shell .message-card.is-selected:not(.is-current):hover,\n.app-shell .message-card:has(.message-select input:checked):not(.is-current)',
+    );
+    expect(selected.length).toBeGreaterThan(0);
+    expect(selected[0]).toMatch(/background:\s*var\(--quiet-row-selected\)/);
+    expect(selected[0]).toMatch(/box-shadow:\s*var\(--ui-box-shadow-none\)/);
+    expect(messageListCss).not.toMatch(/\.message-card\.is-selected[^{]*\{[^}]*inset/);
+  });
+
+  it('row unread weights stay on the 400/500/600/700 scale (no synthetic 650)', () => {
+    const weights = [...messageListCss.matchAll(/font-weight:\s*(\d+)/g)].map((m) => Number(m[1]));
+    expect(weights.length).toBeGreaterThan(0);
+    for (const weight of weights) {
+      expect([400, 500, 600, 700], `font-weight ${weight} is off the token scale`).toContain(weight);
+    }
+    expect(weights).not.toContain(650);
+  });
+
   it('unread rows share the same surface as read rows (no separate card bg)', () => {
     const blocks = extractBlock(messageListCss, '.message-card.is-unread');
     expect(blocks.length).toBeGreaterThan(0);

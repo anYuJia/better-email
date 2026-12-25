@@ -89,3 +89,23 @@ describe('MobileScreenSurface', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('MobileScreenSurface drawer exit', () => {
+  it('returns focus to the inbox drawer trigger after the drawer leaves', () => {
+    vi.useRealTimers();
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-label', '打开邮箱导航');
+    const header = document.createElement('div');
+    header.className = 'mobile-inbox-header';
+    header.append(trigger);
+    document.body.append(header);
+    const view = render(
+      <MobileScreenSurface kind="mailbox" active><button>抽屉内按钮</button></MobileScreenSurface>,
+    );
+    screen.getByRole('button', { name: '抽屉内按钮' }).focus();
+    view.rerender(<MobileScreenSurface kind="mailbox" active={false}><button>抽屉内按钮</button></MobileScreenSurface>);
+    expect(document.activeElement).toBe(trigger);
+    view.unmount();
+    header.remove();
+  });
+});

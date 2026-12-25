@@ -11,6 +11,18 @@ import {
 
 type ComposeMode = 'reply' | 'replyAll' | 'forward';
 
+const NON_TEXT_INPUT_TYPES = new Set([
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'range',
+  'color',
+  'file',
+  'image',
+]);
+
 type UseAppShortcutsOptions = {
   searchInputRef: RefObject<HTMLInputElement>;
   messages: MessageSummary[];
@@ -59,7 +71,11 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
   useEffect(() => {
     function isEditableTarget(target: EventTarget | null): boolean {
       if (!(target instanceof HTMLElement)) return false;
-      return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
+      // Checkboxes/radios/buttons are inputs but never accept text: keeping
+      // them non-editable lets Esc leave selection mode and Cmd/Ctrl+A select
+      // the visible list while focus sits on a row checkbox.
+      if (target instanceof HTMLInputElement) return !NON_TEXT_INPUT_TYPES.has(target.type);
+      return ['TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
     }
 
     function hasActiveTextSelection(): boolean {

@@ -2,7 +2,8 @@
  * Legacy dialogs sheet (dialogs.css)
  *
  * Originally held composer and early settings page styles.
- * Composer styles are now canonical in composer/composer.css.
+ * Composer styles are now canonical in components/composer/ (indexed by
+ * components/composer/composer.css).
  * This file retains only the non-composer settings and utility styles
  * that haven't yet migrated to their owning component sheets.
  *
@@ -33,19 +34,19 @@
 
 .sync-schedule-card span {
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 600;
 }
 
 .sync-schedule-card strong {
   color: var(--ui-text);
-  font-size: 14px;
+  font-size: var(--ui-font-size-base);
   font-weight: 600;
 }
 
 .sync-schedule-card p {
   color: var(--ui-text-secondary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   line-height: 1.45;
   margin: 0;
 }
@@ -79,8 +80,8 @@
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
   padding: 10px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-font-size-xs);
 }
 
 .grid-tools {
@@ -97,7 +98,7 @@
 .grid-tools p {
   margin: 0;
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -109,6 +110,6 @@
   left: 250px;
   bottom: 10px;
   color: var(--ui-text-tertiary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   pointer-events: none;
 }

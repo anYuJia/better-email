@@ -1,5 +1,7 @@
+import { Input } from '../../ui/input';
 import { vipSenderEntries } from '../../../app/appConfig';
 import type { NotificationPolicy } from '../../../mailUtils';
+import { SETTINGS_NOTIFICATION_SECTION_TITLE } from '../settingsVocabulary';
 import {
   SettingsNotice,
   SettingsSection,
@@ -20,7 +22,7 @@ export default function NotificationSettingsPage({
 
   return (
     <SettingsSection
-      title="通知"
+      title={SETTINGS_NOTIFICATION_SECTION_TITLE}
       description="只保留真正需要打断你的提醒。"
       dataSection="notifications"
     >
@@ -54,7 +56,7 @@ export default function NotificationSettingsPage({
         <div className="st-field-grid notification-quiet-times">
           <label className="st-field">
             <span className="st-field-label">开始</span>
-            <input
+            <Input
               type="time"
               value={notificationPolicy.quietStart}
               onChange={(event) => onNotificationPolicyChange({
@@ -65,7 +67,7 @@ export default function NotificationSettingsPage({
           </label>
           <label className="st-field">
             <span className="st-field-label">结束</span>
-            <input
+            <Input
               type="time"
               value={notificationPolicy.quietEnd}
               onChange={(event) => onNotificationPolicyChange({

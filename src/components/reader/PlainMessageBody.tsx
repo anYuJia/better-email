@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { invoke } from '../../tauriBridge';
 import { IPC } from '../../ipc/commands';
 import { logError } from '../../app/logger';
+import EmptyState from '../EmptyState';
 
 export type PlainBodyBlock =
   | { type: 'text'; content: string }
@@ -96,11 +97,13 @@ export function EmptyMessageBody({
   role = 'status',
 }: EmptyMessageBodyProps) {
   return (
-    <div className="body-text reader-empty-body" role={role}>
-      <strong>{title}</strong>
-      {detail && <span>{detail}</span>}
-      {action}
-    </div>
+    <EmptyState
+      className="body-text reader-empty-body"
+      role={role}
+      title={title}
+      detail={detail}
+      actions={action}
+    />
   );
 }
 

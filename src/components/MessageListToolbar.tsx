@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React from 'react';
 import {
   ArrowDownWideNarrow,
@@ -101,7 +102,7 @@ function MessageListToolbar({
  >
       <div className="list-summary-row">
         {onOpenNavigation && (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="narrow-navigation-button list-narrow-navigation"
             data-narrow-sidebar-open
@@ -109,10 +110,10 @@ function MessageListToolbar({
             onClick={onOpenNavigation}
  >
             <Menu size={18}  aria-hidden="true" />
-          </button>
+          </Button>
         )}
         {onCompose && (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="narrow-navigation-button list-narrow-compose"
             aria-label="写邮件"
@@ -120,7 +121,7 @@ function MessageListToolbar({
             onClick={onCompose}
  >
             <PenLine size={18}  aria-hidden="true" />
-          </button>
+          </Button>
         )}
         <div className="list-summary">
           <div className="list-summary-copy">
@@ -135,7 +136,7 @@ function MessageListToolbar({
           </div>
           {filter !== 'all' && (isSelectionMode
             ? <span className="list-active-filter">{activeFilterLabel}</span>
-            : <button
+            : <Button variant="inherit" size="auto"
                 type="button"
                 className="list-active-filter list-clear-filter"
                 aria-label={`清除筛选：${activeFilterLabel}`}
@@ -146,7 +147,7 @@ function MessageListToolbar({
                 }}
  >
                 {activeFilterLabel}<X size={16}  aria-hidden="true" />
-              </button>)}
+              </Button>)}
           <span className="list-result-count" aria-live="polite">{isSelectionMode ? `已选 ${selectedMessageIds.length} 封`
             : listMode === 'messages' ? visibleListSummary : messageListSummary}</span>
         </div>
@@ -175,22 +176,22 @@ function MessageListToolbar({
               aria-label="邮件列表模式"
               data-active-mode={listMode}
  >
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className={listMode === 'messages' ? 'active' : ''}
                 aria-pressed={listMode === 'messages'}
                 onClick={onShowMessages}
  >
                 邮件
-              </button>
-              <button
+              </Button>
+              <Button variant="inherit" size="auto"
                 type="button"
                 className={listMode === 'threads' ? 'active' : ''}
                 aria-pressed={listMode === 'threads'}
                 onClick={onShowThreads}
  >
                 会话
-              </button>
+              </Button>
               <span className="list-control-tab-indicator" aria-hidden="true" />
             </div>
             <div className="list-control-menus" role="group" aria-label="邮件筛选和排序">

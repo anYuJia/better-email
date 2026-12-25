@@ -124,6 +124,85 @@ describe('GlobalSearch keyboard and focus continuity', () => {
     fireEvent.click(unreadChip);
     expect(applyShortcut).toHaveBeenCalledWith('is:unread ');
   });
+
+  it('navigates, announces and dismisses the empty-query quick chips from the keyboard', () => {
+    render(<SearchHarness query="" />);
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+    const chipsPanel = screen.getByRole('region', { name: '快速筛选' });
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    expect(input.getAttribute('aria-controls')).toBe(chipsPanel.id);
+    const chips = screen.getAllByRole('button').filter((node) => node.classList.contains('search-quick-chip'));
+    expect(chips).toHaveLength(4);
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(chips[0]);
+    fireEvent.keyDown(chips[0], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(chips[1]);
+    fireEvent.keyDown(chips[1], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(chips[2]);
+    fireEvent.keyDown(chips[2], { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(chips[1]);
+    fireEvent.keyDown(chips[1], { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(chips[0]);
+    fireEvent.keyDown(chips[0], { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(chips[3]);
+    fireEvent.keyDown(chips[3], { key: 'Home' });
+    expect(document.activeElement).toBe(chips[0]);
+    fireEvent.keyDown(chips[0], { key: 'End' });
+    expect(document.activeElement).toBe(chips[3]);
+
+    // Focus stays in the search area while on a chip; the panel stays expanded.
+    expect(screen.getByRole('region', { name: '快速筛选' })).toBeDefined();
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.keyDown(chips[3], { key: 'Escape' });
+    expect(document.activeElement).toBe(input);
+    expect(screen.queryByRole('region', { name: '快速筛选' })).toBeNull();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.hasAttribute('aria-controls')).toBe(false);
+  });
+
+  it('focuses the first or last quick chip with ArrowDown or ArrowUp and closes with Escape', () => {
+    render(<SearchHarness query="" />);
+    const input = screen.getByRole('combobox');
+    const chips = () => screen.getAllByRole('button').filter((node) => node.classList.contains('search-quick-chip'));
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(chips()[3]);
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Escape' });
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('region', { name: '快速筛选' })).toBeNull();
+    expect(document.activeElement).toBe(input);
+    // Escape in the empty input closes the chips without changing focus.
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('region', { name: '快速筛选' })).toBeNull();
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('keeps chips open when focus tabs to the scope control and closes after leaving the search box', () => {
+    vi.useFakeTimers();
+    render(<SearchHarness query="" />);
+    const input = screen.getByRole('combobox');
+    const scopeTrigger = screen.getByLabelText('搜索范围：当前文件夹');
+    fireEvent.focus(input);
+    expect(screen.getByRole('region', { name: '快速筛选' })).toBeDefined();
+
+    fireEvent.blur(input, { relatedTarget: scopeTrigger });
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.getByRole('region', { name: '快速筛选' })).toBeDefined();
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    fireEvent.blur(scopeTrigger, { relatedTarget: outside });
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.queryByRole('region', { name: '快速筛选' })).toBeNull();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    outside.remove();
+  });
 });
 
 describe('GlobalSearch cold-start accessibility styles', () => {

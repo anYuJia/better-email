@@ -1,3 +1,5 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BadgeCheck,
@@ -95,7 +97,7 @@ export default function CredentialSecuritySettings({
 
       <SettingsField label={guidance.credentialLabel} hint={guidance.verificationHint}>
         <div className="credential-input-shell">
-          <input
+          <Input
             aria-label={guidance.credentialLabel}
             disabled={credentialBusy}
             autoCapitalize="none"
@@ -108,16 +110,16 @@ export default function CredentialSecuritySettings({
  />
           <div className="credential-input-tools">
             {hasSecret && (
-              <button
+              <Button variant="inherit" size="auto"
                 aria-label="清空凭据输入"
                 title="清空输入"
                 type="button"
                 onClick={() => onCredentialSecretChange('')}
  >
                 <X size={16} />
-              </button>
+              </Button>
             )}
-            <button
+            <Button variant="inherit" size="auto"
               aria-label={secretVisible ? '隐藏凭据' : '显示凭据'}
               aria-pressed={secretVisible}
               disabled={!hasSecret}
@@ -126,7 +128,7 @@ export default function CredentialSecuritySettings({
               onClick={() => setSecretVisible((current) => !current)}
  >
               {secretVisible ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
+            </Button>
           </div>
         </div>
       </SettingsField>

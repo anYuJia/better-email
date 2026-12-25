@@ -40,12 +40,13 @@ describe('shared settings components', () => {
     expect(container.querySelector('.st-section-body')).toBeNull();
   });
 
-  it('SettingsSwitch renders a real checkbox with label and description', () => {
+  it('SettingsSwitch renders a Base UI switch with label and description', () => {
     const { container } = render(
       <SettingsSwitch label="只提醒 VIP" description="其余静默" checked={false} onChange={() => undefined} />,
     );
-    const checkbox = screen.getByRole('checkbox') as HTMLInputElement;
-    expect(checkbox.checked).toBe(false);
+    const switchControl = screen.getByRole('switch');
+    expect(switchControl.getAttribute('aria-checked')).toBe('false');
+    expect(switchControl.getAttribute('data-slot')).toBe('switch');
     expect(screen.getByText('只提醒 VIP')).not.toBeNull();
     expect(screen.getByText('其余静默')).not.toBeNull();
     expect(container.querySelector('.st-switch')).not.toBeNull();
@@ -60,8 +61,8 @@ describe('shared settings components', () => {
         onChange={(next) => { checked = next; }}
       />,
     );
-    const checkbox = screen.getByRole('checkbox') as HTMLInputElement;
-    fireEvent.click(checkbox);
+    const switchControl = screen.getByRole('switch');
+    fireEvent.click(switchControl);
     expect(checked).toBe(true);
   });
 
@@ -74,26 +75,27 @@ describe('shared settings components', () => {
         onChange={() => undefined}
       />,
     );
-    const checkbox = screen.getByRole('checkbox') as HTMLInputElement;
-    expect(checkbox.getAttribute('aria-checked')).toBe('mixed');
-    expect(checkbox.getAttribute('data-indeterminate')).toBe('true');
-    expect(checkbox.indeterminate).toBe(true);
+    const switchControl = screen.getByRole('switch');
+    expect(switchControl.getAttribute('aria-checked')).toBe('mixed');
+    expect(switchControl.getAttribute('data-indeterminate')).toBe('true');
     expect(container.querySelector('.st-switch.is-indeterminate')).not.toBeNull();
   });
 
-  it('SettingsSwitch renders copy before the checkbox so the switch sits at the row end', () => {
+  it('SettingsSwitch renders copy before the switch control so it sits at the row end', () => {
     const { container } = render(
       <SettingsSwitch label="只提醒 VIP" description="其余静默" checked={false} onChange={() => undefined} />,
     );
     const switchEl = container.querySelector('.st-switch');
     const copyEl = container.querySelector('.st-switch-copy');
-    const checkboxEl = container.querySelector('input[type="checkbox"]');
+    const switchControl = container.querySelector('[data-slot="switch"]');
     expect(switchEl).not.toBeNull();
     expect(copyEl).not.toBeNull();
-    expect(checkboxEl).not.toBeNull();
-    expect(copyEl!.compareDocumentPosition(checkboxEl!) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(switchControl).not.toBeNull();
+    expect(copyEl!.compareDocumentPosition(switchControl!) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     expect(switchEl!.children[0]).toBe(copyEl);
-    expect(switchEl!.children[switchEl!.children.length - 1]).toBe(checkboxEl);
+    expect(switchEl!.children[1]).toBe(switchControl);
+    // Base UI projects a hidden form input after the visual switch control.
+    expect(switchEl!.lastElementChild?.tagName).toBe('INPUT');
   });
 
   it('SettingsRow renders copy and control slots', () => {

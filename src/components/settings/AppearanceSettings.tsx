@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   Monitor,
   Moon,
@@ -9,10 +10,21 @@ import {
   SettingsSection,
 } from './shared';
 import type { ThemeMode } from '../../hooks/useThemeMode';
+import {
+  SETTINGS_APPEARANCE_SECTION_TITLE,
+  SETTINGS_THEME_ROW_TITLE,
+  settingsThemeCopy,
+} from './settingsVocabulary';
 
 type AppearanceSettingsProps = {
   themeMode: ThemeMode;
   onThemeModeChange: (mode: ThemeMode) => void;
+};
+
+const themeIcons: Record<ThemeMode, typeof Sun> = {
+  system: Monitor,
+  light: Sun,
+  dark: Moon,
 };
 
 const themeOptions: Array<{
@@ -20,26 +32,11 @@ const themeOptions: Array<{
   label: string;
   description: string;
   icon: typeof Sun;
-}> = [
-  {
-    value: 'system',
-    label: '系统',
-    description: '跟随操作系统自动切换亮色与暗色',
-    icon: Monitor,
-  },
-  {
-    value: 'light',
-    label: '浅色',
-    description: '始终使用浅色界面',
-    icon: Sun,
-  },
-  {
-    value: 'dark',
-    label: '深色',
-    description: '始终使用深色界面',
-    icon: Moon,
-  },
-];
+}> = (Object.keys(settingsThemeCopy) as ThemeMode[]).map((value) => ({
+  value,
+  ...settingsThemeCopy[value],
+  icon: themeIcons[value],
+}));
 
 export default function AppearanceSettings({
   themeMode,
@@ -78,13 +75,13 @@ export default function AppearanceSettings({
 
   return (
     <SettingsSection
-      title="外观"
+      title={SETTINGS_APPEARANCE_SECTION_TITLE}
       description="保持界面在不同环境下清晰舒适。"
       className="settings-appearance-section"
       dataSection="appearance"
     >
       <SettingsRow
-        title="界面主题"
+        title={SETTINGS_THEME_ROW_TITLE}
         description={selectedOption.description}
         control={(
           <div
@@ -97,7 +94,7 @@ export default function AppearanceSettings({
               const Icon = option.icon;
               const active = themeMode === option.value;
               return (
-                <button
+                <Button variant="inherit" size="auto"
                   key={option.value}
                   type="button"
                   className={active ? 'settings-theme-option active' : 'settings-theme-option'}
@@ -111,7 +108,7 @@ export default function AppearanceSettings({
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{option.label}</span>
-                </button>
+                </Button>
               );
             })}
           </div>

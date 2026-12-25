@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React from 'react';
 import {
   ChevronDown,
@@ -149,7 +150,7 @@ export default function AccountSwitcher({
       data-account-scope={String(accountScope)}
       aria-label="账号范围"
     >
-      <button
+      <Button variant="inherit" size="auto"
         ref={triggerRef}
         type="button"
         className="account-switcher-trigger"
@@ -191,7 +192,7 @@ export default function AccountSwitcher({
         {variant === 'identity'
           ? <ChevronsUpDown className="account-switcher-chevron" size={18} aria-hidden="true" />
           : <ChevronDown className="account-switcher-chevron" size={18} aria-hidden="true" />}
-      </button>
+      </Button>
 
       <ContextMenu menu={menu && !disabled ? {
         targetKey: `accounts:${accountScope}`,

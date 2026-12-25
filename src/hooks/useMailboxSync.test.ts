@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import useMailboxSync from './useMailboxSync';
-import type { Folder, MessageSummary } from '../app/types';
+import useMailboxSync, { SYNC_INCOMPLETE_NOTICE } from './useMailboxSync';
+import { invoke } from '../tauriBridge';
+import type { Folder, MessageSummary, SyncRun } from '../app/types';
 
 vi.mock('../tauriBridge', () => ({
   invoke: vi.fn(),
@@ -116,5 +117,58 @@ describe('useMailboxSync', () => {
     });
 
     expect(loadMessagesWithVisibleFallback).toHaveBeenCalledTimes(1);
+  });
+
+  function syncRun(overrides: Partial<SyncRun> = {}): SyncRun {
+    return {
+      id: 1,
+      started_at: '',
+      finished_at: '',
+      status: 'ok',
+      scanned_folders: 1,
+      imported_messages: 0,
+      new_messages: 0,
+      new_message_ids: [],
+      message: '同步完成',
+      ...overrides,
+    };
+  }
+
+  it('keeps one persistent retry notice after a failed sync and clears it on the next success', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce(syncRun({ status: 'imap_failed', message: 'Error: Error: 登录失效' }));
+    const setStatus = vi.fn();
+    const { result } = renderSync({ setStatus });
+    const timeoutSpy = vi.spyOn(window, 'setTimeout');
+
+    await act(async () => {
+      await result.current.syncAndRefresh();
+    });
+
+    expect(result.current.refreshNotice).toBe(SYNC_INCOMPLETE_NOTICE);
+    // 失败提示不自动消失（不排 4 秒清除定时器），已下载内容保持可读。
+    expect(timeoutSpy.mock.calls.some(([, delay]) => delay === 4000)).toBe(false);
+    // 重复的 Error: 前缀被清理干净。
+    expect(setStatus).toHaveBeenLastCalledWith('登录失效');
+
+    vi.mocked(invoke).mockResolvedValueOnce(syncRun({ status: 'ok' }));
+    await act(async () => {
+      await result.current.syncAndRefresh();
+    });
+
+    expect(result.current.refreshNotice).toBe('已是最新');
+    timeoutSpy.mockRestore();
+  });
+
+  it('turns a thrown sync failure into the compact notice without a duplicated Error prefix', async () => {
+    vi.mocked(invoke).mockRejectedValueOnce(new Error('Error: Error: 网络不可用'));
+    const setStatus = vi.fn();
+    const { result } = renderSync({ setStatus });
+
+    await act(async () => {
+      await expect(result.current.syncAndRefresh()).rejects.toThrow('网络不可用');
+    });
+
+    expect(result.current.refreshNotice).toBe(SYNC_INCOMPLETE_NOTICE);
+    expect(setStatus).toHaveBeenLastCalledWith('同步未完成：网络不可用');
   });
 });

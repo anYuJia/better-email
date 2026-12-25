@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   ChevronRight,
   Check,
@@ -75,16 +76,16 @@ export default function MobileMailboxSheet({
             <span>Better Email</span>
             <h1 id="mobile-mailbox-title">邮箱</h1>
           </div>
-          <button ref={closeButtonRef} type="button" className="mobile-header-icon" aria-label="关闭邮箱导航" onClick={onClose}>
+          <Button variant="inherit" size="auto" ref={closeButtonRef} type="button" className="mobile-header-icon" aria-label="关闭邮箱导航" onClick={onClose}>
             <X size={20}  aria-hidden="true" />
-          </button>
+          </Button>
         </header>
 
         <div className="mobile-mailbox-scroll">
           <section className="mobile-mailbox-section" aria-labelledby="mobile-account-heading">
             <h2 id="mobile-account-heading">账号</h2>
             <div className="mobile-mailbox-list">
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className={accountScope === 'all' ? 'mobile-mailbox-row active' : 'mobile-mailbox-row'}
                 aria-current={accountScope === 'all' ? 'true' : undefined}
@@ -99,9 +100,9 @@ export default function MobileMailboxSheet({
                   <small>{accounts.length ? `${accounts.length} 个账号` : '尚未添加账号'}</small>
                 </span>
                 {accountScope === 'all' && <span className="mobile-mailbox-check" aria-label="当前"><Check size={18}  aria-hidden="true" /></span>}
-              </button>
+              </Button>
               {accounts.map((account) => (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className={accountScope === account.id ? 'mobile-mailbox-row active' : 'mobile-mailbox-row'}
                   aria-current={accountScope === account.id ? 'true' : undefined}
@@ -119,7 +120,7 @@ export default function MobileMailboxSheet({
                     <small className="mobile-mailbox-account-address">{account.email}</small>
                   </span>
                   {accountScope === account.id && <span className="mobile-mailbox-check" aria-label="当前"><Check size={18}  aria-hidden="true" /></span>}
-                </button>
+                </Button>
               ))}
             </div>
           </section>
@@ -128,7 +129,7 @@ export default function MobileMailboxSheet({
             <h2 id="mobile-folder-heading">文件夹</h2>
             <div className="mobile-mailbox-list">
               {folders.map((folder) => (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className={folder.id === folderId ? 'mobile-mailbox-row active' : 'mobile-mailbox-row'}
                   aria-current={folder.id === folderId ? 'page' : undefined}
@@ -145,7 +146,7 @@ export default function MobileMailboxSheet({
                   </span>
                   {folder.unread_count > 0 && <span className="mobile-mailbox-count">{folder.unread_count}</span>}
                   <ChevronRight size={20}  aria-hidden="true" />
-                </button>
+                </Button>
               ))}
               {folders.length === 0 && (
                 <div className="mobile-mailbox-empty">
@@ -158,7 +159,7 @@ export default function MobileMailboxSheet({
         </div>
 
         <footer className="mobile-mailbox-footer">
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             onClick={() => {
               onClose();
@@ -167,15 +168,15 @@ export default function MobileMailboxSheet({
  >
             <PenLine size={20}  aria-hidden="true" />
             写邮件
-          </button>
+          </Button>
           {/* Settings pushes its own destination above this drawer. */}
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             onClick={onOpenSettings}
  >
             <Settings size={20}  aria-hidden="true" />
             设置
-          </button>
+          </Button>
         </footer>
       </aside>
     </div>

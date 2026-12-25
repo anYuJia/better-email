@@ -12,10 +12,13 @@ const polishCss = readFileSync(
   join(repoRoot, 'src/components/composer/composer-polish.css'),
   'utf8',
 );
-const composerCss = readFileSync(
+const composerIndex = readFileSync(
   join(repoRoot, 'src/components/composer/composer.css'),
   'utf8',
 );
+const composerCss = [...composerIndex.matchAll(/@import\s+['"]\.\/(.+?)['"]/g)]
+  .map((match) => readFileSync(join(repoRoot, 'src/components/composer', match[1]), 'utf8'))
+  .join('\n');
 
 describe('composer attachment strip', () => {
   it('keeps regular attachments visible and removable', () => {

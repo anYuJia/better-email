@@ -51,14 +51,14 @@
   flex: 0 0 auto;
   display: block;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-control);
   user-select: none;
   -webkit-user-drag: none;
 }
 
 .brand strong {
   color: var(--ui-text);
-  font-size: 14px;
+  font-size: var(--ui-font-size-base);
   font-weight: 600;
   letter-spacing: normal;
   white-space: nowrap;
@@ -235,7 +235,7 @@
   color: var(--ui-text-tertiary);
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
-  font-size: 11.5px;
+  font-size: var(--ui-font-size-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -243,7 +243,10 @@
 
 /* Hover / selected: one or two signals only.
  * Hover    — quiet neutral surface.
- * Selected — muted accent surface + stronger text + accent icon, no rail. */
+ * Selected — muted accent surface + stronger text + accent icon. No vertical
+ *            rail: the spec reserves selection emphasis for tint, weight and
+ *            the accent icon, and a flat rail on a rounded row reads as a
+ *            different shape language from the list's straight indicator. */
 .folder:hover,
 .folder:focus-within,
 .folder-main:focus-visible {
@@ -255,6 +258,7 @@
 .folder.active:hover {
   color: var(--ui-text);
   background: var(--quiet-row-selected);
+  box-shadow: var(--ui-box-shadow-none);
 }
 
 .folder.active .folder-main {
@@ -503,7 +507,7 @@
   border-radius: var(--ui-radius-control);
   color: var(--ui-text-secondary);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 500;
   text-align: left;
   overflow: hidden;
@@ -578,7 +582,7 @@
 
 .sidebar-task-progress {
   height: 3px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-pill);
   overflow: hidden;
   background: var(--ui-border);
 }

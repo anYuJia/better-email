@@ -1,3 +1,5 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import {
   KeyRound,
   LoaderCircle,
@@ -87,7 +89,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
           </SettingsField>
 
           <SettingsField label="API 服务端点">
-            <input
+            <Input
               className="settings-text-input"
               type="url"
               placeholder="https://api.example.com/v1"
@@ -99,7 +101,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
 
           <SettingsField label="API Key / Token">
             <div className="settings-ai-key-row">
-              <input
+              <Input
                 className="settings-text-input"
                 type="password"
                 placeholder={providerHasApiKey ? '已保存，留空保持不变' : '输入访问密钥'}
@@ -109,14 +111,14 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
                 autoComplete="off"
  />
               {providerHasApiKey && !config.apiKey ? (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="settings-text-button"
                   disabled={busy}
                   onClick={() => patchConfig({ clearApiKey: true, hasApiKey: false })}
  >
                   清除已保存密钥
-                </button>
+                </Button>
               ) : (
                 <span className="settings-ai-key-hint">
                   <KeyRound size={16} aria-hidden="true" />
@@ -127,7 +129,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
           </SettingsField>
 
           <SettingsField label="模型" hint="填写服务支持的模型名称">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               placeholder="gpt-4o-mini"
@@ -163,7 +165,7 @@ export default function AiServiceSettings({ onNotify = () => undefined }: AiServ
  >
             <div className="settings-disclosure-body st-field-grid">
               <SettingsField label="请求超时" hint="5–300 秒">
-                <input
+                <Input
                   className="settings-text-input"
                   type="number"
                   min={5}

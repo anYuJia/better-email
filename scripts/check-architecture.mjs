@@ -10,6 +10,12 @@ const budgets = [
   ['src/components/composer/composer.css', 90_000],
 ];
 
+// The composer stylesheet is split into themed sheets imported by composer.css.
+// The entry stays an index; the whole composer CSS directory shares one budget
+// so the split cannot quietly grow the editor's footprint.
+const composerCssDirectory = 'src/components/composer';
+const composerCssBudget = 110_000;
+
 const requiredFiles = [
   'src/app/AppRoot.tsx',
   'src/app/types.ts',
@@ -39,6 +45,18 @@ for (const [relativePath, maxBytes] of budgets) {
   }
 }
 
+const composerCssDirPath = path.join(root, composerCssDirectory);
+const composerCssFiles = fs.existsSync(composerCssDirPath)
+  ? fs.readdirSync(composerCssDirPath).filter((name) => name.endsWith('.css')).sort()
+  : [];
+const composerCssSize = composerCssFiles.reduce((total, name) => (
+  total + Buffer.byteLength(fs.readFileSync(path.join(composerCssDirPath, name), 'utf8').replace(/\r\n/g, '\n'))
+), 0);
+if (composerCssSize > composerCssBudget) {
+  console.error(`🚫 ${composerCssDirectory}/*.css 已增长到 ${composerCssSize} B，超过架构预算 ${composerCssBudget} B`);
+  failed = true;
+}
+
 const mainPath = path.join(root, 'src', 'main.tsx');
 if (fs.existsSync(mainPath)) {
   const mainSource = fs.readFileSync(mainPath, 'utf8');
@@ -61,3 +79,4 @@ for (const [relativePath, maxBytes] of budgets) {
   const size = Buffer.byteLength(fs.readFileSync(absolutePath, 'utf8').replace(/\r\n/g, '\n'));
   console.log(`  ${relativePath}: ${size}/${maxBytes} B`);
 }
+console.log(`  ${composerCssDirectory}/*.css: ${composerCssSize}/${composerCssBudget} B (${composerCssFiles.length} files)`);

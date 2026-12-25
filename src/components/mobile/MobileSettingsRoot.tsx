@@ -1,3 +1,5 @@
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -9,8 +11,8 @@ import { handleSettingsSearchKeys } from '../settings/settingsSearchKeyboard';
 import type { Account, AccountScope } from '../../app/types';
 import {
   accountScopedSections,
+  filterSettingsSearchEntries,
   getSettingsDetailItems,
-  settingsSearchEntries,
   settingsNavigationGroups,
   type SettingsSearchEntry,
   type SettingsSectionId,
@@ -36,13 +38,12 @@ export default function MobileSettingsRoot({
   const resultId = useId();
   const ime = useCompositionGuard();
   const normalizedQuery = query.trim().toLowerCase();
-  const searchResults = useMemo(() => normalizedQuery
-    ? settingsSearchEntries.filter((entry) => (
-      `${entry.label} ${entry.path} ${entry.keywords.join(' ')}`
-        .toLowerCase()
-        .includes(normalizedQuery)
-    )).slice(0, 10)
-    : [], [normalizedQuery]);
+  // Same matcher as the desktop search header: every word must appear, so a
+  // second term narrows the list on phones too.
+  const searchResults = useMemo(
+    () => filterSettingsSearchEntries(normalizedQuery, 10),
+    [normalizedQuery],
+  );
   const activeAccount = accountScope === 'all'
     ? null
     : accounts.find((candidate) => candidate.id === accountScope) ?? account;
@@ -56,9 +57,9 @@ export default function MobileSettingsRoot({
   return (
     <section className="mobile-settings-root" aria-label="设置">
       <header className="mobile-settings-header">
-        <button type="button" className="mobile-header-icon" aria-label="返回邮箱" onClick={onBack}>
+        <Button variant="inherit" size="auto" type="button" className="mobile-header-icon" aria-label="返回邮箱" onClick={onBack}>
           <ArrowLeft size={20} aria-hidden="true" />
-        </button>
+        </Button>
         <h1>设置</h1>
         <span aria-hidden="true" />
       </header>
@@ -74,7 +75,7 @@ export default function MobileSettingsRoot({
         }
         handleSettingsSearchKeys(event, searchRef.current);
       }}>
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="mobile-settings-account-summary"
           aria-label="打开账号设置"
@@ -90,14 +91,14 @@ export default function MobileSettingsRoot({
               : activeAccount?.email || (accounts.length ? `${accounts.length} 个账号` : '添加或管理邮箱账号')}</span>
           </div>
           <ChevronRight size={18} aria-hidden="true" />
-        </button>
+        </Button>
 
         <form
           className="mobile-settings-search"
           role="search"
           onSubmit={(event) => event.preventDefault()}
  >
-          <input
+          <Input
             ref={searchRef}
             type="search"
             aria-label="搜索设置"
@@ -108,9 +109,9 @@ export default function MobileSettingsRoot({
             onCompositionStart={ime.onCompositionStart}
             onCompositionEnd={ime.onCompositionEnd}
  />
-          {query && <button type="button" aria-label="清空设置搜索" onClick={clearSearch}>
+          {query && <Button variant="inherit" size="auto" type="button" aria-label="清空设置搜索" onClick={clearSearch}>
             <X size={18}  aria-hidden="true" />
-          </button>}
+          </Button>}
         </form>
 
         {normalizedQuery ? (
@@ -124,7 +125,7 @@ export default function MobileSettingsRoot({
                   )));
               const disabled = requiresAccount && accounts.length === 0;
               return (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="mobile-settings-row"
                   data-settings-search-result=""
@@ -138,7 +139,7 @@ export default function MobileSettingsRoot({
                     <small>{entry.path}</small>
                   </span>
                   <ChevronRight size={18} aria-hidden="true" />
-                </button>
+                </Button>
               );
             }) : (
               <p className="mobile-settings-search-empty" role="status">没有匹配的设置，请换个关键词。</p>
@@ -158,7 +159,7 @@ export default function MobileSettingsRoot({
                 const disabled = requiresAccount
                   && accounts.length === 0;
                 return (
-                  <button
+                  <Button variant="inherit" size="auto"
                     type="button"
                     className="mobile-settings-row"
                     key={item.id}
@@ -172,7 +173,7 @@ export default function MobileSettingsRoot({
                       <small>{item.description}</small>
                     </span>
                     <ChevronRight size={18} aria-hidden="true" />
-                  </button>
+                  </Button>
                 );
               })}
             </div>

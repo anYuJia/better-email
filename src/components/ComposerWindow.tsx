@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -34,6 +35,7 @@ import ComposerTransferStatus from './composer/ComposerTransferStatus';
 import { attachmentImportBlockReason, type AttachmentImportItem } from '../app/attachmentImports';
 import type { ComposerSendIssue } from '../hooks/useComposerSend';
 import useModalAccessibility from '../hooks/useModalAccessibility';
+import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 import useExitPresence from '../hooks/useExitPresence';
 import useComposerEditingSession from '../hooks/useComposerEditingSession';
 import useSurfaceMotion from '../hooks/useSurfaceMotion';
@@ -41,10 +43,8 @@ import useComposerGeometry from '../hooks/useComposerGeometry';
 import { useWheelContainment } from '../hooks/useWheelContainment';
 import { startDraggingCurrentWindow } from '../tauriBridge';
 import { ComposerLoadingContext } from './composer/ComposerLoadingBoundary';
+// Single entry: composer.css indexes every composer stylesheet in cascade order.
 import './composer/composer.css';
-import './composer/composer-geometry.css';
-import './composer/composer-recovery.css';
-import './composer/composer-polish.css';
 
 const COMPOSER_CONTACTS_SPLIT_MIN_WIDTH = 900;
 
@@ -61,6 +61,28 @@ function formatScheduleLabel(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return `${date.getMonth() + 1}月${date.getDate()}日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Everything the drafts folder would store; used to tell "saved to 草稿箱" from local edits. */
+function draftBoxFingerprint(draft: DraftInput) {
+  return JSON.stringify([
+    draft.account_id,
+    draft.identity_id,
+    draft.to,
+    draft.cc,
+    draft.bcc,
+    draft.subject,
+    draft.body,
+    draft.html_body,
+    draft.send_at,
+    draft.attachments.map((attachment) => [
+      attachment.filename,
+      attachment.local_path ?? '',
+      attachment.size_bytes ?? '',
+      attachment.content_id ?? '',
+      attachment.is_inline ? 1 : 0,
+    ]),
+  ]);
 }
 
 export type ComposerWindowProps = {
@@ -208,6 +230,7 @@ export default function ComposerWindow({
     !standaloneWindow || window.innerWidth < COMPOSER_CONTACTS_SPLIT_MIN_WIDTH);
   const [compactRecipients, setCompactRecipients] = useState(() => window.innerWidth <= 720);
   const backdropRef = useRef<HTMLDivElement | null>(null);
+  const requestCloseForOverlayRef = useRef<() => void>(() => onClose());
   const scheduleAnchorRef = useRef<HTMLButtonElement | null>(null);
   const templateButtonRef = useRef<HTMLButtonElement | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -283,16 +306,48 @@ export default function ComposerWindow({
     ?? null;
  // The composer is non-modal: a settings or mailbox status can change
  // while a draft is open. Only this draft's operations own its save feedback.
+ // Two save locations exist: the local stash (recovery point) and the drafts
+ // folder. A draft opened from 草稿箱 reports that until it is edited.
+  const draftFingerprint = draftBoxFingerprint(draft);
+  const draftBoxBaselineRef = useRef<{ draftId: number; fingerprint: string } | null>(null);
+  const lastRenderedDraftRef = useRef(draft);
+  const lastFocusRequestRef = useRef(focusRequest);
+  const focusRequestChanged = focusRequest !== lastFocusRequestRef.current;
+  const draftReplaced = draft !== lastRenderedDraftRef.current;
+  lastRenderedDraftRef.current = draft;
+  lastFocusRequestRef.current = focusRequest;
+  if (draft.draft_id > 0) {
+    const baseline = draftBoxBaselineRef.current;
+    // Recapture when the draft changes, and when the app loads a draft again
+    // (openComposer bumps focusRequest and replaces the draft object). A newer
+    // version of the same draft in 草稿箱 therefore becomes the new baseline;
+    // in-place edits keep the old one and read as 本机暂存.
+    if (baseline === null || baseline.draftId !== draft.draft_id || (focusRequestChanged && draftReplaced)) {
+      draftBoxBaselineRef.current = { draftId: draft.draft_id, fingerprint: draftFingerprint };
+    }
+  } else if (draftBoxBaselineRef.current !== null) {
+    draftBoxBaselineRef.current = null;
+  }
+  const unchangedSinceDraftBox = Boolean(
+    draftBoxBaselineRef.current && draftBoxBaselineRef.current.fingerprint === draftFingerprint,
+  );
   const saveFailed = !saveDraftPending && autosave?.save_state === 'error';
-  const autosaveLabel = saveDraftPending ? '正在保存草稿…'
-    : saveFailed ? '草稿保存失败'
-      : autosave?.save_state === 'saving' || (!autosave && !isDraftEmpty(draft)) ? '正在保存…'
-        : autosave && !isDraftEmpty(draft) ? '草稿已保存' : '';
+  const stashSavedLabel = autosave && !isDraftEmpty(draft)
+    ? `已在本机暂存${autosave.saved_at ? ` · ${formatClock(autosave.saved_at)}` : ''}`
+    : '';
+  const autosaveLabel = saveDraftPending ? '正在保存到草稿箱…'
+    : saveFailed ? '本机暂存失败'
+      : unchangedSinceDraftBox ? '已保存到草稿箱'
+        : autosave?.save_state === 'saving' || (!autosave && !isDraftEmpty(draft)) ? '正在本机暂存…'
+          : stashSavedLabel;
+  const showsSavedMark = autosaveLabel === '已保存到草稿箱' || autosaveLabel.startsWith('已在本机暂存');
   const autosaveDetail = saveFailed
-    ? `草稿自动保存失败，内容仍在编辑器中。${autosave?.save_error || ''}`
-    : autosaveLabel === '草稿已保存' && autosave
-      ? `草稿已自动保存 · ${formatClock(autosave.saved_at)}。保存到草稿箱请使用“保存草稿”。`
-      : autosaveLabel;
+    ? `本机暂存失败，内容仍在编辑器中。${autosave?.save_error || ''}`
+    : autosaveLabel === '已保存到草稿箱'
+      ? '草稿箱中已有当前内容。修改后会先在本机暂存，保存到草稿箱前草稿箱里的版本不会更新。'
+      : autosaveLabel.startsWith('已在本机暂存') && autosave
+        ? `内容已在本机暂存 · ${formatClock(autosave.saved_at)}。本机暂存只用于意外关闭后的恢复；要存入草稿箱请使用“保存到草稿箱并关闭”。`
+        : autosaveLabel;
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -322,6 +377,7 @@ export default function ComposerWindow({
     flushPendingRef.current?.();
     onClose();
   }
+  requestCloseForOverlayRef.current = requestClose;
 
   function closePopover() {
     const opener = popoverAnchorRef.current;
@@ -427,6 +483,16 @@ export default function ComposerWindow({
     backdropRef,
     focusTrapDisabled: sendRiskConfirm !== null || contactsOverlayOpen,
   });
+
+  // The system/browser Back button closes the mobile composer through the
+  // same requestClose path as the on-screen close button, so the draft
+  // confirmation (continue editing / save to drafts / discard) owns the exit.
+  useLayoutEffect(() => {
+    if (!open || standaloneWindow || minimized || !isMobileComposerViewport) return undefined;
+    const owner = backdropRef.current;
+    if (!owner) return undefined;
+    return registerMobileOverlay(owner, () => requestCloseForOverlayRef.current());
+  }, [isMobileComposerViewport, minimized, open, standaloneWindow]);
 
   function closeContacts() {
     setContactsOpen(false);
@@ -539,22 +605,22 @@ export default function ComposerWindow({
         {...(!open || !minimized ? { inert: '' } : {})}
  >
         <section className="composer-minimized" aria-label="已最小化的新邮件">
-          <button ref={minimizedRestoreRef} className="composer-mini-main" type="button" onClick={onRestore}>
+          <Button variant="inherit" size="auto" ref={minimizedRestoreRef} className="composer-mini-main" type="button" onClick={onRestore}>
             <Mail size={18} />
             <span>
               <strong>{title}</strong>
               <small>{draft.to.trim() || '未填写收件人'}</small>
             </span>
-          </button>
+          </Button>
           <div className="composer-mini-actions">
-            <button type="button" onClick={onRestore} aria-label="展开写信窗口">
+            <Button variant="inherit" size="auto" type="button" onClick={onRestore} aria-label="展开写信窗口">
               <Maximize2 size={18} />
               展开
-            </button>
-            <button type="button" onClick={requestClose} aria-label="关闭写信窗口">
+            </Button>
+            <Button variant="inherit" size="auto" type="button" onClick={requestClose} aria-label="关闭写信窗口">
               <X size={18} />
               关闭
-            </button>
+            </Button>
           </div>
         </section>
       </aside>
@@ -653,15 +719,15 @@ export default function ComposerWindow({
                   data-save-state={saveDraftPending ? 'saving' : saveFailed ? 'error' : autosave?.save_state ?? 'saved'}
                   title={autosaveDetail}
  >
-                  <CheckCircle2 size={18} aria-hidden="true" style={{ visibility: autosaveLabel === '草稿已保存' ? 'visible' : 'hidden' }} />
+                  <CheckCircle2 size={18} aria-hidden="true" style={{ visibility: showsSavedMark ? 'visible' : 'hidden' }} />
                   {autosaveLabel}
                   {saveFailed && onRetryAutosave && (
-                    <button type="button" onClick={onRetryAutosave}>重试</button>
+                    <Button variant="inherit" size="auto" type="button" onClick={onRetryAutosave}>重试</Button>
                   )}
                 </span>
               </span>
               <div className="composer-header-actions">
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="composer-contact-toggle"
                   aria-label="切换联系人面板"
@@ -681,15 +747,15 @@ export default function ComposerWindow({
  >
                   <UsersRound size={18} aria-hidden="true" />
                   <span>联系人</span>
-                </button>
+                </Button>
                 {!standaloneWindow && (
                   <>
-                    <button type="button" onClick={() => { flushPendingRef.current?.(); editingSession.capture(); onMinimize(); }} aria-label="收起写信" title="收起写信">
+                    <Button variant="inherit" size="auto" type="button" onClick={() => { flushPendingRef.current?.(); editingSession.capture(); onMinimize(); }} aria-label="收起写信" title="收起写信">
                       <PanelBottomClose size={18} aria-hidden="true" />
-                    </button>
-                    <button type="button" onClick={requestClose} aria-label="关闭写信窗口" title="关闭写信窗口">
+                    </Button>
+                    <Button variant="inherit" size="auto" type="button" onClick={requestClose} aria-label="关闭写信窗口" title="关闭写信窗口">
                       <X size={18} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -844,19 +910,19 @@ export default function ComposerWindow({
                       triggerLabel={`将于 ${formatScheduleLabel(draft.send_at)} 发送`}
                       compactTriggerLabel={formatScheduleLabel(draft.send_at)}
  />
-                    <button
+                    <Button variant="inherit" size="auto"
                       type="button"
                       className="composer-schedule-clear"
                       aria-label="取消定时发送"
                       onClick={() => setScheduleClearConfirmOpen(true)}
  >
                       <X size={18} aria-hidden="true" />
-                    </button>
+                    </Button>
                     {scheduleClearConfirmOpen && (
                       <div className="composer-schedule-clear-confirm" role="alertdialog" aria-label="取消定时发送确认">
                         <span>取消定时发送？</span>
-                        <button type="button" onClick={() => setScheduleClearConfirmOpen(false)}>保留定时</button>
-                        <button
+                        <Button variant="inherit" size="auto" type="button" onClick={() => setScheduleClearConfirmOpen(false)}>保留定时</Button>
+                        <Button variant="inherit" size="auto"
                           type="button"
                           className="is-danger"
                           onClick={() => {
@@ -865,7 +931,7 @@ export default function ComposerWindow({
                           }}
  >
                           确认取消
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -880,7 +946,7 @@ export default function ComposerWindow({
  />
                 )}
                 <div className="composer-send-split">
-                  <button
+                  <Button variant="inherit" size="auto"
                     type="button"
                     className="composer-send-primary"
                     disabled={composerBusy}
@@ -895,8 +961,8 @@ export default function ComposerWindow({
                         <span className="composer-send-label-compact">定时发送</span>
                       </>
                     ) : '发送')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="inherit" size="auto"
                     type="button"
                     className="composer-send-menu-trigger"
                     ref={scheduleAnchorRef}
@@ -907,7 +973,7 @@ export default function ComposerWindow({
                     onClick={() => setSendMenuOpen((current) => !current)}
  >
                     <ChevronDown size={18} aria-hidden="true" />
-                  </button>
+                  </Button>
                   {surfaceActive && sendMenuOpen && (
                     <div
                       ref={sendMenuRef}
@@ -915,15 +981,15 @@ export default function ComposerWindow({
                       role="menu"
                       aria-label="发送选项"
  >
-                      <button ref={(element) => { if (element) sendMenuItemRefs.current[0] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onSendDraft(); }}>
+                      <Button variant="inherit" size="auto" ref={(element) => { if (element) sendMenuItemRefs.current[0] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onSendDraft(); }}>
                         立即发送
-                      </button>
-                      <button ref={(element) => { if (element) sendMenuItemRefs.current[1] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onQueueDraft(); }}>
+                      </Button>
+                      <Button variant="inherit" size="auto" ref={(element) => { if (element) sendMenuItemRefs.current[1] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); onQueueDraft(); }}>
                         发件箱
-                      </button>
-                      <button ref={(element) => { if (element) sendMenuItemRefs.current[2] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); setScheduleOpenRequest((current) => current + 1); }}>
+                      </Button>
+                      <Button variant="inherit" size="auto" ref={(element) => { if (element) sendMenuItemRefs.current[2] = element; }} type="button" role="menuitem" onClick={() => { closeSendMenu(); setPopoverMode(null); setScheduleOpenRequest((current) => current + 1); }}>
                         定时发送…
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -953,7 +1019,7 @@ export default function ComposerWindow({
           )}
         </div>
         {floating && (
-          <button type="button" className="composer-resize-handle" aria-label="调整写信窗口大小"
+          <Button variant="inherit" size="auto" type="button" className="composer-resize-handle" aria-label="调整写信窗口大小"
             title="拖动调整大小；方向键微调，Home 恢复默认"
             onPointerDown={geometry.beginResize} onKeyDown={geometry.resizeWithKeyboard} />
         )}

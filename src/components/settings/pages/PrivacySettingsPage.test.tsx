@@ -56,16 +56,16 @@ describe('PrivacySettingsPage', () => {
 
   it('renders the remote image policy toggle with risk-aware copy', () => {
     renderPage(makeAccount({ remote_images_allowed: false }), []);
-    const toggles = screen.getAllByRole('checkbox');
+    const toggles = screen.getAllByRole('switch');
     expect(toggles.length).toBe(4);
     expect(screen.getByText('默认阻止远程图片与追踪像素；可信发件人或域名可单独放行。')).not.toBeNull();
-    expect((toggles[0] as HTMLInputElement).checked).toBe(false);
+    expect(toggles[0].hasAttribute('data-checked')).toBe(false);
   });
 
   it('explains the risk when remote images are allowed', () => {
     renderPage(makeAccount({ remote_images_allowed: true }), []);
     expect(screen.getByText(/可能暴露打开行为与网络位置/)).not.toBeNull();
-    expect((screen.getAllByRole('checkbox')[0] as HTMLInputElement).checked).toBe(true);
+    expect(screen.getAllByRole('switch')[0].hasAttribute('data-checked')).toBe(true);
   });
 
   it('只保留远程图片与外部发件人提示', () => {

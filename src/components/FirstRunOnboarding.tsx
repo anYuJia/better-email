@@ -1,7 +1,9 @@
+import { Button } from './ui/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
+  ChevronLeft,
   FileUp,
   LoaderCircle,
   Mailbox,
@@ -17,6 +19,7 @@ import {
   CustomSelect,
   customSelectPortalLayers,
 } from './settings/accounts/CustomSelect';
+import { ONBOARDING_SEND_DELAY_TITLE } from './settings/settingsVocabulary';
 import ContactImportDialog from './settings/ContactImportDialog';
 import useContactImportManager from '../hooks/useContactImportManager';
 import './first-run-onboarding.css';
@@ -39,7 +42,9 @@ const stepOrder: StepId[] = ['attachments', 'send-delay', 'security', 'contacts'
 
 const stepTitles: Record<StepId, string> = {
   attachments: '新邮件附件自动下载',
-  'send-delay': '延迟发送',
+  // Shared with the settings search index so the onboarding screen and a
+  // query typed from it ("延迟发送") can never drift apart.
+  'send-delay': ONBOARDING_SEND_DELAY_TITLE,
   security: '邮件安全与内容显示',
   contacts: '导入联系人',
 };
@@ -366,6 +371,12 @@ export default function FirstRunOnboarding({
     setStepIndex((current) => current + 1);
   };
 
+ // 上一步只回退步骤，已选的开关与延迟原样保留（状态提升在组件内，改动即时生效）。
+  const goBack = () => {
+    if (stepIndex === 0 || saving || completing) return;
+    setStepIndex((current) => Math.max(0, current - 1));
+  };
+
   const handleSkipAll = () => {
     void runCompletion(onSkipAll);
   };
@@ -433,7 +444,7 @@ export default function FirstRunOnboarding({
                 <strong>保存失败</strong>
                 <small>{saveError}</small>
               </span>
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="onboarding-error-retry"
                 onClick={retryFailedSave}
@@ -441,7 +452,7 @@ export default function FirstRunOnboarding({
  >
                 <RotateCcw size={16} />
                 重试
-              </button>
+              </Button>
             </div>
           )}
 
@@ -452,7 +463,7 @@ export default function FirstRunOnboarding({
                 <strong>完成首次引导失败</strong>
                 <small>{completionError}</small>
               </span>
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="onboarding-error-retry"
                 onClick={retryCompletion}
@@ -460,7 +471,7 @@ export default function FirstRunOnboarding({
  >
                 <RotateCcw size={16} />
                 重试
-              </button>
+              </Button>
             </div>
           )}
 
@@ -538,7 +549,7 @@ export default function FirstRunOnboarding({
                 <small>支持 vCard、CSV 和 Excel 文件；跳过也不影响进入应用。</small>
               </p>
               <div className="onboarding-contact-actions">
-                <button
+                <Button variant="inherit" size="auto"
                   ref={importButtonRef}
                   type="button"
                   className="onboarding-import-button"
@@ -547,7 +558,7 @@ export default function FirstRunOnboarding({
  >
                   {previewing ? <LoaderCircle className="spinning" size={16} /> : <FileUp size={16} />}
                   {importFinished ? `已导入 ${commitResult.created + commitResult.merged} 位联系人` : '导入联系人（上传文件）'}
-                </button>
+                </Button>
                 {importFinished && <span className="onboarding-import-ok"><Check size={16} /> 完成</span>}
               </div>
             </div>
@@ -555,10 +566,23 @@ export default function FirstRunOnboarding({
         </div>
 
         <footer className="first-run-onboarding-actions">
-          <button type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
-            跳过全部
-          </button>
-          <button
+          <div className="onboarding-footer-leading">
+            {stepIndex > 0 && (
+              <Button variant="inherit" size="auto"
+                type="button"
+                className="onboarding-back"
+                disabled={saving || completing}
+                onClick={goBack}
+ >
+                <ChevronLeft size={16} aria-hidden="true" />
+                上一步
+              </Button>
+            )}
+            <Button variant="inherit" size="auto" type="button" className="onboarding-skip-all" onClick={handleSkipAll} disabled={completing}>
+              跳过全部
+            </Button>
+          </div>
+          <Button variant="inherit" size="auto"
             type="button"
             className="onboarding-primary"
             disabled={saving || completing || (step === 'contacts' && importing)}
@@ -566,7 +590,7 @@ export default function FirstRunOnboarding({
  >
             {completing ? <LoaderCircle className="spinning" size={16} /> : isLastStep ? <Check size={16} /> : <Send size={16} />}
             {isLastStep ? (importFinished ? '完成，进入应用' : '跳过，进入应用') : '下一步'}
-          </button>
+          </Button>
         </footer>
 
         {step === 'contacts' && (

@@ -1,3 +1,6 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
 import {
   Check,
   Copy,
@@ -163,7 +166,7 @@ function McpConnectionGuide({
             <strong id="settings-mcp-guide-title">连接 MCP 服务</strong>
             <small>填入服务信息，测试连接后保存。</small>
           </span>
-          <button
+          <Button variant="inherit" size="auto"
             ref={closeButtonRef}
             type="button"
             className="settings-mcp-guide-close"
@@ -173,11 +176,11 @@ function McpConnectionGuide({
             onClick={onClose}
  >
             <X size={18} aria-hidden="true" />
-          </button>
+          </Button>
         </header>
 
         <div className="settings-mcp-guide-tabs" role="tablist" aria-label="MCP 设置内容">
-          <button
+          <Button variant="inherit" size="auto"
             ref={(node) => { tabRefs.current[0] = node; }}
             type="button"
             role="tab"
@@ -190,8 +193,8 @@ function McpConnectionGuide({
             onKeyDown={(event) => handleTabKeyDown(event, 0)}
  >
             连接信息
-          </button>
-          <button
+          </Button>
+          <Button variant="inherit" size="auto"
             ref={(node) => { tabRefs.current[1] = node; }}
             type="button"
             role="tab"
@@ -204,7 +207,7 @@ function McpConnectionGuide({
             onKeyDown={(event) => handleTabKeyDown(event, 1)}
  >
             初始化与提示词
-          </button>
+          </Button>
         </div>
 
         <div className="settings-mcp-guide-content">
@@ -231,7 +234,7 @@ function McpConnectionGuide({
                 htmlFor="settings-mcp-endpoint"
                 hint="填写 Streamable HTTP 端点；暂不支持旧版 HTTP+SSE 或 stdio。"
  >
-                <input
+                <Input
                   id="settings-mcp-endpoint"
                   className="settings-text-input"
                   type="url"
@@ -257,7 +260,7 @@ function McpConnectionGuide({
                 hint="按需填写；无认证的本地服务可留空。Token 保存在本地，不会写入提示词。"
  >
                 <div className="settings-mcp-token-row">
-                  <input
+                  <Input
                     id="settings-mcp-token"
                     className="settings-text-input"
                     type="password"
@@ -359,7 +362,7 @@ function McpConnectionGuide({
                     {copiedKey === 'initialization' ? '已复制' : '复制提示词'}
                   </SettingsButton>
                 </div>
-                <textarea aria-label="初始化连接提示词" value={initializationPrompt} readOnly rows={8} />
+                <Textarea aria-label="初始化连接提示词" value={initializationPrompt} readOnly rows={8} />
               </div>
 
               <div className="settings-mcp-reference-prompts">
@@ -455,7 +458,7 @@ export default function McpSettings({ onNotify }: McpSettingsProps = {}) {
     guideWasOpenRef.current = false;
     const frame = window.requestAnimationFrame(() => {
       if (document.activeElement === document.body) {
-        pageRef.current?.querySelector<HTMLInputElement>('input[aria-label="启用 MCP"]')?.focus();
+        pageRef.current?.querySelector<HTMLElement>('[role="switch"][aria-label="启用 MCP"]')?.focus();
       }
     });
     return () => window.cancelAnimationFrame(frame);

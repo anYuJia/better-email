@@ -27,6 +27,7 @@ import { flowInfo, flowWarn } from '../app/logger';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { replyRecipients } from '../app/replyRecipients';
+import { recipientSendBlockReason } from '../components/composer/recipientAddresses';
 import type { QuickReplySnapshot } from './useQuickReplyDraft';
 
 const DIRECT_SEND_PROGRESS_POLL_INTERVAL_MS = 1000;
@@ -338,8 +339,9 @@ export default function useComposerSend({
 
   const sendDraft = useCallback(async () => {
     const { draft, revision } = getDraftSnapshot();
-    if (!draft.to.trim()) {
-      setStatus('请先填写收件人');
+    const recipientBlock = recipientSendBlockReason(draft);
+    if (recipientBlock) {
+      setStatus(recipientBlock);
       return;
     }
     const subject = draft.subject.trim() || '(无主题)';
@@ -549,8 +551,11 @@ export default function useComposerSend({
 
   const queueDraft = useCallback(async () => {
     const { draft, revision } = getDraftSnapshot();
-    if (!draft.to.trim()) {
-      setStatus('请先填写收件人');
+    // Scheduled sending is held to the same recipient check as immediate send;
+    // a queued item is never created while any recipient field is malformed.
+    const recipientBlock = recipientSendBlockReason(draft);
+    if (recipientBlock) {
+      setStatus(recipientBlock);
       return;
     }
     const sendAt = draft.send_at.trim();

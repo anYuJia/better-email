@@ -105,6 +105,17 @@ describe('sidebar de-AI contract', () => {
     expect(sidebarCss).toMatch(/\.folder\.active \.folder-name > svg\s*\{[^}]*color:\s*var\(--ui-text-accent\)/);
   });
 
+  it('selected folder stays tint + weight + accent icon — no coloured side rail on the rounded row', () => {
+    const selected = sidebarCss.match(/\.folder\.active,\s*\.folder\.active:hover\s*\{([^}]*)\}/);
+    expect(selected).not.toBeNull();
+    expect(selected[1]).not.toMatch(/inset/);
+    expect(selected[1]).toMatch(/box-shadow:\s*var\(--ui-box-shadow-none\)/);
+    expect(selected[1]).not.toMatch(/box-shadow:[^;]*accent/);
+    expect(sidebarCss).not.toMatch(/\.folder\.active(?:::before|::after|:not\([^)]*\))*\s*\{[^}]*background:\s*var\(--ui-accent\)/);
+    expect(sidebarCss).not.toMatch(/\.folder\.active::(?:before|after)\s*\{/);
+    expect(sidebarCss).not.toMatch(/border-(?:inline-)?start:\s*2px/);
+  });
+
   it('keeps keyboard focus visible on interactive rows', () => {
     expect(sidebarCss).toMatch(/\.folder-main:focus-visible\s*\{[^}]*outline:/);
     expect(sidebarCss).toMatch(/\.settings-button:focus-visible\s*\{[^}]*outline:/);

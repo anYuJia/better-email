@@ -9,17 +9,17 @@
 .email-reader-skeleton-container {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 24px;
+  gap: var(--ui-space-6);
+  padding: var(--ui-space-6);
   width: 100%;
 }
 
 .email-reader-skeleton-header {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ui-space-4);
   border-bottom: 1px solid var(--ui-border);
-  padding-bottom: 20px;
+  padding-bottom: var(--ui-space-5);
 }
 
 .skeleton-title-row {
@@ -32,7 +32,7 @@
 .skeleton-sender-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--ui-space-3);
 }
 
 .skeleton-avatar {
@@ -52,8 +52,8 @@
 }
 
 .skeleton-line {
-  height: 12px;
-  border-radius: 4px;
+  height: var(--ui-skeleton-line-height);
+  border-radius: var(--ui-skeleton-radius);
   background: var(--ui-surface-muted);
   position: relative;
   overflow: hidden;
@@ -70,51 +70,42 @@
   transform: translateX(-100%);
   background: linear-gradient(
     90deg,
-    oklch(1 0 0 / 0) 0%,
-    oklch(1 0 0 / 0.6) 20%,
-    oklch(1 0 0 / 0.6) 60%,
-    oklch(1 0 0 / 0) 100%
+    var(--ui-skeleton-sweep-edge) 0%,
+    var(--ui-skeleton-sweep) 20%,
+    var(--ui-skeleton-sweep) 60%,
+    var(--ui-skeleton-sweep-edge) 100%
   );
   animation: var(--ui-animation-shimmer);
 }
 
-/* A white loading sweep blooms against the dark reader surface. Keep the
- * motion visible without turning it into a bright stripe. */
-:root[data-theme="dark"] .skeleton-line::after,
-:root[data-theme="dark"] .skeleton-avatar::after {
-  background: linear-gradient(
-    90deg,
-    oklch(0.78 0.014 var(--primitive-hue-neutral) / 0) 0%,
-    oklch(0.78 0.014 var(--primitive-hue-neutral) / 0.16) 20%,
-    oklch(0.78 0.014 var(--primitive-hue-neutral) / 0.16) 60%,
-    oklch(0.78 0.014 var(--primitive-hue-neutral) / 0) 100%
-  );
-}
+/* The sweep colour is themed by --ui-skeleton-sweep(-edge): a faint white
+ * bloom on light paper, a quiet lift on the dark reader surface. */
 
 .skeleton-title {
   height: 20px;
   width: 100%;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm);
 }
 
 .skeleton-sender-name {
-  height: 12px;
+  height: var(--ui-skeleton-line-height);
   width: 120px;
 }
 
 .skeleton-sender-email {
-  height: 10px;
+  height: var(--ui-skeleton-line-height);
   width: 200px;
 }
 
 .email-reader-skeleton-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--ui-skeleton-line-gap);
 }
 
+/* Every reader skeleton line shares the list placeholder's line spec. */
 .skeleton-body-line {
-  height: 13px;
+  height: var(--ui-skeleton-line-height);
 }
 
 /* Skeleton row width helpers (from pass-avatar-hardening.css); used by

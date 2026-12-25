@@ -1,3 +1,4 @@
+import { Button } from '../../ui/button';
 import { memo } from 'react';
 import {
   AtSign,
@@ -29,7 +30,7 @@ function AccountTab({
   onSelect: (accountId: number) => void;
 }) {
   return (
-    <button
+    <Button variant="inherit" size="auto"
       type="button"
       className={`settings-account-tab${active ? ' active' : ''}`}
       data-settings-account-tab={account.id}
@@ -53,7 +54,7 @@ function AccountTab({
         <small>{account.email}</small>
       </span>
       {account.isDefault && <em title="默认发件账号">默认</em>}
-    </button>
+    </Button>
   );
 }
 

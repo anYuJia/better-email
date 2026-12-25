@@ -1,3 +1,5 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import {
   ExternalLink,
   KeyRound,
@@ -127,7 +129,7 @@ export default function OAuthSettingsPanel({
                 <div className="settings-oauth-grid">
                   <label>
                     OAuth2 Client ID
-                    <input
+                    <Input
                       value={clientId}
                       onChange={(event) => onClientIdChange(event.target.value)}
                       placeholder="Gmail / Outlook 应用 Client ID"
@@ -135,14 +137,14 @@ export default function OAuthSettingsPanel({
                   </label>
                   <label>
                     Redirect URI
-                    <input
+                    <Input
                       value={redirectUri}
                       onChange={(event) => onRedirectUriChange(event.target.value)}
  />
                   </label>
                   <label>
                     Client Secret（可选）
-                    <input
+                    <Input
                       value={clientSecret}
                       onChange={(event) => onClientSecretChange(event.target.value)}
                       placeholder="桌面 PKCE 通常可留空"
@@ -164,12 +166,12 @@ export default function OAuthSettingsPanel({
                   </div>
                 )}
                 <div className="settings-oauth-callback">
-                  <input
+                  <Input
                     value={callbackState}
                     onChange={(event) => onCallbackStateChange(event.target.value)}
                     placeholder="回调 state"
  />
-                  <input
+                  <Input
                     value={callbackCode}
                     onChange={(event) => onCallbackCodeChange(event.target.value)}
                     placeholder="授权码 code"
@@ -211,9 +213,9 @@ export default function OAuthSettingsPanel({
                         <span>{formatDate(session.created_at)} · {session.redirect_uri}</span>
                         <small>{session.scopes.join(', ')}</small>
                         {(session.status === 'code_received' || session.status === 'token_exchange_failed') && (
-                          <button type="button" onClick={() => onExchange(session.id)}>
+                          <Button variant="inherit" size="auto" type="button" onClick={() => onExchange(session.id)}>
                             交换并保存 Token
-                          </button>
+                          </Button>
                         )}
                       </div>
                     ))}

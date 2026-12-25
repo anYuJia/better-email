@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import {
   MoreHorizontal,
   X,
@@ -88,7 +89,7 @@ export default function MessageBulkToolbar({
   return (
     <div className={`bulk-toolbar active${inline ? ' bulk-toolbar-inline' : ''}`}>
       {primaryActions.map((item) => (
-        <button
+        <Button variant="inherit" size="auto"
           key={item.action}
           type="button"
           className={item.danger ? 'bulk-delete-action' : 'bulk-primary-action'}
@@ -98,7 +99,7 @@ export default function MessageBulkToolbar({
           onClick={() => runAction(item)}
  >
           {inline && item.action === 'restore' ? '恢复' : item.label}
-        </button>
+        </Button>
       ))}
       <details
         className="compact-menu bulk-more-menu"
@@ -127,10 +128,10 @@ export default function MessageBulkToolbar({
  />
         </div>
       </details>
-      {onClearSelection && <button type="button" className="bulk-exit-selection"
+      {onClearSelection && <Button variant="inherit" size="auto" type="button" className="bulk-exit-selection"
         aria-label="退出选择" title="退出选择" onClick={onClearSelection}>
         <X size={18}  aria-hidden="true" />
-      </button>}
+      </Button>}
     </div>
   );
 }

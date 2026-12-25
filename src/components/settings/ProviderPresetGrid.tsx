@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   providerPresets,
   type AccountProviderPreset,
@@ -20,7 +21,7 @@ export default function ProviderPresetGrid({
       aria-label={compact ? '新账号服务商预设' : '服务商预设'}
     >
       {providerPresets.map((preset) => (
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className={activeProvider === preset.provider ? 'active' : ''}
           key={preset.id}
@@ -28,7 +29,7 @@ export default function ProviderPresetGrid({
         >
           <strong>{preset.label}</strong>
           <span>{preset.hint}</span>
-        </button>
+        </Button>
       ))}
     </section>
   );

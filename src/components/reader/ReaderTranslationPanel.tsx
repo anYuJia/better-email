@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   Languages,
   Loader2,
@@ -30,13 +31,13 @@ export default function ReaderTranslationPanel({
       {state.status === 'success' && state.showTranslation && (
         <div className="reader-translation-banner">
           <span><Languages size={16} /> 正在显示中文译文</span>
-          <button type="button" onClick={onToggle}>查看原文</button>
+          <Button variant="inherit" size="auto" type="button" onClick={onToggle}>查看原文</Button>
         </div>
       )}
       {state.status === 'success' && !state.showTranslation && (
         <div className="reader-translation-banner">
           <span>已翻译为中文</span>
-          <button type="button" onClick={onToggle}>显示译文</button>
+          <Button variant="inherit" size="auto" type="button" onClick={onToggle}>显示译文</Button>
         </div>
       )}
     </div>

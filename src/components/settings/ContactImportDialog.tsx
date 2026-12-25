@@ -1,3 +1,6 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
 import { createPortal } from 'react-dom';
 import {
   Check,
@@ -294,7 +297,7 @@ export default function ContactImportDialog({
                 <em className="count-duplicate">重复 {preview.duplicate_count}</em>
                 <em className="count-invalid">无效 {preview.invalid_count}</em>
               </span>
-              <button
+              <Button variant="inherit" size="auto"
                 className="contact-import-close"
                 type="button"
                 title="关闭"
@@ -303,7 +306,7 @@ export default function ContactImportDialog({
                 onClick={onCancel}
  >
                 <X size={18} />
-              </button>
+              </Button>
             </header>
 
             <div className="contact-import-selection-toolbar">
@@ -326,7 +329,7 @@ export default function ContactImportDialog({
                       <div className="contact-import-entry-editor">
                         <label className="st-field">
                           <span className="st-field-label">联系人名称</span>
-                          <input
+                          <Input
                             value={draft?.name ?? ''}
                             disabled={importing}
                             onChange={(event) => setDraft((current) => current ? { ...current, name: event.target.value } : current)}
@@ -335,7 +338,7 @@ export default function ContactImportDialog({
                         </label>
                         <label className="st-field">
                           <span className="st-field-label">邮箱地址</span>
-                          <input
+                          <Input
                             value={draft?.email ?? ''}
                             disabled={importing}
                             onChange={(event) => setDraft((current) => current ? { ...current, email: event.target.value } : current)}
@@ -347,7 +350,7 @@ export default function ContactImportDialog({
                         </label>
                         <label className="st-field">
                           <span className="st-field-label">别名邮箱</span>
-                          <textarea
+                          <Textarea
                             value={draft?.aliasesText ?? ''}
                             disabled={importing}
                             onChange={(event) => setDraft((current) => current ? { ...current, aliasesText: event.target.value } : current)}
@@ -419,7 +422,7 @@ export default function ContactImportDialog({
                             nextAction as 'create' | 'merge' | 'skip',
                           )}
  />
-                        <button
+                        <Button variant="inherit" size="auto"
                           type="button"
                           className="contact-import-edit-entry"
                           title="编辑此条目"
@@ -428,7 +431,7 @@ export default function ContactImportDialog({
                           onClick={() => openEditor(entry, key)}
  >
                           <Pencil size={16} />
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>

@@ -1,10 +1,11 @@
 import React from 'react';
 import {
+  AlertTriangle,
   Archive,
   Clock,
   Edit3,
+  FolderOutline,
   Inbox,
-  Mail,
   Send,
   Trash2,
 } from '../components/icons';
@@ -54,9 +55,9 @@ export const folderIcon: Record<SystemFolderRole, React.ReactNode> = {
   outbox: <Send size={18} />,
   archive: <Archive size={18} />,
   trash: <Trash2 size={18} />,
-  spam: <Mail size={18} />,
+  spam: <AlertTriangle size={18} />,
   snoozed: <Clock size={18} />,
-  custom: <Mail size={18} />,
+  custom: <FolderOutline size={18} />,
 };
 
 export function folderIconForRole(role: FolderRole): React.ReactNode {

@@ -1,4 +1,8 @@
+import { Button } from '../ui/button';
+import { ChevronDown } from '../icons';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+
+const CLAMPED_LINES = 3;
 
 export default function ReaderSubject({ subject }: { subject: string }) {
   const titleId = useId();
@@ -11,8 +15,16 @@ export default function ReaderSubject({ subject }: { subject: string }) {
     const title = titleRef.current;
     if (!title) return;
     const measure = () => {
-      const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
-      const overflowing = title.scrollHeight > 3 * lineHeight + 1;
+      // Measure the natural title height: a clamped box reports the clamped
+      // height in some engines, so lift the clamp for the synchronous read and
+      // restore it before the browser paints.
+      const clampClass = 'reader-title-block--clamped';
+      const wasClamped = title.classList.contains(clampClass);
+      if (wasClamped) title.classList.remove(clampClass);
+      const style = getComputedStyle(title);
+      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.35;
+      const overflowing = title.scrollHeight > lineHeight * CLAMPED_LINES + 1;
+      if (wasClamped) title.classList.add(clampClass);
       setCanExpand(overflowing);
       if (!overflowing) setExpandedSubject(null);
     };
@@ -20,31 +32,32 @@ export default function ReaderSubject({ subject }: { subject: string }) {
       measure();
       return;
     }
-    // The title is already clamped by CSS. Read its first layout from the
-    // observer so switching messages does not force a layout during commit.
     const observer = new ResizeObserver(measure);
     observer.observe(title);
     return () => observer.disconnect();
   }, [subject]);
 
-  return <>
-    <h1
-      id={titleId}
-      ref={titleRef}
-      className={expanded ? 'reader-title-block' : 'reader-title-block reader-title-block--clamped'}
-    >
-      {subject || '(无主题)'}
-    </h1>
-    {canExpand && (
-      <button
-        type="button"
-        className="reader-subject-toggle"
-        aria-expanded={expanded}
-        aria-controls={titleId}
-        onClick={() => setExpandedSubject(expanded ? null : subject)}
+  return (
+    <div className="reader-title">
+      <h1
+        id={titleId}
+        ref={titleRef}
+        className={expanded ? 'reader-title-block' : 'reader-title-block reader-title-block--clamped'}
       >
-        {expanded ? '收起完整主题' : '展开完整主题'}
-      </button>
-    )}
-  </>;
+        {subject || '(无主题)'}
+      </h1>
+      {canExpand && (
+        <Button variant="inherit" size="auto"
+          type="button"
+          className="reader-subject-toggle"
+          aria-expanded={expanded}
+          aria-controls={titleId}
+          onClick={() => setExpandedSubject(expanded ? null : subject)}
+        >
+          <span>{expanded ? '收起完整主题' : '展开完整主题'}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </Button>
+      )}
+    </div>
+  );
 }

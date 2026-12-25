@@ -1,10 +1,13 @@
+import { Button } from '../../ui/button';
+import { Input } from '../../ui/input';
 import {
   Eye,
   EyeOff,
   Plus,
   X,
 } from '../../icons';
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { AccountCreateInput, IncomingProtocol } from '../../../app/types';
 import type { AccountProviderPreset } from '../../../providerCatalog';
@@ -81,6 +84,41 @@ export default function AddAccountDialog({
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const submitLockRef = useRef(false);
+  const submittingRef = useRef(submitting);
+  submittingRef.current = submitting;
+
+  // The lock lives for one attempt. A round-trip flips `submitting`, a rejected
+  // attempt sets `error`; either answer releases Enter for the next try.
+  useEffect(() => {
+    submitLockRef.current = false;
+  }, [submitting, error]);
+
+  /**
+   * Enter inside any field and the 添加 button both submit this one form, so
+   * validation and the duplicate-submit guard cover the keyboard too.
+   */
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting || submitLockRef.current) return;
+    submitLockRef.current = true;
+    onSubmit();
+    // A synchronous validation rejection can repeat the very same error text,
+    // so the [submitting, error] effect never fires. Release the lock once the
+    // turn ends unless a real round-trip (submitting) started.
+    window.setTimeout(() => {
+      if (!submittingRef.current) submitLockRef.current = false;
+    }, 0);
+  };
+
+  const handleFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Enter' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.type === 'checkbox') return;
+    // Inputs own no newline: Enter runs the same submit path as the button.
+    event.preventDefault();
+    event.currentTarget.requestSubmit();
+  };
 
   useModalAccessibility({
     dialogRef,
@@ -96,7 +134,8 @@ export default function AddAccountDialog({
       className="settings-account-add-overlay"
       role="presentation"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        // Submitting owns the dialog until the account round-trip settles.
+        if (event.target === event.currentTarget && !submitting) onClose();
       }}
  >
       <section
@@ -112,15 +151,21 @@ export default function AddAccountDialog({
             <strong id={titleId}>添加邮箱</strong>
             <small>输入邮箱和授权码</small>
           </span>
-          <button type="button" aria-label="关闭" onClick={onClose}>
+          <Button variant="inherit" size="auto" type="button" aria-label="关闭" onClick={onClose}>
             <X size={18} />
-          </button>
+          </Button>
         </header>
 
+        <form
+          className="settings-account-add-form"
+          noValidate
+          onSubmit={handleSubmit}
+          onKeyDown={handleFormKeyDown}
+        >
         <div className="st-section-body settings-account-form-grid">
           <label>
             邮箱地址
-            <input
+            <Input
               ref={emailInputRef}
               value={form.email}
               onChange={(event) => onEmailChange(event.target.value)}
@@ -131,7 +176,7 @@ export default function AddAccountDialog({
           <label>
             {secretLabel}
             <span className="settings-account-secret-field">
-              <input
+              <Input
                 autoComplete="new-password"
                 value={secret}
                 type={secretVisible ? 'text' : 'password'}
@@ -140,19 +185,19 @@ export default function AddAccountDialog({
                 required={requiresSecret}
                 aria-invalid={Boolean(error)}
  />
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 aria-label={secretVisible ? '隐藏凭据' : '显示凭据'}
                 disabled={!secret}
                 onClick={() => onSecretVisibleChange(!secretVisible)}
  >
                 {secretVisible ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              </Button>
             </span>
           </label>
           <label>
             显示名称
-            <input
+            <Input
               value={form.display_name}
               onChange={(event) => onFormChange({
                 ...form,
@@ -174,7 +219,7 @@ export default function AddAccountDialog({
         </div>
 
         <label className="settings-account-history-attachments">
-          <input
+          <Input
             type="checkbox"
             checked={form.fetch_history_attachments === true}
             onChange={(event) => onFormChange({
@@ -242,7 +287,7 @@ export default function AddAccountDialog({
             <div className="settings-account-form-grid">
               <label>
                 收信服务器（{protocolLabel(form.incoming_protocol)}）
-                <input
+                <Input
                   value={form.imap_host}
                   onChange={(event) => onFormChange({
                     ...form,
@@ -252,7 +297,7 @@ export default function AddAccountDialog({
               </label>
               <label>
                 发信服务器（SMTP）
-                <input
+                <Input
                   value={form.smtp_host}
                   onChange={(event) => onFormChange({
                     ...form,
@@ -278,16 +323,18 @@ export default function AddAccountDialog({
         )}
 
         <footer>
-          <SettingsButton onClick={onClose}>取消</SettingsButton>
+          <SettingsButton onClick={onClose} disabled={submitting}>取消</SettingsButton>
           <SettingsButton
+            type="submit"
             variant="primary"
             disabled={!canSubmit || submitting}
+            aria-busy={submitting}
             icon={!submitting ? <Plus size={16} /> : undefined}
-            onClick={onSubmit}
  >
             {submitting ? '添加中' : '添加'}
           </SettingsButton>
         </footer>
+        </form>
       </section>
     </div>
   );

@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   MessageSquare,
@@ -5,6 +6,7 @@ import {
   VolumeX,
 } from './icons';
 import type { ThreadSummary } from '../app/types';
+import EmptyState from './EmptyState';
 import { formatDate, formatListDate } from '../mailUtils';
 import { calculateMessageWindow } from './messageListLayout';
 import useVirtualRowMeasurements from '../hooks/useVirtualRowMeasurements';
@@ -233,10 +235,10 @@ export default function ThreadListView({
                   transform: `translateY(${layout[index].top}px)`,
                 }}
  >
-                <button
+                <Button variant="inherit" size="auto"
                   className={[
                     'thread-card',
-                    activeThread?.thread_key === thread.thread_key ? 'selected' : '',
+                    activeThread?.thread_key === thread.thread_key ? 'is-current' : '',
                     hasUnread ? 'is-unread' : 'is-read',
                   ].filter(Boolean).join(' ')}
                   data-thread-key={thread.thread_key}
@@ -283,25 +285,24 @@ export default function ThreadListView({
                     )}
                   </div>
                   {preview && <p className="thread-preview" title={preview}>{preview}</p>}
-                </button>
+                </Button>
               </div>
             );
           })}
         </div>
       )}
       {threads.length === 0 && (
-        <div className="empty-state mailbox-empty-state">
-          <div className="empty-state-mark">
-            {searchQuery.trim() ? <Search size={20} /> : <MessageSquare size={20} />}
-          </div>
-          <strong>{searchQuery.trim() ? '未找到匹配会话' : '没有会话'}</strong>
-          <span>{searchQuery.trim() ? '仅搜索已同步到本机的邮件。' : '新会话会显示在这里。'}</span>
-          {searchQuery.trim() && <div className="empty-state-actions">
-            {onExpandSearch && <button type="button" className="mailbox-expand-search" onClick={onExpandSearch}>在全部账号中搜索</button>}
-            {onClearSearch && <button type="button" onClick={onClearSearch}>清空搜索和筛选</button>}
-            {onRefresh && <button type="button" onClick={() => { void onRefresh().catch(() => undefined); }}>刷新邮箱</button>}
-          </div>}
-        </div>
+        <EmptyState
+          className="empty-state mailbox-empty-state"
+          icon={searchQuery.trim() ? <Search size={20} /> : <MessageSquare size={20} />}
+          title={searchQuery.trim() ? '未找到匹配会话' : '没有会话'}
+          detail={searchQuery.trim() ? '仅搜索已同步到本机的邮件。' : '新会话会显示在这里。'}
+          actions={searchQuery.trim() && <>
+            {onExpandSearch && <Button variant="inherit" size="auto" type="button" className="mailbox-expand-search" onClick={onExpandSearch}>在全部账号中搜索</Button>}
+            {onClearSearch && <Button variant="inherit" size="auto" type="button" onClick={onClearSearch}>清空搜索和筛选</Button>}
+            {onRefresh && <Button variant="inherit" size="auto" type="button" onClick={() => { void onRefresh().catch(() => undefined); }}>刷新邮箱</Button>}
+          </>}
+        />
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { Button } from '../../ui/button';
 import {
   useEffect,
   useId,
@@ -454,7 +455,7 @@ export function CustomSelect({
             const active = index === activeIndex;
             const optionDisabled = disabledValues.includes(option.value);
             return (
-              <button
+              <Button variant="inherit" size="auto"
                 id={getOptionId(index)}
                 type="button"
                 role="option"
@@ -482,7 +483,7 @@ export function CustomSelect({
                   {option.meta && <small>{option.meta}</small>}
                 </span>
                 {selected && <Check size={16} aria-hidden="true" />}
-              </button>
+              </Button>
             );
           })}
         </div>,
@@ -492,7 +493,7 @@ export function CustomSelect({
 
   return (
     <div className={`custom-select-menu ${className}`.trim()}>
-      <button
+      <Button variant="inherit" size="auto"
         ref={triggerRef}
         id={comboboxId}
         type="button"
@@ -524,7 +525,7 @@ export function CustomSelect({
           {activeOption?.meta && <small>{activeOption.meta}</small>}
         </span>
         <ChevronDown size={16} aria-hidden="true" />
-      </button>
+      </Button>
       {menu}
     </div>
   );

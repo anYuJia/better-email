@@ -1,3 +1,5 @@
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 import React from 'react';
 import { smtpUploadPercent } from '../app/smtpUploadProgress';
 import {
@@ -174,7 +176,7 @@ function Sidebar({
           <strong>Better Email</strong>
         </div>
         {onCloseNavigation && (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="narrow-navigation-button sidebar-narrow-close"
             data-narrow-sidebar-close
@@ -182,7 +184,7 @@ function Sidebar({
             onClick={onCloseNavigation}
  >
             <X size={18}  aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </div>
       <AccountSwitcher
@@ -194,9 +196,9 @@ function Sidebar({
         onAddAccount={onOpenSettings}
         onManageAccounts={onOpenSettings}
  />
-      <button type="button" className="compose-button" onClick={onCompose} onPointerEnter={onComposeIntent} onFocus={onComposeIntent}>
+      <Button variant="inherit" size="auto" type="button" className="compose-button" onClick={onCompose} onPointerEnter={onComposeIntent} onFocus={onComposeIntent}>
         <PenLine size={18}  aria-hidden="true" /> <span>写邮件</span>
-      </button>
+      </Button>
       <SidebarFolderNavigation
         folders={folders}
         folderId={folderId}
@@ -249,7 +251,7 @@ function Sidebar({
           </div>
         )}
         <div className="sidebar-footer-actions">
-          <button
+          <Button variant="inherit" size="auto"
             className="settings-button"
             data-no-tooltip
             onPointerEnter={onSettingsIntent}
@@ -258,14 +260,14 @@ function Sidebar({
             onClick={onOpenSettings}
  >
             <Settings size={18}  aria-hidden="true" /> <span>设置</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="inherit" size="auto"
             className="settings-button shortcut-help-button"
             data-no-tooltip
             onClick={onOpenShortcuts}
  >
             <Keyboard size={18}  aria-hidden="true" /> <span>快捷键</span>
-          </button>
+          </Button>
         {import.meta.env.VITE_BETTER_EMAIL_UI_MOCK === '1' && (
           <details ref={toolsMenuRef} className="sidebar-tools" data-floating-menu="true">
             <summary aria-label="更多邮箱工具" title="更多邮箱工具"><MoreHorizontal size={18}  aria-hidden="true" /></summary>
@@ -277,23 +279,23 @@ function Sidebar({
                   onSaveCurrentSearch();
                 }}
  >
-                <input
+                <Input
                   value={savedSearchName}
                   placeholder="保存当前搜索"
                   onChange={(event) => onSavedSearchNameChange(event.target.value)}
  />
-                <button type="submit">保存</button>
+                <Button variant="inherit" size="auto" type="submit">保存</Button>
               </form>
               {savedSearches.length > 0 && (
                 <div className="saved-search-list">
                   {savedSearches.map((savedSearch) => (
                     <span key={savedSearch.id}>
-                      <button type="button" onClick={() => onRunSavedSearch(savedSearch)}>
+                      <Button variant="inherit" size="auto" type="button" onClick={() => onRunSavedSearch(savedSearch)}>
                         {savedSearch.name}
-                      </button>
-                      <button type="button" aria-label={`删除保存搜索 ${savedSearch.name}`} onClick={() => onDeleteSavedSearch(savedSearch)}>
+                      </Button>
+                      <Button variant="inherit" size="auto" type="button" aria-label={`删除保存搜索 ${savedSearch.name}`} onClick={() => onDeleteSavedSearch(savedSearch)}>
                         删除
-                      </button>
+                      </Button>
                     </span>
                   ))}
                 </div>
@@ -305,12 +307,12 @@ function Sidebar({
                   onCreateCustomFolder();
                 }}
  >
-                <input
+                <Input
                   value={customFolderName}
                   placeholder="新建文件夹"
                   onChange={(event) => onCustomFolderNameChange(event.target.value)}
  />
-                <button type="submit">添加</button>
+                <Button variant="inherit" size="auto" type="submit">添加</Button>
               </form>
             </div>
           </details>

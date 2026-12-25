@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -207,7 +208,7 @@ export default function ImagePreviewOverlay({
             {imagePreview.alt || '图片预览'}
           </strong>
           <div className="reader-image-preview-toolbar-actions">
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               aria-label="缩小"
               title="缩小"
@@ -215,11 +216,11 @@ export default function ImagePreviewOverlay({
               disabled={controlsDisabled}
  >
               <ZoomOut size={18} />
-            </button>
+            </Button>
             <span className="reader-image-preview-zoom">
               {controlsDisabled ? '–' : `${Math.round(imagePreviewZoom * 100)}%`}
             </span>
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               aria-label="放大"
               title="放大"
@@ -227,22 +228,22 @@ export default function ImagePreviewOverlay({
               disabled={controlsDisabled}
  >
               <ZoomIn size={18} />
-            </button>
-            <button
+            </Button>
+            <Button variant="inherit" size="auto"
               type="button"
               onClick={resetImagePreview}
               disabled={controlsDisabled}
  >
               适配
-            </button>
-            <button
+            </Button>
+            <Button variant="inherit" size="auto"
               type="button"
               onClick={showOriginalSize}
               disabled={controlsDisabled}
  >
               原始
-            </button>
-            <button
+            </Button>
+            <Button variant="inherit" size="auto"
               type="button"
               onClick={() => { void handleSaveAs(); }}
               disabled={controlsDisabled}
@@ -250,8 +251,8 @@ export default function ImagePreviewOverlay({
               aria-busy={saving || undefined}
  >
               另存为
-            </button>
-            <button
+            </Button>
+            <Button variant="inherit" size="auto"
               type="button"
               aria-label="下载图片"
               title="下载图片"
@@ -259,9 +260,9 @@ export default function ImagePreviewOverlay({
               disabled={controlsDisabled}
  >
               <Download size={18} />
-            </button>
+            </Button>
           </div>
-          <button
+          <Button variant="inherit" size="auto"
             ref={closeButtonRef}
             type="button"
             className="reader-image-preview-close"
@@ -270,7 +271,7 @@ export default function ImagePreviewOverlay({
             onClick={onClose}
  >
             <X size={18} />
-          </button>
+          </Button>
         </div>
         {saveError && <p className="reader-image-preview-save-error" role="alert">另存为失败：{saveError}</p>}
         {imagePreviewError ? (
@@ -278,13 +279,13 @@ export default function ImagePreviewOverlay({
             <ImageOff size={20} aria-hidden="true" />
             <strong>无法显示这张图片</strong>
             <p>{imagePreviewError}</p>
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="reader-image-preview-error-close"
               onClick={onClose}
  >
               关闭
-            </button>
+            </Button>
           </div>
         ) : (
           <div

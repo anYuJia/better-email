@@ -1,4 +1,19 @@
+/*
+ * Global style entry.
+ *
+ * Order is the cascade contract:
+ *   1. design-tokens.css  — primitives, semantic roles, UI aliases (light + dark)
+ *   2. shadcn.css         — Tailwind utilities bridged onto the same tokens
+ *   3. base layers        — document defaults, layout, chrome, shared overlays
+ *   4. pane sheets        — message list, reader, popovers (later sheets win ties)
+ *   5. dark-mode.css      — last-resort literal dark overrides (tokens first)
+ *   6. product.css        — consolidated product hierarchy
+ *   7. mobile-shell-contract.css — shell invariants that outrank polish
+ */
 @import './design-tokens.css';
+
+/* shadcn/ui (Base UI) design-system bridge. Tailwind is preflight-free here. */
+@import './styles/shadcn.css';
 
 /* Base */
 @import './styles/global.css';
@@ -18,7 +33,6 @@
 @import './styles/message-list.css';
 @import './styles/reader.css';
 @import './styles/skeleton.css';
-@import './styles/workspace-polish.css';
 @import './styles/ai-context.css';
 @import './styles/popovers.css';
 

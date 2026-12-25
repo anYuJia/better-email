@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -7,6 +8,7 @@ import {
 import { useWheelContainment } from '../hooks/useWheelContainment';
 import { focusMenuItem, focusPastMenu } from '../app/menuFocus';
 import { cancelMenuExit, enterMenu, exitMenu, finishMenuEnter } from '../app/transientMenuMotion';
+import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 import useExitPresence from '../hooks/useExitPresence';
 import './context-menu.css';
 
@@ -175,7 +177,7 @@ function MenuItems({
           }
         } : undefined}
  >
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           role={item.selectionRole === 'radio'
             ? 'menuitemradio'
@@ -225,7 +227,7 @@ function MenuItems({
           </span>
           {item.shortcut && <kbd>{item.shortcut}</kbd>}
           {item.children?.length ? <ChevronRight className="context-menu-chevron" size={16} /> : null}
-        </button>
+        </Button>
         {item.children?.length ? (
           <div id={submenuId} className="context-submenu" role="menu" aria-label={item.label}>
             <MenuItems items={item.children} onClose={onClose} />
@@ -408,6 +410,15 @@ function ContextMenuSurface({
       if (motionOwnerRef.current) cancelMenuExit(motionOwnerRef.current);
     };
   }, []);
+
+  const dismissForOverlayRef = useRef(dismiss);
+  dismissForOverlayRef.current = dismiss;
+  // Back closes the menu before it can close the screen underneath it.
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!active || !menu) return undefined;
+    return registerMobileOverlay(menu, () => dismissForOverlayRef.current());
+  }, [active, contentKey]);
 
   useEffect(() => {
     if (!active) return undefined;

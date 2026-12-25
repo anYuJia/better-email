@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   AlertCircle,
   FileUp,
@@ -97,13 +98,13 @@ export default function ComposerTransferStatus({ imports, sendIssue, disabled, o
                 </div>
                 {item.status === 'failed' && (
                   <div className="composer-transfer-actions">
-                    <button type="button" disabled={disabled || !onRetry} onClick={() => onRetry?.(item.id)} aria-label={`重试添加 ${item.filename}`}
+                    <Button variant="inherit" size="auto" type="button" disabled={disabled || !onRetry} onClick={() => onRetry?.(item.id)} aria-label={`重试添加 ${item.filename}`}
                       aria-describedby={`${labelId}-detail-${index}`}>
                       <RotateCw size={18} aria-hidden="true" />重试
-                    </button>
-                    <button type="button" disabled={disabled || !onDismiss} onClick={() => onDismiss?.(item.id)} aria-label={`移除失败附件 ${item.filename}`}>
+                    </Button>
+                    <Button variant="inherit" size="auto" type="button" disabled={disabled || !onDismiss} onClick={() => onDismiss?.(item.id)} aria-label={`移除失败附件 ${item.filename}`}>
                       <X size={18} aria-hidden="true" />移除
-                    </button>
+                    </Button>
                   </div>
                 )}
               </li>
@@ -118,7 +119,7 @@ export default function ComposerTransferStatus({ imports, sendIssue, disabled, o
             <strong>{sendIssue.kind === 'uncertain' ? '请先核对发送结果' : '邮件尚未发出'}</strong>
             <p>{sendIssue.message}</p>
           </div>
-          {sendIssue.kind === 'failed' && <button type="button" disabled={disabled || pending.length > 0} onClick={onRetrySend}>重试发送</button>}
+          {sendIssue.kind === 'failed' && <Button variant="inherit" size="auto" type="button" disabled={disabled || pending.length > 0} onClick={onRetrySend}>重试发送</Button>}
         </div>
       )}
     </section>

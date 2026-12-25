@@ -5,23 +5,20 @@
  * heavy mail/account bootstrapping work (DeferredSurface). Purely a
  * transient layer: fixed, above the workspace, below dialogs.
  *
- * Z-index strategy (semantic token reference):
- *   --z-sticky    20    toolbar / sticky headers
- *   --z-popover   100   dropdowns, menus, autocomplete
- *   --z-composer  1000  composer shell
- *   --z-dialog     10000 modal backdrops
- *   --z-tooltip    10000 global tooltips
- *   --z-toast      10001 notification toasts
+ * Layering uses the token scale in design-tokens.css (§9):
+ *   --ui-z-sticky 20 · --ui-z-composer 1000 · --ui-z-overlay 1400 ·
+ *   --ui-z-popover 2500 · --ui-z-chrome 3000 · --ui-z-scrollbar 3200 ·
+ *   --ui-z-dialog / --ui-z-tooltip 10000 · --ui-z-toast 10001
  */
 
 .deferred-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1400;
+  z-index: var(--ui-z-overlay);
   display: grid;
   place-items: center;
   padding: var(--ui-space-4);
-  background: oklch(0.13 0.012 var(--primitive-hue-neutral) / 0.5);
+  background: var(--ui-scrim);
 }
 
 .deferred-surface {
@@ -39,8 +36,8 @@
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ui-border) 70%, transparent),
     var(--ui-shadow-float);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--ui-font-size-xs);
+  font-weight: var(--ui-font-weight-semibold);
 }
 
 .deferred-spinner {

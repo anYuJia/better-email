@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import {
   ImageIcon,
 } from '../icons';
@@ -48,14 +49,14 @@ export default function InlineImageNotice({
         </small>
       </span>
       {inlineImageResolution.pendingAttachments.length > 0 && (
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           disabled={isDownloadingInlineImages}
           aria-busy={isDownloadingInlineImages}
           onClick={onLoadInlineImages}
  >
           {isDownloadingInlineImages ? '加载中…' : inlineImageError ? '重试' : '显示图片'}
-        </button>
+        </Button>
       )}
     </div>
   );

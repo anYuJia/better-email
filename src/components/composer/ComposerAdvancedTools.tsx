@@ -1,3 +1,5 @@
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { composerPopoverPosition } from './composerPopoverPosition';
@@ -302,7 +304,7 @@ export default function ComposerAdvancedTools({
  >
       {presentationMode === 'templates' && <header>
         <strong>模板</strong>
-        <button type="button" aria-label="关闭浮层" title="关闭" disabled={saveDraftPending} onClick={onClose}><X size={18} /></button>
+        <Button variant="inherit" size="auto" type="button" aria-label="关闭浮层" title="关闭" disabled={saveDraftPending} onClick={onClose}><X size={18} /></Button>
       </header>}
 
       {presentationMode === 'templates' ? (
@@ -317,7 +319,7 @@ export default function ComposerAdvancedTools({
             <div className="composer-template-list" role="menu" aria-label="最近使用模板">
               {templateItems.map((template) => (
                 <div className="composer-template-row" key={template.id}>
-                  <button
+                  <Button variant="inherit" size="auto"
                     type="button"
                     role="menuitem"
                     onClick={() => {
@@ -327,23 +329,23 @@ export default function ComposerAdvancedTools({
  >
                     <FileText size={16} aria-hidden="true" />
                     <span>{template.name}</span>
-                  </button>
-                  <button type="button" aria-label={`删除模板 ${template.name}`} title={`删除模板 ${template.name}`} onClick={() => onDeleteTemplate(template)}>
+                  </Button>
+                  <Button variant="inherit" size="auto" type="button" aria-label={`删除模板 ${template.name}`} title={`删除模板 ${template.name}`} onClick={() => onDeleteTemplate(template)}>
                     <Trash2 size={18} />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
           )}
-          <button ref={saveEntryRef} type="button" className="composer-template-save-entry" onClick={() => { setTemplateSaveError(null); setSaveDialogOpen(true); }}>
+          <Button variant="inherit" size="auto" ref={saveEntryRef} type="button" className="composer-template-save-entry" onClick={() => { setTemplateSaveError(null); setSaveDialogOpen(true); }}>
             <Save size={16} aria-hidden="true" />保存为模板…
-          </button>
+          </Button>
           {saveDialogOpen && (
             <div className="composer-template-save-dialog" role="dialog" aria-label="保存为模板">
               <strong>保存为模板</strong>
               <label>
                 <span>模板名称</span>
-                <input
+                <Input
                   ref={templateNameRef}
                   aria-label="模板名称"
                   aria-describedby={templateSaveError ? templateFeedbackId : undefined}
@@ -354,8 +356,8 @@ export default function ComposerAdvancedTools({
               </label>
               {templateSaveError && <p id={templateFeedbackId} className="composer-save-feedback" role="alert">{templateSaveError}</p>}
               <footer>
-                <button type="button" onClick={() => setSaveDialogOpen(false)}>取消</button>
-                <button
+                <Button variant="inherit" size="auto" type="button" onClick={() => setSaveDialogOpen(false)}>取消</Button>
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="is-primary"
                   disabled={!templateName.trim()}
@@ -377,7 +379,7 @@ export default function ComposerAdvancedTools({
                   }}
  >
                   <Check size={18} aria-hidden="true" />保存
-                </button>
+                </Button>
               </footer>
             </div>
           )}
@@ -385,7 +387,7 @@ export default function ComposerAdvancedTools({
       ) : (
         <div className="composer-more-menu" role="presentation">
           {onSaveDraft ? (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="menuitem"
               disabled={saveDraftPending || Boolean(saveDraftBlockedReason)}
@@ -396,11 +398,11 @@ export default function ComposerAdvancedTools({
               {saveDraftPending
                 ? <LoaderCircle className="spinning" size={16} aria-hidden="true" />
                 : <Save size={16} aria-hidden="true" />}
-              {saveDraftPending ? '正在保存…' : '保存并关闭'}
-            </button>
+              {saveDraftPending ? '正在保存到草稿箱…' : '保存到草稿箱并关闭'}
+            </Button>
           ) : null}
           {onInsertSignature ? (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="menuitem"
               disabled={saveDraftPending || !signature.trim()}
@@ -411,12 +413,12 @@ export default function ComposerAdvancedTools({
               }}
  >
               <FileSignature size={16} aria-hidden="true" />插入签名
-            </button>
+            </Button>
           ) : null}
           {onOpenTemplates ? (
-            <button type="button" role="menuitem" disabled={saveDraftPending} onClick={onOpenTemplates}>
+            <Button variant="inherit" size="auto" type="button" role="menuitem" disabled={saveDraftPending} onClick={onOpenTemplates}>
               <FileText size={16} aria-hidden="true" />插入模板…
-            </button>
+            </Button>
           ) : null}
           {!onSaveDraft && !onInsertSignature && !onOpenTemplates ? (
             <span className="composer-more-empty">暂无其他写信工具</span>

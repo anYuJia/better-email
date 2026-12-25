@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import type { MouseEvent, PointerEvent } from 'react';
 import { APP_LAYOUT_BOUNDS } from '../hooks/useAppLayout';
 
@@ -9,7 +10,7 @@ export default function PaneResizer({ pane, width, onAdjust, onReset, onPointerD
   onMouseDown: (pane: 'sidebar' | 'list', event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const label = pane === 'sidebar' ? '侧边栏' : '邮件列表';
-  return <button className={`pane-resizer ${pane}-resizer`} type="button" role="separator"
+  return <Button variant="inherit" size="auto" className={`pane-resizer ${pane}-resizer`} type="button" role="separator"
     aria-orientation="vertical" aria-label={`调整${label}宽度`} title={`拖拽调整${label}宽度`}
     aria-valuemin={APP_LAYOUT_BOUNDS[pane].min} aria-valuemax={APP_LAYOUT_BOUNDS[pane].max}
     aria-valuenow={width} aria-valuetext={`${width} 像素`}

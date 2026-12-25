@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import React from 'react';
 import { logError } from '../app/logger';
 
@@ -99,12 +100,12 @@ export default class AppErrorBoundary extends React.Component<
             </details>
           ) : null}
           <div className="app-error-actions">
-            <button type="button" onClick={this.handlePrimaryAction}>
+            <Button variant="inherit" size="auto" type="button" onClick={this.handlePrimaryAction}>
               {primaryLabel}
-            </button>
-            <button type="button" className="secondary" onClick={this.handleSecondaryAction}>
+            </Button>
+            <Button variant="inherit" size="auto" type="button" className="secondary" onClick={this.handleSecondaryAction}>
               {secondaryLabel}
-            </button>
+            </Button>
           </div>
         </section>
       </main>

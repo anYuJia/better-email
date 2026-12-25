@@ -26,7 +26,7 @@
   min-height: 0;
   background: var(--ui-bg);
   color: var(--ui-text);
-  font-size: 13.5px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .app-shell.sidebar-collapsed {

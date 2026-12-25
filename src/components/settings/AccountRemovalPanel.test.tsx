@@ -90,7 +90,7 @@ describe('AccountRemovalPanel', () => {
 
   it('calls onRemove with the chosen credential option only after confirmation', async () => {
     const onRemove = renderRemoval(makeAccount());
-    const toggle = screen.getByRole('checkbox') as HTMLInputElement;
+    const toggle = screen.getByRole('switch');
     fireEvent.change(confirmationInput(), { target: { value: 'demo@better-email.local' } });
     fireEvent.click(toggle);
     fireEvent.click(confirmButton());

@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   ChevronDown,
@@ -134,7 +135,7 @@ export default function AttachmentList({
   }
 
   function renderMore(attachment: Attachment) {
-    return <button
+    return <Button variant="inherit" size="auto"
       type="button"
       className="attachment-more-button"
       aria-label={`更多附件操作：${attachment.filename}`}
@@ -142,7 +143,7 @@ export default function AttachmentList({
       title="更多附件操作"
       disabled={isBusy(attachment)}
       onClick={(event) => { if (event.detail < 2) openMenu(attachment, event.currentTarget); }}
- ><MoreHorizontal size={18}  aria-hidden="true" /></button>;
+ ><MoreHorizontal size={18}  aria-hidden="true" /></Button>;
   }
 
   function renderActions(attachment: Attachment, includeMore = true) {
@@ -152,7 +153,7 @@ export default function AttachmentList({
     return (
       <div className="attachment-actions" onDoubleClick={(event) => event.stopPropagation()}>
         {attachmentKind(attachment) === 'image' && (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="attachment-preview-button"
             title={`预览 ${attachment.filename}`}
@@ -162,9 +163,9 @@ export default function AttachmentList({
             onClick={(event) => { if (event.detail < 2) void runAction(attachment, 'preview', event.currentTarget); }}
  >
             预览
-          </button>
+          </Button>
         )}
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="attachment-primary-button"
           title={`${primaryLabel} ${attachment.filename}`}
@@ -176,7 +177,7 @@ export default function AttachmentList({
           }}
  >
           {primaryLabel}
-        </button>
+        </Button>
         {includeMore && renderMore(attachment)}
       </div>
     );
@@ -185,7 +186,7 @@ export default function AttachmentList({
   return (
     <div className={`attachment-section${singleAttachment ? '' : ' attachment-section-multiple'}`}>
       <header className="attachment-section-header">
-        <button
+        <Button variant="inherit" size="auto"
           className="attachment-summary-toggle"
           type="button"
           aria-expanded={expanded}
@@ -200,10 +201,10 @@ export default function AttachmentList({
             <small>{formatBytes(totalSize)}</small>
           </span>
           <ChevronDown size={18}  aria-hidden="true" />
-        </button>
+        </Button>
         {singleAttachment && renderActions(singleAttachment, false)}
         {!singleAttachment && pendingAttachmentCount > 0 && (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="attachment-download-all"
               disabled={batchBusy || anyTransfer}
@@ -215,7 +216,7 @@ export default function AttachmentList({
               {batchBusy
                 ? '下载中…'
                 : '下载全部'}
-            </button>
+            </Button>
         )}
       </header>
       {batchError && <small className="attachment-summary-error" role="status">{batchError}</small>}

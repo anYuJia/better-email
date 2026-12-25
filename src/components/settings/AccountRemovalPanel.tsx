@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -7,6 +8,7 @@ import {
 import type { Account } from '../../app/types';
 import { formatInvokeError } from '../../app/accountConnectionFlows';
 import { SettingsButton, SettingsSwitch } from './shared';
+import { Input } from '../ui/input';
 
 type AccountRemovalPanelProps = {
   account: Account;
@@ -84,7 +86,7 @@ export default function AccountRemovalPanel({
       </div>
       <label className="st-field">
         <span className="st-field-label">输入完整邮箱地址以确认</span>
-        <input
+        <Input
           autoFocus
           value={confirmation}
           aria-label="输入邮箱地址确认移除"
@@ -201,7 +203,7 @@ export default function AccountRemovalPanel({
                 <strong id="remove-account-dialog-title">确认移除邮箱账号？</strong>
                 <p>此操作会永久清除当前设备中的该账号数据。</p>
               </div>
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="settings-dialog-close"
                 aria-label="关闭"
@@ -209,7 +211,7 @@ export default function AccountRemovalPanel({
                 onClick={() => setDialogOpen(false)}
  >
                 <X size={18} />
-              </button>
+              </Button>
             </header>
             {confirmationForm}
           </section>

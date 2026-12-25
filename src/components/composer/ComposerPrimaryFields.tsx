@@ -1,3 +1,6 @@
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
+import { Button } from '../ui/button';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type React from 'react';
 import {
@@ -453,7 +456,7 @@ export default function ComposerPrimaryFields({
         onFocus={() => onRecipientFieldFocus?.('to')}
         actions={(
           mobile ? (!hasCc || !hasBcc) && (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="composer-recipient-details-toggle"
               aria-label={`${emptyRecipientFieldsOpen ? '收起' : '展开'}${optionalRecipientLabel}`}
@@ -468,9 +471,9 @@ export default function ComposerPrimaryFields({
               {emptyRecipientFieldsOpen
                 ? <ChevronUp size={20}  aria-hidden="true" />
                 : <ChevronDown size={20}  aria-hidden="true" />}
-            </button>
+            </Button>
           ) : <>
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className={ccVisible ? 'is-active' : ''}
               aria-expanded={ccVisible}
@@ -478,8 +481,8 @@ export default function ComposerPrimaryFields({
               onClick={() => onToggleCc?.()}
  >
               抄送
-            </button>
-            <button
+            </Button>
+            <Button variant="inherit" size="auto"
               type="button"
               className={bccVisible ? 'is-active' : ''}
               aria-expanded={bccVisible}
@@ -487,7 +490,7 @@ export default function ComposerPrimaryFields({
               onClick={() => onToggleBcc?.()}
  >
               密送
-            </button>
+            </Button>
           </>
         )}
  />
@@ -518,7 +521,7 @@ export default function ComposerPrimaryFields({
 
       <label className="composer-field-row composer-subject-field">
         <span className="sr-only">主题</span>
-        <input
+        <Input
           aria-label="主题"
           value={draft.subject}
           autoComplete="off"
@@ -571,7 +574,7 @@ export default function ComposerPrimaryFields({
             onDragOver={onAttachmentDragOver}
  />
         ) : (
-          <textarea
+          <Textarea
             aria-label="邮件正文"
             aria-keyshortcuts="Meta+] Meta+[ Control+] Control+["
             value={editableBody}
@@ -627,23 +630,23 @@ export default function ComposerPrimaryFields({
                     <strong title={attachment.filename}>{attachment.filename}</strong>
                     <small>{formatBytes(attachment.size_bytes)} · {iconMeta.label.toUpperCase()}</small>
                   </span>
-                  <button type="button" aria-label={`移除 ${attachment.filename}`} title={`移除 ${attachment.filename}`} onClick={(event) => {
+                  <Button variant="inherit" size="auto" type="button" aria-label={`移除 ${attachment.filename}`} title={`移除 ${attachment.filename}`} onClick={(event) => {
                     if (document.activeElement === event.currentTarget) removalFocusRef.current = {
                       index: visibleIndex, composer: event.currentTarget.closest('.composer'), trigger: event.currentTarget,
                     };
                     onRemoveAttachment(attachmentIndex);
                   }}>
                     <X size={18} aria-hidden="true" />
-                  </button>
+                  </Button>
                 </article>
               );
             })}
           </section>
         )}
         {draft.attachments.length === 0 && dropActive && (
-          <button type="button" className="composer-body-attachment-empty" onClick={onPickAttachments}>
+          <Button variant="inherit" size="auto" type="button" className="composer-body-attachment-empty" onClick={onPickAttachments}>
             松开添加附件
-          </button>
+          </Button>
         )}
         {originalQuote && <ComposerOriginalQuote originalQuote={originalQuote} />}
       </section>

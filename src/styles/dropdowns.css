@@ -113,7 +113,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-panel, 9px);
+  border-radius: var(--ui-radius-panel);
   background: var(--ui-surface);
   color: var(--ui-text);
   box-shadow: var(--ui-shadow-popover);
@@ -121,14 +121,14 @@
 
 .custom-select-dropdown button {
   width: 100%;
-  min-height: var(--ui-menu-item-height, 34px);
+  min-height: var(--ui-menu-item-height);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16px;
   align-items: center;
   gap: 8px;
   padding: 5px 10px;
   border: 1px solid transparent;
-  border-radius: var(--ui-radius-control, 6px);
+  border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
@@ -185,7 +185,7 @@
 }
 
 .custom-select-dropdown button[aria-selected="true"] > svg {
-  color: var(--ui-text-accent, var(--ui-accent));
+  color: var(--ui-text-accent);
 }
 
 .custom-select-dropdown button[aria-selected="true"]:hover,
@@ -204,11 +204,11 @@
   .custom-select-dropdown.dense button {
     min-height: var(--ui-control-height-dense);
     padding-block: 4px;
-    font-size: var(--ui-font-size-secondary, 13.5px);
+    font-size: var(--ui-font-size-secondary);
   }
 
   .custom-select-dropdown.dense button strong {
-    font-size: var(--ui-font-size-secondary, 13.5px);
+    font-size: var(--ui-font-size-secondary);
   }
 }
 

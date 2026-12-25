@@ -1,3 +1,5 @@
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -191,7 +193,7 @@ function CalendarSelect({
 
   return (
     <div className="message-date-range-calendar-select" ref={rootRef}>
-      <button
+      <Button variant="inherit" size="auto"
         ref={triggerRef}
         type="button"
         role="combobox"
@@ -205,11 +207,11 @@ function CalendarSelect({
  >
         <span>{format(value)}</span>
         <ChevronDown size={16} aria-hidden="true" />
-      </button>
+      </Button>
       {open && (
         <div id={listboxId} className="message-date-range-calendar-options" role="listbox" aria-label={label}>
           {options.map((option, index) => (
-            <button
+            <Button variant="inherit" size="auto"
               id={`${listboxId}-opt-${option}`}
               key={option}
               type="button"
@@ -224,7 +226,7 @@ function CalendarSelect({
               }}
  >
               {format(option)}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -249,9 +251,9 @@ function CalendarPane({
   return (
     <section className="message-date-range-calendar" aria-label={`${label}日期日历`}>
       <div className="message-date-range-calendar-header">
-        <button type="button" aria-label={`${label}上一个月`} onClick={() => onChangeMonth(shiftMonth(value, -1))}>
+        <Button variant="inherit" size="auto" type="button" aria-label={`${label}上一个月`} onClick={() => onChangeMonth(shiftMonth(value, -1))}>
           <ChevronLeft size={18} aria-hidden="true" />
-        </button>
+        </Button>
         <div className="message-date-range-calendar-selects">
           <CalendarSelect
             label={`${label}年份`}
@@ -268,16 +270,16 @@ function CalendarPane({
             onChange={(month) => onChangeMonth({ year: value.year, month })}
  />
         </div>
-        <button type="button" aria-label={`${label}下一个月`} onClick={() => onChangeMonth(shiftMonth(value, 1))}>
+        <Button variant="inherit" size="auto" type="button" aria-label={`${label}下一个月`} onClick={() => onChangeMonth(shiftMonth(value, 1))}>
           <ChevronRight size={18} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
       <div className="message-date-range-weekdays" aria-hidden="true">
         {WEEKDAYS.map((weekday) => <span key={weekday}>{weekday}</span>)}
       </div>
       <div className="message-date-range-days">
         {days.map((date, index) => date ? (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             key={dateKey(date)}
             className={dateKey(date) === selectedDate ? 'is-selected' : ''}
@@ -286,7 +288,7 @@ function CalendarPane({
             onClick={() => onSelectDate(dateKey(date))}
  >
             {date.getDate()}
-          </button>
+          </Button>
         ) : <span className="message-date-range-day-empty" key={`empty-${index}`} aria-hidden="true" />)}
       </div>
     </section>
@@ -365,7 +367,7 @@ export default function MessageDateRangePicker({ onConfirm, disabled = false, ic
 
   return (
     <>
-      <button
+      <Button variant="inherit" size="auto"
         type="button"
         className={`message-date-range-trigger${iconOnly ? ' is-icon-only' : ''}`}
         aria-label="按日期选择邮件"
@@ -377,31 +379,31 @@ export default function MessageDateRangePicker({ onConfirm, disabled = false, ic
  >
         <CalendarDays size={16} aria-hidden="true" />
         {!iconOnly && <span>日期选择</span>}
-      </button>
+      </Button>
       {open && createPortal((
         <div className="message-date-range-backdrop" ref={backdropRef} onMouseDown={(event) => { if (event.target === event.currentTarget) closePicker(); }}>
           <section className="message-date-range-modal" role="dialog" aria-modal="true" aria-label="按日期选择邮件" ref={dialogRef}>
             <header className="message-date-range-modal-header">
-              <button ref={closeButtonRef} type="button" aria-label="关闭日期选择" onClick={closePicker}><X size={18} aria-hidden="true" /></button>
+              <Button variant="inherit" size="auto" ref={closeButtonRef} type="button" aria-label="关闭日期选择" onClick={closePicker}><X size={18} aria-hidden="true" /></Button>
               <h2>按日期选择邮件</h2>
               <span aria-hidden="true" />
             </header>
             <div className="message-date-range-presets" role="group" aria-label="快捷日期范围">
-              <button type="button" className="message-date-range-preset-btn" onClick={() => applyPreset(1)}>今天</button>
-              <button type="button" className="message-date-range-preset-btn" onClick={() => applyPreset(7)}>近 7 天</button>
-              <button type="button" className="message-date-range-preset-btn" onClick={() => applyPreset(30)}>近 30 天</button>
+              <Button variant="inherit" size="auto" type="button" className="message-date-range-preset-btn" onClick={() => applyPreset(1)}>今天</Button>
+              <Button variant="inherit" size="auto" type="button" className="message-date-range-preset-btn" onClick={() => applyPreset(7)}>近 7 天</Button>
+              <Button variant="inherit" size="auto" type="button" className="message-date-range-preset-btn" onClick={() => applyPreset(30)}>近 30 天</Button>
             </div>
             <div className="message-date-range-inputs">
               <label>
                 <span>开始</span>
-                <input aria-label="开始日期" type="text" inputMode="numeric" value={draft.startDate} placeholder="YYYY-MM-DD" onChange={(event) => updateDraft('startDate', event.target.value)} />
-                <input aria-label="开始时间" type="text" inputMode="numeric" maxLength={8} value={draft.startTime} placeholder="24:00:00" onChange={(event) => updateDraft('startTime', event.target.value)} />
+                <Input aria-label="开始日期" type="text" inputMode="numeric" value={draft.startDate} placeholder="YYYY-MM-DD" onChange={(event) => updateDraft('startDate', event.target.value)} />
+                <Input aria-label="开始时间" type="text" inputMode="numeric" maxLength={8} value={draft.startTime} placeholder="24:00:00" onChange={(event) => updateDraft('startTime', event.target.value)} />
               </label>
               <span className="message-date-range-input-separator" aria-hidden="true">至</span>
               <label>
                 <span>结束</span>
-                <input aria-label="结束日期" type="text" inputMode="numeric" value={draft.endDate} placeholder="YYYY-MM-DD" onChange={(event) => updateDraft('endDate', event.target.value)} />
-                <input aria-label="结束时间" type="text" inputMode="numeric" maxLength={8} value={draft.endTime} placeholder="24:00:00" onChange={(event) => updateDraft('endTime', event.target.value)} />
+                <Input aria-label="结束日期" type="text" inputMode="numeric" value={draft.endDate} placeholder="YYYY-MM-DD" onChange={(event) => updateDraft('endDate', event.target.value)} />
+                <Input aria-label="结束时间" type="text" inputMode="numeric" maxLength={8} value={draft.endTime} placeholder="24:00:00" onChange={(event) => updateDraft('endTime', event.target.value)} />
               </label>
             </div>
             <div className="message-date-range-calendars">
@@ -410,8 +412,8 @@ export default function MessageDateRangePicker({ onConfirm, disabled = false, ic
             </div>
             {error && <p className="message-date-range-error" role="alert">{error}</p>}
             <footer className="message-date-range-actions">
-              <button type="button" onClick={closePicker}>取消</button>
-              <button type="button" className="message-date-range-confirm" onClick={confirm}><Check size={16} aria-hidden="true" />确定</button>
+              <Button variant="inherit" size="auto" type="button" onClick={closePicker}>取消</Button>
+              <Button variant="inherit" size="auto" type="button" className="message-date-range-confirm" onClick={confirm}><Check size={16} aria-hidden="true" />确定</Button>
             </footer>
           </section>
         </div>

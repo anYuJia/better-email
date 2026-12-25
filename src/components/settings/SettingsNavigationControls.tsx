@@ -1,3 +1,5 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import {
   ChevronRight,
   Search,
@@ -18,10 +20,10 @@ import useCompositionGuard from '../../hooks/useCompositionGuard';
 import { handleSettingsSearchKeys } from './settingsSearchKeyboard';
 import {
   accountScopedSections,
+  filterSettingsSearchEntries,
   getSettingsDetailItems,
   resolveSettingsNavigationSectionId,
   settingsNavigationGroups,
-  settingsSearchEntries,
   type SettingsSearchEntry,
   type SettingsSectionId,
 } from './settingsNavigation';
@@ -67,14 +69,10 @@ export const SettingsSearch = memo(function SettingsSearch({
   const searchPopoverRef = useRef<HTMLDivElement>(null);
   const normalizedQuery = query.trim().toLowerCase();
   useWheelContainment(searchPopoverRef, Boolean(normalizedQuery));
-  const searchResults = useMemo(() => {
-    if (!normalizedQuery) return [];
-    return settingsSearchEntries.filter((entry) => (
-      `${entry.label} ${entry.path} ${entry.keywords.join(' ')}`
-        .toLowerCase()
-        .includes(normalizedQuery)
-    )).slice(0, 10);
-  }, [normalizedQuery]);
+  const searchResults = useMemo(
+    () => filterSettingsSearchEntries(normalizedQuery),
+    [normalizedQuery],
+  );
 
   useLayoutEffect(() => {
     if (mobile && expanded) {
@@ -145,7 +143,7 @@ export const SettingsSearch = memo(function SettingsSearch({
         if (!mobile) searchInputRef.current?.focus();
       }}
  >
-      {mobile && !expanded && <button
+      {mobile && !expanded && <Button variant="inherit" size="auto"
         ref={searchToggleRef}
         type="button"
         className="settings-search-toggle"
@@ -156,10 +154,10 @@ export const SettingsSearch = memo(function SettingsSearch({
         }}
  >
         <Search size={20}  aria-hidden="true" />
-      </button>}
+      </Button>}
       {(!mobile || expanded) && <div className="settings-search-field">
         <Search size={18}  aria-hidden="true" />
-        <input
+        <Input
           ref={searchInputRef}
           type="search"
           aria-label="搜索设置"
@@ -171,7 +169,7 @@ export const SettingsSearch = memo(function SettingsSearch({
           aria-controls={normalizedQuery ? resultId : undefined}
  />
         {query ? (
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             aria-label="清空设置搜索"
             title="清空搜索"
@@ -181,7 +179,7 @@ export const SettingsSearch = memo(function SettingsSearch({
             }}
  >
             <X size={18}  aria-hidden="true" />
-          </button>
+          </Button>
         ) : (
           <kbd className="settings-search-shortcut">
             {typeof document !== 'undefined' && document.body.classList.contains('platform-windows')
@@ -192,9 +190,9 @@ export const SettingsSearch = memo(function SettingsSearch({
         )}
       </div>}
       {mobile && expanded && (
-        <button type="button" className="settings-search-cancel" onClick={() => closeSearch()} aria-label="取消设置搜索">
+        <Button variant="inherit" size="auto" type="button" className="settings-search-cancel" onClick={() => closeSearch()} aria-label="取消设置搜索">
           取消
-        </button>
+        </Button>
       )}
       {normalizedQuery && (
         <div
@@ -210,7 +208,7 @@ export const SettingsSearch = memo(function SettingsSearch({
           {searchResults.map((entry) => {
             const disabled = requiresAccount(entry.section) && !accountSectionsEnabled;
             return (
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="settings-search-result"
                 data-settings-search-result=""
@@ -223,14 +221,14 @@ export const SettingsSearch = memo(function SettingsSearch({
  >
                 <strong>{entry.label}</strong>
                 <small>{entry.path}</small>
-              </button>
+              </Button>
             );
           })}
           {searchResults.length === 0 && (
             <div className="settings-nav-empty">
               <strong>没有找到这个设置</strong>
               <span>试试“附件”“撤销发送”或“免打扰”</span>
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="st-btn st-btn-secondary st-btn-sm"
                 onClick={() => {
@@ -239,7 +237,7 @@ export const SettingsSearch = memo(function SettingsSearch({
                 }}
  >
                 清除搜索
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -320,7 +318,7 @@ export const SettingsSidebar = memo(function SettingsSidebar({
                 };
                 return (
                   <div className="settings-nav-branch" key={item.id}>
-                    <button
+                    <Button variant="inherit" size="auto"
                       type="button"
                       className={parentClassName}
                       aria-current={active ? 'page' : undefined}
@@ -346,7 +344,7 @@ export const SettingsSidebar = memo(function SettingsSidebar({
                       {exposesDetailItems && (
                         <ChevronRight className="settings-nav-disclosure" size={18} aria-hidden="true" />
                       )}
-                    </button>
+                    </Button>
                     {exposesDetailItems && (
                       <div
                         className={`settings-nav-subsection${showDetailItems ? ' is-open' : ''}`}
@@ -360,7 +358,7 @@ export const SettingsSidebar = memo(function SettingsSidebar({
                             const detailActive = activeSection === detailItem.id;
                             const detailDisabled = requiresAccount(detailItem.id) && !accountSectionsEnabled;
                             return (
-                              <button
+                              <Button variant="inherit" size="auto"
                                 type="button"
                                 className={`settings-nav-subitem${detailActive ? ' active' : ''}`}
                                 key={detailItem.id}
@@ -374,7 +372,7 @@ export const SettingsSidebar = memo(function SettingsSidebar({
                                 onClick={() => onNavigate(detailItem.id)}
  >
                                 <span className="settings-nav-subitem-label">{detailItem.label}</span>
-                              </button>
+                              </Button>
                             );
                           })}
                         </div>

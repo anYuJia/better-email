@@ -1,3 +1,5 @@
+import { Input } from '../ui/input';
+import { Button } from '../ui/button';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import {
@@ -7,9 +9,9 @@ import { useWheelContainment } from '../../hooks/useWheelContainment';
 import type { ContactSearchEntry } from './contactSuggestions';
 import { matchingContacts } from './contactSuggestions';
 import {
-  parseRecipientInput,
   parseRecipientToken,
   recipientErrorMessage,
+  splitRecipientTokens,
   type ParsedRecipientToken,
 } from './recipientAddresses';
 
@@ -26,31 +28,51 @@ type RecipientFieldProps = {
 
 const suggestionLimit = 4;
 const compositionEnterGuardMs = 80;
+const separatorPattern = /[,，;；\n\t]/;
+
+/**
+ * Chips hold either a valid email or the trimmed raw text of an entry that is
+ * still incomplete or malformed. Invalid entries stay in the field (and in the
+ * draft) so the user can fix or remove them instead of losing them silently.
+ */
+function isChipValid(chip: string) {
+  return parseRecipientToken(chip).valid;
+}
+
+function invalidChipCount(chips: string[]) {
+  return chips.filter((chip) => !isChipValid(chip)).length;
+}
+
+function displayNameFromRaw(raw: string) {
+  return raw.match(/^(.+?)\s*<[^<>]+>$/)?.[1]?.trim().replace(/^(["'])(.*)\1$/, '$2') ?? '';
+}
 
 function initialParse(value: string) {
-  const parsed = parseRecipientInput(value);
-  const lastToken = parsed.tokens[parsed.tokens.length - 1];
-  const hasTrailingSeparator = /[,，;；\n\t]\s*$/.test(value);
-  const query = lastToken && !lastToken.valid && !hasTrailingSeparator ? lastToken.raw : '';
-  const chipLabels = Object.fromEntries(
-    parsed.valid
-      .map((token) => {
-        const displayName = token.raw.match(/^(.+?)\s*<[^<>]+>$/)?.[1]?.trim().replace(/^(["'])(.*)\1$/, '$2') ?? '';
-        return [token.normalized, displayName];
-      })
-      .filter(([, displayName]) => Boolean(displayName)),
-  );
-  return {
-    chips: parsed.valid.map((token) => token.email),
-    query,
-    chipLabels,
-    validationMessage: recipientErrorMessage(parsed.invalid.length, parsed.duplicates.length),
-  };
+  const chips: string[] = [];
+  const chipLabels: Record<string, string> = {};
+  const seenValid = new Set<string>();
+  const seenInvalid = new Set<string>();
+  let duplicateCount = 0;
+  for (const token of splitRecipientTokens(value).map(parseRecipientToken)) {
+    if (token.valid) {
+      if (seenValid.has(token.normalized)) { duplicateCount += 1; continue; }
+      seenValid.add(token.normalized);
+      chips.push(token.email);
+      const displayName = displayNameFromRaw(token.raw);
+      if (displayName) chipLabels[token.normalized] = displayName;
+      continue;
+    }
+    if (seenInvalid.has(token.raw)) { duplicateCount += 1; continue; }
+    seenInvalid.add(token.raw);
+    chips.push(token.raw);
+  }
+  return { chips, chipLabels, duplicateCount };
 }
 
 function deriveValue(chips: string[], chipLabels: Record<string, string>) {
   return chips
     .map((chip) => {
+      if (!isChipValid(chip)) return chip;
       const label = chipLabels[chip.toLowerCase()];
       return label ? `${label} <${chip}>` : chip;
     })
@@ -63,27 +85,6 @@ function contactForEmail(entries: ContactSearchEntry[], email: string) {
     candidate.contact.email.toLowerCase() === normalizedEmail
     || candidate.contact.aliases.some((alias) => alias.toLowerCase() === normalizedEmail)
   ))?.contact;
-}
-
-function appendUnique(
-  currentChips: string[],
-  tokens: ParsedRecipientToken[],
-  blockedEmails: Set<string>,
-) {
-  const next = [...currentChips];
-  const seen = new Set(next.map((chip) => chip.toLowerCase()));
-  const duplicates: ParsedRecipientToken[] = [];
-  const addedTokens: ParsedRecipientToken[] = [];
-  for (const token of tokens) {
-    if (!token.valid || seen.has(token.normalized) || blockedEmails.has(token.normalized)) {
-      if (token.valid) duplicates.push(token);
-      continue;
-    }
-    seen.add(token.normalized);
-    next.push(token.email);
-    addedTokens.push(token);
-  }
-  return { next, duplicates, addedTokens };
 }
 
 export default function RecipientField({
@@ -99,11 +100,12 @@ export default function RecipientField({
   const initial = useMemo(() => initialParse(value), [value]);
   const [chips, setChips] = useState<string[]>(initial.chips);
   const [chipLabels, setChipLabels] = useState<Record<string, string>>(initial.chipLabels);
-  const [query, setQuery] = useState(initial.query);
+  const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
-  const [validationMessage, setValidationMessage] = useState(initial.validationMessage);
+  const [duplicateNotice, setDuplicateNotice] = useState(initial.duplicateCount);
+  const [hint, setHint] = useState('');
   const inputId = useId();
   const suggestionListId = useId();
   const errorId = useId();
@@ -125,9 +127,14 @@ export default function RecipientField({
   chipLabelsRef.current = chipLabels;
   queryRef.current = query;
 
+  const invalidCount = invalidChipCount(chips);
+  const validationMessage = hint || recipientErrorMessage(invalidCount, duplicateNotice);
+
   const matches = useMemo(() => {
     if (!query.trim()) return [];
-    const selectedEmails = new Set(chips.map((email) => email.toLowerCase()));
+    const selectedEmails = new Set(
+      chips.filter(isChipValid).map((email) => email.toLowerCase()),
+    );
     return matchingContacts(contactSearchEntries, query, suggestionLimit * 2)
       .filter((contact) => {
         const email = contact.email.trim().toLowerCase();
@@ -148,11 +155,12 @@ export default function RecipientField({
     const next = initialParse(value);
     chipsRef.current = next.chips;
     chipLabelsRef.current = next.chipLabels;
-    queryRef.current = next.query;
+    queryRef.current = '';
     setChips(next.chips);
     setChipLabels(next.chipLabels);
-    setQuery(next.query);
-    setValidationMessage(next.validationMessage);
+    setQuery('');
+    setDuplicateNotice(next.duplicateCount);
+    setHint('');
     setHighlight(0);
     suggestionChosenRef.current = false;
   }, [value]);
@@ -164,13 +172,30 @@ export default function RecipientField({
   }
 
   function commitTokens(tokens: ParsedRecipientToken[]) {
-    const validTokens = tokens.filter((token) => token.valid);
-    const invalidCount = tokens.length - validTokens.length;
-    const { next, duplicates, addedTokens } = appendUnique(chipsRef.current, validTokens, blockedEmailSet);
+    const next = [...chipsRef.current];
     const nextLabels = { ...chipLabelsRef.current };
-    for (const token of addedTokens) {
-      const displayName = token.raw.match(/^(.+?)\s*<[^<>]+>$/)?.[1]?.trim().replace(/^(["'])(.*)\1$/, '$2') ?? '';
-      if (displayName) nextLabels[token.normalized] = displayName;
+    const seenValid = new Set(next.filter(isChipValid).map((chip) => chip.toLowerCase()));
+    const seenInvalid = new Set(next.filter((chip) => !isChipValid(chip)));
+    let duplicates = 0;
+    for (const token of tokens) {
+      if (token.valid) {
+        if (seenValid.has(token.normalized) || blockedEmailSet.has(token.normalized)) {
+          duplicates += 1;
+          continue;
+        }
+        seenValid.add(token.normalized);
+        next.push(token.email);
+        const displayName = displayNameFromRaw(token.raw);
+        if (displayName) nextLabels[token.normalized] = displayName;
+        continue;
+      }
+      // Keep malformed entries as visible chips so they can be fixed or removed.
+      if (seenInvalid.has(token.raw)) {
+        duplicates += 1;
+        continue;
+      }
+      seenInvalid.add(token.raw);
+      next.push(token.raw);
     }
     chipsRef.current = next;
     chipLabelsRef.current = nextLabels;
@@ -178,7 +203,8 @@ export default function RecipientField({
     setChips(next);
     setChipLabels(nextLabels);
     setQuery('');
-    setValidationMessage(recipientErrorMessage(invalidCount, duplicates.length));
+    setDuplicateNotice(duplicates);
+    setHint('');
     emit(next, nextLabels);
     setHighlight(0);
     suggestionChosenRef.current = false;
@@ -188,7 +214,7 @@ export default function RecipientField({
     const normalizedRaw = raw.replace(/\t/g, '').trim();
     const token = parseRecipientToken(normalizedRaw);
     if (!token.valid) {
-      setValidationMessage('请选择匹配联系人，或输入完整邮箱地址');
+      setHint('请选择匹配联系人，或输入完整邮箱地址');
       return;
     }
     commitTokens([token]);
@@ -204,7 +230,33 @@ export default function RecipientField({
     chipLabelsRef.current = nextLabels;
     setChips(next);
     setChipLabels(nextLabels);
+    setDuplicateNotice(0);
+    setHint('');
     emit(next, nextLabels);
+  }
+
+  /** Moves a malformed chip back into the input so it can be corrected in place. */
+  function editChip(index: number) {
+    const currentChips = chipsRef.current;
+    const chip = currentChips[index];
+    if (!chip || isChipValid(chip)) return;
+    const next = currentChips.filter((_, chipIndex) => chipIndex !== index);
+    chipsRef.current = next;
+    setChips(next);
+    setDuplicateNotice(0);
+    setHint('');
+    emit(next);
+    queryRef.current = chip;
+    setQuery(chip);
+    setHighlight(0);
+    suggestionChosenRef.current = false;
+    setSuggestionsDismissed(false);
+    queueMicrotask(() => {
+      const input = inputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(chip.length, chip.length);
+    });
   }
 
   function setQueryValue(nextQuery: string) {
@@ -213,7 +265,7 @@ export default function RecipientField({
     setHighlight(0);
     suggestionChosenRef.current = false;
     setSuggestionsDismissed(false);
-    if (!nextQuery.trim()) setValidationMessage('');
+    if (hint) setHint('');
   }
 
   function commitCurrentRecipient() {
@@ -234,7 +286,7 @@ export default function RecipientField({
       setQueryValue(raw);
       return;
     }
-    const parts = raw.split(/[,，;；\n]/);
+    const parts = raw.split(separatorPattern);
     if (parts.length > 1) {
       const committed = parts.slice(0, -1).map((part) => part.trim()).filter(Boolean);
       commitTokens(committed.map(parseRecipientToken));
@@ -242,6 +294,17 @@ export default function RecipientField({
     } else {
       setQueryValue(raw);
     }
+  }
+
+  function handlePaste(event: React.ClipboardEvent<HTMLInputElement>) {
+    const text = event.clipboardData?.getData('text') ?? '';
+    // Single addresses follow the native paste path (and stay editable as a
+    // query). Batches are read from the clipboard directly because a one-line
+    // input strips line breaks before the change event ever fires.
+    if (!text || !separatorPattern.test(text)) return;
+    event.preventDefault();
+    const combined = `${queryRef.current}${text}`;
+    commitTokens(splitRecipientTokens(combined).map(parseRecipientToken));
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -307,7 +370,10 @@ export default function RecipientField({
   function handleBlur() {
     if (!composingRef.current) {
       const trimmed = queryRef.current.trim();
-      if (trimmed && parseRecipientToken(trimmed.replace(/\t/g, '')).valid) commitEmail(trimmed);
+      // Leaving the field keeps what was typed: a complete address becomes a
+      // recipient, anything else stays as an editable invalid chip instead of
+      // disappearing with the focus.
+      if (trimmed) commitTokens([parseRecipientToken(trimmed.replace(/\t/g, ''))]);
     }
     setFocused(false);
   }
@@ -321,27 +387,54 @@ export default function RecipientField({
       <div className="composer-field-row">
         <span><label htmlFor={inputId}>{label}</label></span>
         <div className="composer-recipient-editor">
-          {chips.map((chip, index) => (
-            <span className="composer-recipient-chip" key={`${chip}-${index}`}>
-              <span className="composer-recipient-chip-copy" title={chip}>{chipDisplayName(chip)}</span>
-              <button
-                type="button"
-                aria-label={`移除 ${chip}`}
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                }}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  removeChip(index);
-                }}
+          {chips.map((chip, index) => {
+            const valid = isChipValid(chip);
+            return (
+              <span
+                className={`composer-recipient-chip${valid ? '' : ' is-invalid'}`}
+                key={`${chip}-${index}`}
+                data-recipient-state={valid ? 'valid' : 'invalid'}
+              >
+                {valid ? (
+                  <span className="composer-recipient-chip-copy" title={chip}>{chipDisplayName(chip)}</span>
+                ) : (
+                  <Button variant="inherit" size="auto"
+                    type="button"
+                    className="composer-recipient-chip-copy composer-recipient-chip-edit"
+                    aria-label={`修改 ${chip}`}
+                    title={`${chip} · 格式不正确，点击修改`}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                    }}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      editChip(index);
+                    }}
  >
-                <X size={18} />
-              </button>
-            </span>
-          ))}
-          <input
+                    <span className="composer-recipient-chip-copy" title={chip}>{chip}</span>
+                  </Button>
+                )}
+                <Button variant="inherit" size="auto"
+                  type="button"
+                  aria-label={`移除 ${chip}`}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    removeChip(index);
+                  }}
+ >
+                  <X size={18} />
+                </Button>
+              </span>
+            );
+          })}
+          <Input
             id={inputId}
             ref={inputRef}
             autoComplete="off"
@@ -355,10 +448,12 @@ export default function RecipientField({
             aria-controls={menuOpen ? suggestionListId : undefined}
             aria-expanded={menuOpen}
             aria-activedescendant={activeSuggestionId}
+            aria-invalid={invalidCount > 0 ? true : undefined}
             aria-describedby={validationMessage ? errorId : undefined}
             value={query}
             placeholder={chips.length === 0 ? placeholder : ''}
             onChange={handleInputChange}
+            onPaste={handlePaste}
             onKeyDown={handleKeyDown}
             onCompositionStart={() => {
               composingRef.current = true;
@@ -392,7 +487,7 @@ export default function RecipientField({
  >
           <span aria-hidden="true">匹配联系人</span>
           {matches.map((contact, index) => (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="option"
               tabIndex={-1}
@@ -409,7 +504,7 @@ export default function RecipientField({
  >
               <strong>{contact.name || contact.email}</strong>
               {contact.name && <small>{contact.email}</small>}
-            </button>
+            </Button>
           ))}
         </div>
       )}

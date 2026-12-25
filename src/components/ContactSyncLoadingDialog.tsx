@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useRef, useState } from 'react';
 import {
   RefreshCw,
@@ -40,13 +41,13 @@ export default function ContactSyncLoadingDialog({ open, onDismiss }: ContactSyn
           <p id="contact-sync-loading-description">正在从所有邮件中扫描联系人，保存姓名、邮箱和别名</p>
           {dismiss && (
             <div className="contact-sync-loading-actions">
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="contact-sync-dismiss-button"
                 onClick={dismiss}
               >
                 在后台继续
-              </button>
+              </Button>
             </div>
           )}
         </div>

@@ -965,11 +965,15 @@ async function assertOAuthResultCardGeometry(cdp, label) {
       failures.push(`container padding=${first.paddingTop}/${first.paddingRight}/${first.paddingBottom}/${first.paddingLeft}`);
     }
   }
+  // Secondary metadata reads --st-font-size-secondary, which aliases the shared
+  // type ladder (--ui-font-size-secondary → --ui-font-size-sm, 13px since R1
+  // collapsed 13.5 into 13). Settings keeps the same step as every other
+  // surface instead of reintroducing a Settings-only 13.5px value.
   const expectedChildren = {
     strong: { fontSize: '14px', fontWeight: '600', fontStyle: 'normal' },
-    span: { fontSize: '13.5px', fontWeight: '400', fontStyle: 'normal' },
-    small: { fontSize: '13.5px', fontWeight: '400', fontStyle: 'normal' },
-    em: { fontSize: '13.5px', fontWeight: '400', fontStyle: 'normal' },
+    span: { fontSize: '13px', fontWeight: '400', fontStyle: 'normal' },
+    small: { fontSize: '13px', fontWeight: '400', fontStyle: 'normal' },
+    em: { fontSize: '13px', fontWeight: '400', fontStyle: 'normal' },
   };
   for (const [sel, exp] of Object.entries(expectedChildren)) {
     const child = data.children[sel];
@@ -1255,6 +1259,25 @@ async function pickCustomSelect(cdp, summarySelector, optionText) {
   });
 }
 
+// shadcn/Base UI Select (settings pages): the trigger is a combobox button and
+// options render inside the portaled [data-slot="select-content"] popup.
+async function pickUiSelect(cdp, triggerSelector, optionText) {
+  return withStep(`pickUiSelect ${shortText(triggerSelector)} -> ${shortText(optionText)}`, async () => {
+    await evalInPage(
+      cdp,
+      `(() => { const trigger = document.querySelector(${JSON.stringify(triggerSelector)}); if (!trigger) throw new Error('Select trigger not found: ${triggerSelector}'); trigger.click(); })()`,
+    );
+    await waitForExpression(
+      cdp,
+      `[...document.querySelectorAll('[data-slot="select-content"] [role="option"]')].some((item) => item.textContent.includes(${JSON.stringify(optionText)}))`,
+    );
+    await evalInPage(
+      cdp,
+      `(() => { const option = [...document.querySelectorAll('[data-slot="select-content"] [role="option"]')].find((item) => item.textContent.includes(${JSON.stringify(optionText)})); if (!option) throw new Error('Select option not found: ${optionText}'); option.click(); return true; })()`,
+    );
+  });
+}
+
 async function dragElement(cdp, selector, deltaX) {
   return withStep(`dragElement ${selector} ${deltaX}`, async () => {
     const rect = await evalInPage(
@@ -1502,7 +1525,7 @@ async function captureComposeReferenceFixture(cdp) {
     await waitForExpression(cdp, "[...document.querySelectorAll('.composer-contact-row')].some((row) => row.innerText.includes('李俊（东华）') && row.innerText.includes('已添加'))");
     await closeComposeContacts(cdp);
     await waitForExpression(cdp, "!document.querySelector('.composer-richtext-body')?.textContent?.trim() && !document.querySelector('.composer textarea[placeholder=\"正文\"]')?.value?.trim()");
-    await waitForExpression(cdp, "document.querySelector('.composer-autosave-status')?.textContent.includes('草稿已保存') && document.querySelector('.composer-autosave-status')?.title.includes('11:05')", 12_000);
+    await waitForExpression(cdp, "document.querySelector('.composer-autosave-status')?.textContent.includes('已在本机暂存') && document.querySelector('.composer-autosave-status')?.title.includes('11:05')", 12_000);
 
     await evalInPage(cdp, "document.querySelector('.composer-send-menu-trigger')?.click()");
     await waitForExpression(cdp, "document.querySelector('.composer-send-menu')");
@@ -1518,7 +1541,7 @@ async function captureComposeReferenceFixture(cdp) {
     await clickButton(cdp, '00', "document.querySelector('.composer-schedule-time-options')");
     await clickButton(cdp, '确定', "document.querySelector('.composer-schedule-picker-popover')");
     await waitForExpression(cdp, "document.querySelector('.composer-schedule-status') && document.querySelector('.composer-schedule-picker-trigger')?.innerText.includes('8月28日 09:00')");
-    await waitForExpression(cdp, "document.querySelector('.composer-autosave-status')?.textContent.includes('草稿已保存') && document.querySelector('.composer-autosave-status')?.title.includes('11:05')", 12_000);
+    await waitForExpression(cdp, "document.querySelector('.composer-autosave-status')?.textContent.includes('已在本机暂存') && document.querySelector('.composer-autosave-status')?.title.includes('11:05')", 12_000);
 
     await openComposeContacts(cdp);
     const compactSnapshot = await composeLayoutSnapshot(cdp);
@@ -2027,7 +2050,7 @@ async function main() {
     await waitForExpression(cdp, "[...document.querySelectorAll('.composer-recipient-chip-copy')].some((item) => item.getAttribute('title') === 'ada@example.com')");
     await fillInput(cdp, '.composer input[aria-label="主题"]', 'Smoke Draft Flow');
     await fillComposerBody(cdp, '保存草稿路径验证');
-    await waitForExpression(cdp, "JSON.parse(localStorage.getItem('better-email.composerAutosave')).draft.subject === 'Smoke Draft Flow' && (JSON.parse(localStorage.getItem('better-email.composerAutosave')).draft.body ?? '').includes('保存草稿路径验证') && document.body.innerText.includes('草稿已保存')");
+    await waitForExpression(cdp, "JSON.parse(localStorage.getItem('better-email.composerAutosave')).draft.subject === 'Smoke Draft Flow' && (JSON.parse(localStorage.getItem('better-email.composerAutosave')).draft.body ?? '').includes('保存草稿路径验证') && document.body.innerText.includes('已在本机暂存')");
     await cdp.send('Page.reload', { ignoreCache: true });
     await waitForExpression(cdp, "document.querySelector('.app-shell') && document.body.innerText.includes('Better Email')");
     await waitForExpression(cdp, "document.querySelectorAll('.message-card').length >= 2");
@@ -2264,7 +2287,7 @@ async function main() {
     await waitForExpression(cdp, "(() => { const rich = document.querySelector('.composer-richtext-body'); if (rich) return (rich.textContent ?? '').includes('Better Email Support'); const plain = document.querySelector('.composer textarea[placeholder=\\\"正文\\\"]'); return Boolean(plain && (plain.value ?? '').includes('Better Email Support')); })()");
     await clickButton(cdp, '更多写信工具', "document.querySelector('.composer')");
     await waitForExpression(cdp, "document.querySelector('.composer-more-popover')");
-    await clickButton(cdp, '保存并关闭', "document.querySelector('.composer-more-popover')");
+    await clickButton(cdp, '保存到草稿箱并关闭', "document.querySelector('.composer-more-popover')");
     await waitForExpression(cdp, "document.body.innerText.includes('同步到远端草稿箱')");
     await closeComposer(cdp);
 
@@ -2671,8 +2694,8 @@ async function main() {
       }
       return true;
     })()`);
-    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"general\"] [data-settings-section=\"sending\"] .custom-select-summary span')?.textContent.includes('10')");
-    await pickCustomSelect(cdp, '.settings-page[data-settings-page="general"] [data-settings-section="sending"] .custom-select-summary', '5 秒');
+    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"general\"] [data-settings-section=\"sending\"] [data-settings-search-control=\"undo-send-delay\"] [data-slot=\"select-value\"]')?.textContent.includes('10')");
+    await pickUiSelect(cdp, '.settings-page[data-settings-page="general"] [data-settings-search-control="undo-send-delay"]', '5 秒');
     await waitForExpression(cdp, "localStorage.getItem('better-email.sendUndoDelaySeconds') === '5' && document.querySelector('[data-settings-section=\"sending\"]')?.innerText.includes('5 秒')");
     await openSettingsSection(cdp, '服务器与协议', 'providers', '.settings-page[data-settings-page="providers"]');
     await openSettingsAccountSwitcherMenu(cdp, '[data-context-item="account-scope-1"]');
@@ -2687,6 +2710,19 @@ async function main() {
     await waitForSettingsPageStable(cdp);
     await captureScreenshot(cdp, 'settings-providers-desktop');
     await assertSettingsProvidersGeometry(cdp, '服务器页 1440x980');
+    // shadcn/Base UI Select: verify the portaled option list is visible, labelled
+    // with the same settings typography, and keyboard-dismissable.
+    await evalInPage(cdp, "document.querySelector('.settings-page[data-settings-page=\"providers\"] .provider-select-trigger--compact')?.click()");
+    await waitForExpression(cdp, "[...document.querySelectorAll('.provider-select-content [role=\"option\"]')].some((item) => item.textContent?.includes('Outlook')) && document.querySelector('.provider-select-trigger--compact')?.getAttribute('aria-expanded') === 'true'");
+    await sleep(180);
+    await captureScreenshot(cdp, 'settings-providers-select-open');
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27,
+    });
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27,
+    });
+    await waitForExpression(cdp, "document.querySelector('.provider-select-trigger--compact')?.getAttribute('aria-expanded') !== 'true' && !document.querySelector('.provider-select-content[data-open]')");
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 1180,
       height: 760,
@@ -2866,9 +2902,9 @@ async function main() {
     })()`);
     await waitForExpression(cdp, "document.querySelector('.settings-rule-advanced > .settings-animated-disclosure-trigger')?.getAttribute('aria-expanded') === 'true'");
     await fillInput(cdp, '.settings-rule-editor input[placeholder="规则名称"]', 'Smoke Rule');
-    await pickCustomSelect(cdp, '.settings-rule-builder .custom-select-summary[aria-label="规则条件字段"]', '主题');
+    await pickUiSelect(cdp, '.settings-rule-builder [data-slot="select-trigger"][aria-label="规则条件字段"]', '主题');
     await fillInput(cdp, '.settings-rule-builder input[placeholder="关键词或邮箱"]', 'Smoke');
-    await pickCustomSelect(cdp, '.settings-rule-builder .custom-select-summary[aria-label="规则标签动作"]', '工作');
+    await pickUiSelect(cdp, '.settings-rule-builder [data-slot="select-trigger"][aria-label="规则标签动作"]', '工作');
     await clickButton(cdp, '加星标', "document.querySelector('.settings-rule-action-chips')");
     await waitForExpression(cdp, "document.querySelector('input[aria-label=\"规则条件语法\"]').value === 'subject contains Smoke' && document.querySelector('input[aria-label=\"规则动作语法\"]').value.includes('apply label 工作') && document.querySelector('input[aria-label=\"规则动作语法\"]').value.includes('star')");
     await clickButton(cdp, '新增规则', "document.querySelector('.settings-rule-editor')");
@@ -3187,12 +3223,12 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.settings-modal')");
     await openSettingsSection(cdp, 'AI 接入', 'ai', '.settings-page[data-settings-page="ai"]');
     await sleep(800);
-    await evalInPage(cdp, "(() => { const checkbox = [...document.querySelectorAll('.settings-page[data-settings-page=\"ai\"] input[type=\"checkbox\"]')][0]; if (!checkbox) throw new Error('AI enable checkbox not found'); if (!checkbox.checked) checkbox.click(); })()");
-    await waitForExpression(cdp, "[...document.querySelectorAll('.settings-page[data-settings-page=\"ai\"] input[type=\"checkbox\"]')][0]?.checked");
+    await evalInPage(cdp, "(() => { const checkbox = document.querySelector('.settings-page[data-settings-page=\"ai\"] [data-slot=\"switch\"]'); if (!checkbox) throw new Error('AI enable switch not found'); if (checkbox.getAttribute('aria-checked') !== 'true') checkbox.click(); })()");
+    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"ai\"] [data-slot=\"switch\"]')?.getAttribute('aria-checked') === 'true'");
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"ai\"]')?.innerText.includes('OpenAI 兼容 API') && !document.querySelector('.settings-page[data-settings-page=\"ai\"]')?.innerText.includes('本地演示') && !document.querySelector('.settings-page[data-settings-page=\"ai\"] .custom-select-summary')");
     await openSettingsSection(cdp, 'MCP', 'mcp', '.settings-page[data-settings-page="mcp"]');
     await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"mcp\"]')?.innerText.includes('MCP 服务') && document.querySelector('.settings-page[data-settings-page=\"mcp\"]')?.innerText.includes('MCP 服务端点')");
-    await evalInPage(cdp, "document.querySelector('.settings-page[data-settings-page=\"mcp\"] input[aria-label=\"启用 MCP\"]')?.click()");
+    await evalInPage(cdp, "document.querySelector('.settings-page[data-settings-page=\"mcp\"] [role=\"switch\"][aria-label=\"启用 MCP\"]')?.click()");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide[role=\"dialog\"]') && document.querySelector('.settings-mcp-guide #settings-mcp-endpoint')");
     await fillInput(cdp, '#settings-mcp-endpoint', 'https://mcp.smoke.example/mcp');
     await fillInput(cdp, '#settings-mcp-token', 'smoke-token');
@@ -3207,17 +3243,17 @@ async function main() {
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide [role=\"tabpanel\"] #settings-mcp-endpoint')?.value === 'https://mcp.smoke.example/mcp'");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide-footer button[aria-label=\"保存并启用\"]') && !document.querySelector('.settings-mcp-guide-footer button[aria-label=\"保存并启用\"]')?.disabled");
     await clickButton(cdp, '保存并启用', "document.querySelector('.settings-mcp-guide')");
-    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] input[aria-label=\"启用 MCP\"]')?.checked");
+    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] [role=\"switch\"][aria-label=\"启用 MCP\"]')?.getAttribute('aria-checked') === 'true'");
     await clickButton(cdp, '查看连接信息', "document.querySelector('.settings-page[data-settings-page=\"mcp\"]')");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide')");
     await evalInPage(cdp, "(() => { const input = document.querySelector('.settings-mcp-guide #settings-mcp-endpoint'); if (!input) throw new Error('MCP endpoint input not found'); input.click(); input.focus(); })()");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide') && document.activeElement?.id === 'settings-mcp-endpoint'");
     await evalInPage(cdp, "document.querySelector('.settings-mcp-guide-backdrop')?.click()");
-    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] input[aria-label=\"启用 MCP\"]')?.checked");
+    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] [role=\"switch\"][aria-label=\"启用 MCP\"]')?.getAttribute('aria-checked') === 'true'");
     await clickButton(cdp, '查看连接信息', "document.querySelector('.settings-page[data-settings-page=\"mcp\"]')");
     await waitForExpression(cdp, "document.querySelector('.settings-mcp-guide')");
     await evalInPage(cdp, "document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");
-    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] input[aria-label=\"启用 MCP\"]')?.checked");
+    await waitForExpression(cdp, "!document.querySelector('.settings-mcp-guide') && document.querySelector('.settings-page[data-settings-page=\"mcp\"] [role=\"switch\"][aria-label=\"启用 MCP\"]')?.getAttribute('aria-checked') === 'true'");
     await openSettingsSection(cdp, 'AI 接入', 'ai', '.settings-page[data-settings-page="ai"]');
     // 浏览器冒烟测试不伪造 AI 结果；真实 AI 请求只在 Tauri 桌面端执行。
     await evalInPage(cdp, "localStorage.setItem('better-email.aiService', JSON.stringify({ enabled: false, serviceType: 'http', endpoint: '', apiKey: '', defaultModel: 'gpt-4o-mini', timeoutSeconds: 30, privacyAcknowledged: false }));");

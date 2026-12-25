@@ -8,7 +8,7 @@ const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
 vi.mock('../../tauriBridge', () => ({ invoke: invokeMock }));
 
 async function waitUntilLoaded() {
-  await waitFor(() => expect((screen.getByRole('checkbox', { name: '启用 MCP' }) as HTMLInputElement).disabled).toBe(false));
+  await waitFor(() => expect((screen.getByRole('switch', { name: '启用 MCP' })).hasAttribute('data-disabled')).toBe(false));
 }
 
 function seedConfig(config: Record<string, unknown>) {
@@ -35,7 +35,7 @@ describe('McpSettings', () => {
     render(<McpSettings />);
 
     expect(screen.getByText('连接外部 MCP 服务，为 AI 功能提供工具能力。')).not.toBeNull();
-    expect((screen.getByRole('checkbox', { name: '启用 MCP' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('switch', { name: '启用 MCP' })).hasAttribute('data-checked')).toBe(false);
     expect(screen.getByText('配置 MCP 服务端点')).not.toBeNull();
     expect(screen.queryByText('本地演示')).toBeNull();
     expect(screen.queryByText('MCP 网关地址')).toBeNull();
@@ -45,7 +45,7 @@ describe('McpSettings', () => {
     render(<McpSettings />);
 
     await waitUntilLoaded();
-    fireEvent.click(screen.getByRole('checkbox', { name: '启用 MCP' }));
+    fireEvent.click(screen.getByRole('switch', { name: '启用 MCP' }));
 
     expect(screen.getByRole('dialog', { name: '连接 MCP 服务' })).not.toBeNull();
     expect(screen.getByRole('tab', { name: '连接信息' })).not.toBeNull();
@@ -58,14 +58,14 @@ describe('McpSettings', () => {
     render(<McpSettings />);
 
     await waitUntilLoaded();
-    fireEvent.click(screen.getByRole('checkbox', { name: '启用 MCP' }));
+    fireEvent.click(screen.getByRole('switch', { name: '启用 MCP' }));
     fireEvent.change(screen.getByLabelText('MCP 服务端点'), {
       target: { value: 'https://mcp.example.com/mcp' },
     });
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
 
     expect(screen.queryByRole('dialog', { name: '连接 MCP 服务' })).toBeNull();
-    expect((screen.getByRole('checkbox', { name: '启用 MCP' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('switch', { name: '启用 MCP' })).hasAttribute('data-checked')).toBe(false);
   });
 
   it('requires renewed mail-content consent when the MCP endpoint changes and restores it on cancel', async () => {
@@ -79,20 +79,20 @@ describe('McpSettings', () => {
     render(<McpSettings />);
     await waitUntilLoaded();
     fireEvent.click(screen.getByRole('button', { name: '查看连接信息' }));
-    const consent = screen.getByRole('checkbox', { name: /允许向此服务发送邮件内容/ }) as HTMLInputElement;
-    expect(consent.checked).toBe(true);
+    const consent = screen.getByRole('switch', { name: /允许向此服务发送邮件内容/ });
+    expect(consent.hasAttribute('data-checked')).toBe(true);
     fireEvent.change(screen.getByLabelText('MCP 服务端点'), { target: { value: 'https://new.example.com/mcp' } });
-    expect(consent.checked).toBe(false);
+    expect(consent.hasAttribute('data-checked')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
     fireEvent.click(screen.getByRole('button', { name: '查看连接信息' }));
-    expect((screen.getByRole('checkbox', { name: /允许向此服务发送邮件内容/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('switch', { name: /允许向此服务发送邮件内容/ })).hasAttribute('data-checked')).toBe(true);
     expect((screen.getByLabelText('MCP 服务端点') as HTMLInputElement).value).toBe('https://old.example.com/mcp');
   });
 
   it('closes only when the backdrop is clicked and supports Escape', async () => {
     const { container } = render(<McpSettings />);
     await waitUntilLoaded();
-    fireEvent.click(screen.getByRole('checkbox', { name: '启用 MCP' }));
+    fireEvent.click(screen.getByRole('switch', { name: '启用 MCP' }));
 
     const backdrop = container.querySelector('.settings-mcp-guide-backdrop');
     expect(backdrop).not.toBeNull();
@@ -100,10 +100,10 @@ describe('McpSettings', () => {
     expect(screen.queryByRole('dialog', { name: '连接 MCP 服务' })).toBeNull();
 
     await waitUntilLoaded();
-    fireEvent.click(screen.getByRole('checkbox', { name: '启用 MCP' }));
+    fireEvent.click(screen.getByRole('switch', { name: '启用 MCP' }));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: '连接 MCP 服务' })).toBeNull();
-    expect((screen.getByRole('checkbox', { name: '启用 MCP' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('switch', { name: '启用 MCP' })).hasAttribute('data-checked')).toBe(false);
   });
 
   it('copies the initialization prompt without exposing a saved token', async () => {
@@ -141,13 +141,13 @@ describe('McpSettings', () => {
     render(<McpSettings />);
     await waitUntilLoaded();
     invokeMock.mockRejectedValueOnce(new Error('保存失败'));
-    fireEvent.click(screen.getByRole('checkbox', { name: '启用 MCP' }));
-    await waitFor(() => expect((screen.getByRole('checkbox', { name: '启用 MCP' }) as HTMLInputElement).checked).toBe(true));
-    fireEvent.click(screen.getByRole('checkbox', { name: '启用 MCP' }));
+    fireEvent.click(screen.getByRole('switch', { name: '启用 MCP' }));
+    await waitFor(() => expect((screen.getByRole('switch', { name: '启用 MCP' })).hasAttribute('data-checked')).toBe(true));
+    fireEvent.click(screen.getByRole('switch', { name: '启用 MCP' }));
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith(IPC.SaveAiSettings, {
       input: expect.objectContaining({ mcp_enabled: false, service_type: 'http' }),
     }));
-    await waitFor(() => expect((screen.getByRole('checkbox', { name: '启用 MCP' }) as HTMLInputElement).checked).toBe(false));
+    await waitFor(() => expect((screen.getByRole('switch', { name: '启用 MCP' })).hasAttribute('data-checked')).toBe(false));
     expect(JSON.parse(window.localStorage.getItem(aiServiceStorageKey)!).mcpEnabled).toBe(false);
   });
 
@@ -164,7 +164,7 @@ describe('McpSettings', () => {
   it('keeps the guide open and blocks dismissal while settings are being saved', async () => {
     render(<McpSettings />);
     await waitUntilLoaded();
-    fireEvent.click(screen.getByRole('checkbox', { name: '启用 MCP' }));
+    fireEvent.click(screen.getByRole('switch', { name: '启用 MCP' }));
     fireEvent.change(screen.getByLabelText('MCP 服务端点'), { target: { value: 'https://example.com/mcp' } });
     let rejectSave!: (reason: Error) => void;
     invokeMock.mockImplementationOnce(() => new Promise((_, reject) => { rejectSave = reject; }));

@@ -1,4 +1,5 @@
 import type React from 'react';
+import { Button } from '../../ui/button';
 
 type SettingsButtonProps = {
   variant?: 'primary' | 'secondary' | 'danger' | 'danger-secondary' | 'ghost';
@@ -8,9 +9,18 @@ type SettingsButtonProps = {
   className?: string;
 } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'>;
 
+const buttonVariant = {
+  primary: 'default',
+  secondary: 'outline',
+  danger: 'destructive',
+  'danger-secondary': 'secondary',
+  ghost: 'ghost',
+} as const;
+
 /**
- * Settings button with semantic variants. Prefer this over raw <button>
- * inside pages; page styles must not restyle it.
+ * Settings button: semantic opinionated wrapper around the shared shadcn/Base
+ * UI Button. Legacy `st-btn-*` hooks remain the styling bridge while settings
+ * pages migrate, so density and tokens stay identical across every page.
  */
 export default function SettingsButton({
   variant = 'secondary',
@@ -18,6 +28,7 @@ export default function SettingsButton({
   icon,
   children,
   className = '',
+  type = 'button',
   ...rest
 }: SettingsButtonProps) {
   const classes = [
@@ -32,9 +43,16 @@ export default function SettingsButton({
     className,
   ].filter(Boolean).join(' ');
   return (
-    <button type="button" className={classes} {...rest}>
+    <Button
+      type={type}
+      variant={buttonVariant[variant]}
+      size={size === 'sm' ? 'sm' : 'default'}
+      className={classes}
+      data-ui-variant={variant}
+      {...rest}
+    >
       {icon}
       {children}
-    </button>
+    </Button>
   );
 }

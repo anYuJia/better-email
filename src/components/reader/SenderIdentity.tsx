@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useState } from 'react';
 import type { MessageSummary } from '../../app/types';
 import { senderAvatarTone } from '../../app/messageDetailUtils';
@@ -49,7 +50,7 @@ export default function SenderIdentity({ message, onComposeNew }: SenderIdentity
           <div className="reader-sender-primary-line">
             <strong className="reader-sender-name" title={senderLabel}>
               {!hasDistinctName && senderEmail && onComposeNew ? (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="reader-sender-email"
                   title={`写信给 ${senderEmail}`}
@@ -59,7 +60,7 @@ export default function SenderIdentity({ message, onComposeNew }: SenderIdentity
                   }}
                 >
                   {senderLabel}
-                </button>
+                </Button>
               ) : senderLabel}
             </strong>
             {recipientSummary && (
@@ -68,7 +69,7 @@ export default function SenderIdentity({ message, onComposeNew }: SenderIdentity
               </span>
             )}
             {hasRecipientOverflow && (
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="reader-recipient-expand"
                 aria-haspopup="dialog"
@@ -79,13 +80,13 @@ export default function SenderIdentity({ message, onComposeNew }: SenderIdentity
                 }}
               >
                 展开
-              </button>
+              </Button>
             )}
           </div>
           {hasDistinctName && senderEmail ? (
             <div className="reader-sender-email-line">
               {onComposeNew ? (
-                <button
+                <Button variant="inherit" size="auto"
                   type="button"
                   className="reader-sender-email"
                   title={`写信给 ${senderEmail}`}
@@ -95,7 +96,7 @@ export default function SenderIdentity({ message, onComposeNew }: SenderIdentity
                   }}
                 >
                   {senderEmail}
-                </button>
+                </Button>
               ) : (
                 <span className="reader-sender-email-text">{message.sender_email}</span>
               )}

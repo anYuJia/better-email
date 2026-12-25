@@ -1,0 +1,96 @@
+/*
+ * Composer — 附件
+ *
+ * Attachment tiles inside the editor body and the empty attachment drop target.
+ */
+
+/* 10. Attachments ======================================================== */
+
+.composer-body-attachments {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  padding: 0 18px 14px;
+  background: var(--ui-surface);
+}
+
+.composer-attachment-tile {
+  width: 228px;
+  min-height: 70px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 8px 9px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-box-shadow-none);
+  transition: none;
+}
+
+.composer-attachment-tile:hover {
+  border-color: var(--ui-border-strong);
+  background: var(--ui-control-hover);
+}
+
+.composer-attachment-filemark {
+  width: 32px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: var(--ui-text-secondary);
+}
+
+.composer-attachment-tile-copy {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.composer-attachment-tile-copy strong {
+  overflow: hidden;
+  font-size: var(--ui-font-size-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-attachment-tile-copy small {
+  color: var(--ui-text-tertiary);
+  font-size: var(--ui-font-size-2xs);
+}
+
+.composer-attachment-tile button {
+  width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-danger);
+  background: transparent;
+  font-size: 0;
+  transition: none;
+}
+
+.composer-attachment-tile button:hover {
+  color: var(--ui-danger-hover);
+  background: var(--ui-danger-bg);
+}
+
+.composer-body-attachment-empty {
+  width: fit-content;
+  margin: 0 18px 16px;
+  padding: 7px 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+  box-shadow: var(--ui-box-shadow-none);
+  font-size: var(--ui-font-size-xs);
+  font-weight: 500;
+}

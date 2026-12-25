@@ -1,3 +1,4 @@
+import { Button } from '../../ui/button';
 import {
   ChevronRight,
 } from '../../icons';
@@ -41,7 +42,7 @@ export default function AnimatedDisclosure({
       className={`settings-animated-disclosure${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}
       data-settings-section={dataSection}
  >
-      <button
+      <Button variant="inherit" size="auto"
         type="button"
         className="settings-animated-disclosure-trigger"
         aria-expanded={open}
@@ -54,7 +55,7 @@ export default function AnimatedDisclosure({
           size={16}
           aria-hidden="true"
  />
-      </button>
+      </Button>
       <div
         ref={regionRef}
         id={regionId}

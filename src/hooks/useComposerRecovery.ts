@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDraftEmpty, loadComposerAutosave, parseComposerAutosave } from '../app/composerConfig';
+import { publishComposerStash } from '../app/composerStash';
 import { composerAutosaveStorageKey } from '../app/storageConfig';
 import type { ComposerAutosave, DraftInput, PendingAttachmentRecovery } from '../app/types';
 import { normalizePendingAttachments } from '../app/attachmentImports';
@@ -213,5 +214,11 @@ export default function useComposerRecovery(
   }, [nextRevision, recoveryAccountId, recoveryId, draft.draft_id]);
 
   const retryComposerAutosave = useCallback(() => setRetryVersion((value) => value + 1), []);
+  // The close confirmation lives outside the composer window; mirror only the
+  // local stash status so it can describe what is saved where.
+  useEffect(() => {
+    publishComposerStash(composerAutosave);
+  }, [composerAutosave]);
+  useEffect(() => () => publishComposerStash(null), []);
   return { composerAutosave, setComposerAutosave, clearComposerAutosave, retryComposerAutosave, ensureComposerRecovery, readRecovery };
 }

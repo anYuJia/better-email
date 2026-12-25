@@ -15,11 +15,15 @@ import type {
   ThreadSummary,
 } from '../app/types';
 import { flowInfo, flowWarn } from '../app/logger';
+import { errorText, stripErrorPrefixes } from '../app/errorText';
 import { loadMailboxMessageLimit } from '../app/mailboxListState';
 import type { LoadMetaResult } from './useAppMetaLoader';
 import type { MailboxDataController } from './useMailboxData';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+
+/** Persistent sync-failure notice shown until a later sync succeeds. */
+export const SYNC_INCOMPLETE_NOTICE = '同步未完成';
 
 type MailboxSyncOptions = {
   folderId: number | null;
@@ -167,28 +171,32 @@ export default function useMailboxSync({
         resolvedFolderId: meta.folderId,
         durationMs: Math.round(performance.now() - startedAt),
       });
-      setStatus(run.message);
+      setStatus(stripErrorPrefixes(run.message));
 
+      // A failed sync keeps one compact, persistent notice (with retry) so the
+      // already-downloaded mail stays usable. The next successful sync clears it.
+      if (run.status.endsWith('_failed')) {
+        refreshNoticeTimeoutRef.current = null;
+        setRefreshNotice(SYNC_INCOMPLETE_NOTICE);
+        return;
+      }
       const count = run.imported_messages;
-      setRefreshNotice(run.status.endsWith('_failed') ? '同步失败，请检查账号登录状态'
-        : run.status.includes('partial') ? '部分邮件未同步，请查看同步结果'
-          : run.status.endsWith('_limited') ? '本批次同步完成，其余账号等待下一轮'
-            : count > 0 ? `成功获取 ${count} 封` : '已是最新');
+      setRefreshNotice(run.status.includes('partial') ? '部分邮件未同步，请查看同步结果'
+        : run.status.endsWith('_limited') ? '本批次同步完成，其余账号等待下一轮'
+          : count > 0 ? `成功获取 ${count} 封` : '已是最新');
       refreshNoticeTimeoutRef.current = window.setTimeout(() => {
         setRefreshNotice(null);
       }, 4000);
     } catch (error) {
-      const message = String(error);
+      const message = errorText(error, '同步失败');
       flowWarn('app-flow', 'syncAndRefresh failed', {
         accountId: syncAccountId,
-        error: message,
+        error: String(error),
         durationMs: Math.round(performance.now() - startedAt),
       });
-      setStatus(message);
-      setRefreshNotice('获取失败');
-      refreshNoticeTimeoutRef.current = window.setTimeout(() => {
-        setRefreshNotice(null);
-      }, 4000);
+      setStatus(`同步未完成：${message}`);
+      refreshNoticeTimeoutRef.current = null;
+      setRefreshNotice(SYNC_INCOMPLETE_NOTICE);
       throw error;
     } finally {
       setIsRefreshing(false);

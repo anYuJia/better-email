@@ -234,11 +234,11 @@ describe('ComposerContactsPanel', () => {
 
     const header = document.querySelector('.composer-contacts-header');
     expect(header).not.toBeNull();
-    expect(Array.from(header!.children).map((child) => child.className)).toEqual([
-      'composer-contacts-heading',
-      'composer-contacts-scan',
-      'composer-contacts-heading-actions',
-    ]);
+    // Shared Button contributes utility classes alongside the semantic hook.
+    expect(Array.from(header!.children).map((child) => (
+      ['composer-contacts-heading', 'composer-contacts-scan', 'composer-contacts-heading-actions']
+        .findIndex((hook) => child.classList.contains(hook))
+    ))).toEqual([0, 1, 2]);
     expect(screen.getByRole('button', { name: '扫描同步最近联系人' }).classList.contains('composer-contacts-scan')).toBe(true);
   });
 

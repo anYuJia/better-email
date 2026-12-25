@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { anchoredScrollTop } from './messageListAnchor';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -11,6 +12,7 @@ import type {
 } from '../app/types';
 import type { LocalDateTimeRange } from '../mailUtils';
 import MessageListCard from './MessageListCard';
+import EmptyState from './EmptyState';
 import usePullToRefresh from '../hooks/usePullToRefresh';
 import useVirtualRowMeasurements from '../hooks/useVirtualRowMeasurements';
 import MessageSelectionControls from './MessageSelectionControls';
@@ -126,6 +128,11 @@ export default function MessageListView({
   const listRef = useRef<HTMLDivElement | null>(null);
   const footerRef = useRef<HTMLDivElement | null>(null);
   const focusedRowRef = useRef<{ messageId: number; position: number; listStateKey: string } | null>(null);
+  // True while keyboard focus lives inside this list; lets a remounted
+  // virtual row hand focus back instead of dropping it to <body>.
+  const listOwnedFocusRef = useRef(false);
+  const currentMessageIdRef = useRef(selectedId);
+  currentMessageIdRef.current = selectedId;
   const restoredViewKeyRef = useRef<string | null>(null);
   const latestScrollTopRef = useRef(initialScrollTop);
   const scrollSaveTimerRef = useRef<number | null>(null);
@@ -547,13 +554,22 @@ export default function MessageListView({
       return;
     }
     const position = messagePositionById.get(row.messageId);
+    const list = listRef.current;
     if (position !== undefined) {
       row.position = position;
+      // The row still exists but its DOM node was recycled: focus fell back to
+      // <body>. Hand it to the current message (an undone archive selects the
+      // restored one) or to the remembered row.
+      if (!list || !listOwnedFocusRef.current || document.activeElement !== document.body) return;
+      const currentId = currentMessageIdRef.current;
+      const targetId = currentId !== null && messagePositionById.has(currentId) ? currentId : row.messageId;
+      const restored = list.querySelector<HTMLButtonElement>(`[data-message-id="${targetId}"] .message-card-main`);
+      if (restored) restored.focus({ preventScroll: true });
+      else list.focus({ preventScroll: true });
       return;
     }
 
     focusedRowRef.current = null;
-    const list = listRef.current;
     if (!list || list.closest('[hidden], [inert]') || document.activeElement !== document.body) return;
     const neighborId = messages[Math.min(row.position, messages.length) - 1]?.id;
     const neighbor = neighborId === undefined ? null
@@ -665,6 +681,7 @@ export default function MessageListView({
         tabIndex={-1}
         data-local-scrollbar="true"
         onFocusCapture={(event) => {
+          listOwnedFocusRef.current = true;
           const card = event.target.closest<HTMLElement>('.message-card');
           const messageId = Number(card?.dataset.messageId);
           const position = messagePositionById.get(messageId);
@@ -674,7 +691,10 @@ export default function MessageListView({
         }}
         onBlurCapture={(event) => {
  // Removing the focused DOM node can blur it without a new target.
-          if (event.relatedTarget) focusedRowRef.current = null;
+          if (event.relatedTarget) {
+            focusedRowRef.current = null;
+            listOwnedFocusRef.current = false;
+          }
         }}
         onScroll={handleListScroll}
         onTouchStart={handleTouchStart}
@@ -701,7 +721,7 @@ export default function MessageListView({
       {refreshError && (
         <div className="message-list-refresh-error" role="alert">
           <span>刷新未完成：{refreshError}</span>
-          <button type="button" disabled={pullRefreshing} onClick={() => { void runRefresh(); }}>重试刷新</button>
+          <Button variant="inherit" size="auto" type="button" disabled={pullRefreshing} onClick={() => { void runRefresh(); }}>重试刷新</Button>
         </div>
       )}
       {messages.length > 0 && (
@@ -847,7 +867,7 @@ export default function MessageListView({
                 loadMoreStatus ? ` · ${loadMoreStatus}` : (
                   <>
                     {' · '}
-                    <button
+                    <Button variant="inherit" size="auto"
                       type="button"
                       className="btn-load-more"
                       disabled={Boolean(loadMoreStatus)}
@@ -877,7 +897,7 @@ export default function MessageListView({
                       }}
  >
                       加载更多
-                    </button>
+                    </Button>
                   </>
                 )
               ) : ' · 已到底'}
@@ -888,37 +908,32 @@ export default function MessageListView({
       )}
 
       {messages.length === 0 && (
-        <div className="empty-state mailbox-empty-state">
-          <div className="empty-state-mark">
-            {query.trim() || filter !== 'all' ? <Search size={20} /> : <Inbox size={20} />}
-          </div>
-          <strong>
-            {query.trim() || filter !== 'all' ? '未找到匹配邮件' : '暂无邮件'}
-          </strong>
-          <span>
-            {query.trim() && onExpandSearch
-              ? '当前范围内没有匹配邮件，可以扩大范围，或刷新后再查找。'
-              : query.trim() ? '仅搜索已同步到本机的邮件，可以刷新邮箱后重试。'
+        <EmptyState
+          className="empty-state mailbox-empty-state"
+          icon={query.trim() || filter !== 'all' ? <Search size={20} /> : <Inbox size={20} />}
+          title={query.trim() || filter !== 'all' ? '未找到匹配邮件' : '暂无邮件'}
+          detail={query.trim() && onExpandSearch
+            ? '当前范围内没有匹配邮件，可以扩大范围，或刷新后再查找。'
+            : query.trim() ? '仅搜索已同步到本机的邮件，可以刷新邮箱后重试。'
               : filter !== 'all'
-              ? '可以清空搜索/筛选，或切回“全部”查看当前邮箱。'
-              : '新邮件会显示在这里。'}
-          </span>
-          <div className="empty-state-actions">
+                ? '可以清空搜索/筛选，或切回“全部”查看当前邮箱。'
+                : '新邮件会显示在这里。'}
+          actions={<>
             {query.trim() && onExpandSearch && (
-              <button type="button" className="mailbox-expand-search" onClick={onExpandSearch}>
+              <Button variant="inherit" size="auto" type="button" className="mailbox-expand-search" onClick={onExpandSearch}>
                 在全部账号中搜索
-              </button>
+              </Button>
             )}
             {(query.trim() || filter !== 'all') && (
-              <button type="button" onClick={onClearSearchAndFilter}>
+              <Button variant="inherit" size="auto" type="button" onClick={onClearSearchAndFilter}>
                 清空搜索和筛选
-              </button>
+              </Button>
             )}
-            <button type="button" disabled={pullRefreshing} onClick={() => { void runRefresh(); }}>
+            <Button variant="inherit" size="auto" type="button" disabled={pullRefreshing} onClick={() => { void runRefresh(); }}>
               刷新邮箱
-            </button>
-          </div>
-        </div>
+            </Button>
+          </>}
+        />
       )}
       </div>
       <div

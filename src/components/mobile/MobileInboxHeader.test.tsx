@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState, type ComponentProps } from 'react';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import MobileInboxHeader from './MobileInboxHeader';
 
 afterEach(cleanup);
@@ -106,6 +109,51 @@ describe('MobileInboxHeader filter menu', () => {
     fireEvent.click(screen.getByRole('button', { name: '筛选和列表，当前：附件' }));
     expect((screen.getByRole('menuitem', { name: '正在刷新邮件…' }) as HTMLButtonElement).disabled).toBe(true);
   });
+  it('renders the failed sync notice as one danger bar with a real 44px retry target', () => {
+    const onRefresh = vi.fn();
+    const view = render(<MobileInboxHeader {...baseProps} refreshNotice="同步未完成" onRefresh={onRefresh} />);
+    const bar = document.querySelector('.mobile-inbox-sync-bar');
+    expect(bar).not.toBeNull();
+    expect(bar?.classList.contains('is-error')).toBe(true);
+    expect(bar?.classList.contains('is-notice')).toBe(false);
+    expect(bar?.querySelector('.mobile-inbox-sync-text')?.textContent).toBe('同步未完成');
+    // The app-level status live region announces sync failure once; the bar
+    // itself must not be a second live region.
+    expect(bar?.closest('[role="status"]')).toBeNull();
+    expect(bar?.hasAttribute('role')).toBe(false);
+    expect(bar?.hasAttribute('aria-live')).toBe(false);
+    const retry = screen.getByRole('button', { name: '同步未完成，重试' });
+    expect(retry.classList.contains('mobile-inbox-sync-retry')).toBe(true);
+    expect(retry.textContent).toBe('重试');
+    fireEvent.click(retry);
+    expect(onRefresh).toHaveBeenCalledOnce();
+
+    // Short-lived success copy stays informational: no retry, no danger tone.
+    view.rerender(<MobileInboxHeader {...baseProps} refreshNotice="已是最新" onRefresh={onRefresh} />);
+    const successBar = document.querySelector('.mobile-inbox-sync-bar');
+    expect(successBar?.classList.contains('is-error')).toBe(false);
+    expect(screen.queryByRole('button', { name: /重试/ })).toBeNull();
+    expect(successBar?.textContent).toContain('已是最新');
+  });
+
+  it('pins the mobile sync bar class names and touch target geometry in the stylesheet', () => {
+    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), './MobileInboxHeader.tsx'), 'utf8');
+    const productCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../styles/product.css'), 'utf8');
+    const tokensCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../design-tokens.css'), 'utf8');
+    expect(source).not.toContain('mobile-sync-retry-btn');
+    expect(source).toContain('mobile-inbox-sync-text');
+    expect(source).toContain('mobile-inbox-sync-retry');
+    expect(source).toContain('is-error');
+    expect(tokensCss).toMatch(/--ui-control-height-touch:\s*44px/);
+    const retryBlock = productCss.match(/\.mobile-inbox-sync-retry\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(retryBlock).toMatch(/min-height:\s*var\(--ui-control-height-touch\)/);
+    expect(retryBlock).toMatch(/min-width:\s*var\(--ui-control-height-touch\)/);
+    expect(retryBlock).toMatch(/border:\s*1px solid currentColor/);
+    const errorBlock = productCss.match(/\.mobile-inbox-sync-bar\.is-error\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(errorBlock).toMatch(/color:\s*var\(--ui-danger\)/);
+    expect(errorBlock).toMatch(/background:\s*color-mix\(in srgb, var\(--ui-danger\)/);
+  });
+
   it('keeps filters behind one compact menu instead of a persistent tab row', () => {
     render(<MobileInboxHeader {...baseProps} />);
 

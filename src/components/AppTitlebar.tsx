@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Copy,
@@ -11,6 +12,7 @@ import {
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { logError } from '../app/logger';
+import { SYNC_INCOMPLETE_NOTICE } from '../hooks/useMailboxSync';
 import GlobalSearch, { type GlobalSearchProps } from './GlobalSearch';
 
 export type DesktopPlatform = 'macos' | 'windows' | 'linux' | 'web';
@@ -226,7 +228,7 @@ export default function AppTitlebar({
             <TitlebarDragRegion platform={platform} onToggleMaximize={() => { void toggleMaximize(); }} className="titlebar-left-drag" />
           )}
           {onToggleSidebarCollapse && (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               className="titlebar-sidebar-toggle"
               title={isSidebarCollapsed ? `展开侧边栏 (${sidebarShortcut})` : `折叠侧边栏 (${sidebarShortcut})`}
@@ -239,7 +241,7 @@ export default function AppTitlebar({
               ) : (
                 <PanelLeftClose size={18}  aria-hidden="true" />
               )}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -264,7 +266,7 @@ export default function AppTitlebar({
           {isNativeTitlebar && (
             <TitlebarDragRegion platform={platform} onToggleMaximize={() => { void toggleMaximize(); }} className="titlebar-right-drag" />
           )}
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className={isRefreshing ? 'titlebar-refresh refreshing' : 'titlebar-refresh'}
             aria-label="刷新邮件"
@@ -274,15 +276,30 @@ export default function AppTitlebar({
             onClick={onRefresh}
  >
             <RefreshCw size={16} aria-hidden="true" className={isRefreshing ? 'animate-spin' : ''} />
-          </button>
+          </Button>
           {isRefreshing && (
-            <span className="titlebar-sync-status" role="status" aria-live="polite">
+            // Visual only: sync progress is announced once by the app-level
+            // status live region (App.tsx), so this slot does not re-announce.
+            <span className="titlebar-sync-status">
               {refreshNotice || '同步中'}
             </span>
           )}
+          {!isRefreshing && refreshNotice === SYNC_INCOMPLETE_NOTICE && (
+            <Button variant="inherit" size="auto"
+              type="button"
+              className="titlebar-sync-retry"
+              aria-label="同步未完成，重试"
+              title="同步未完成，点击重试"
+              onClick={onRefresh}
+ >
+              <span className="titlebar-sync-status">
+                同步未完成 · 重试
+              </span>
+            </Button>
+          )}
           {platform === 'windows' && (
             <div className="window-controls" aria-label="窗口控制">
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="window-control"
                 aria-label="最小化"
@@ -293,8 +310,8 @@ export default function AppTitlebar({
                 }}
  >
                 <Minus size={16}  aria-hidden="true" />
-              </button>
-              <button
+              </Button>
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="window-control"
                 aria-label={isMaximized ? '还原' : '最大化'}
@@ -304,8 +321,8 @@ export default function AppTitlebar({
                 {isMaximized
                   ? <Copy size={16}  aria-hidden="true" />
                   : <Square size={16}  aria-hidden="true" />}
-              </button>
-              <button
+              </Button>
+              <Button variant="inherit" size="auto"
                 type="button"
                 className="window-control window-control-close"
                 aria-label="关闭"
@@ -316,7 +333,7 @@ export default function AppTitlebar({
                 }}
  >
                 <X size={16}  aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           )}
         </div>

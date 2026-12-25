@@ -6,13 +6,13 @@
 .shortcut-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10000;
+  z-index: var(--ui-z-dialog);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: clamp(14px, 3vw, 28px);
   overflow: auto;
-  background: oklch(0.18 0.012 var(--primitive-hue-neutral) / 0.38);
+  background: var(--ui-scrim-soft);
 }
 
 .shortcut-modal {
@@ -53,15 +53,15 @@
 
 .shortcut-title-copy h2 {
   color: var(--ui-text);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: var(--ui-font-size-2xl);
+  font-weight: var(--ui-font-weight-semibold);
+  line-height: var(--ui-line-height-tight);
 }
 
 .shortcut-title-copy p {
   color: var(--ui-text-secondary);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: var(--ui-font-size-sm);
+  line-height: var(--ui-line-height-compact);
 }
 
 .shortcut-close-button {
@@ -73,7 +73,7 @@
   color: var(--ui-text-secondary);
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
-  font-size: 12.5px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 500;
 }
 
@@ -104,7 +104,7 @@
 .shortcut-group h3 {
   margin: 0 0 9px;
   color: var(--ui-text-secondary);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -122,7 +122,7 @@
   padding: 4px 0;
   border-top: 1px solid var(--ui-border);
   color: var(--ui-text-secondary);
-  font-size: 12.5px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .shortcut-row:first-child {
@@ -152,14 +152,14 @@
   place-items: center;
   border: 1px solid var(--ui-border-strong);
   border-bottom-color: color-mix(in srgb, var(--ui-border-strong) 74%, var(--ui-text-tertiary));
-  border-radius: 5px;
+  border-radius: var(--ui-radius-xs);
   color: var(--ui-text);
   background: var(--ui-surface-muted);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ui-border-strong) 55%, transparent);
   font-family: var(--ui-font-sans);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 600;
-  line-height: 1;
+  line-height: var(--ui-line-height-none);
   white-space: nowrap;
 }
 

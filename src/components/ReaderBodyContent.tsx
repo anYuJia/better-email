@@ -1,3 +1,4 @@
+import { Button } from './ui/button';
 import { memo, useState } from 'react';
 import { EmailBodySkeleton } from './EmailReaderSkeleton';
 import { readableBodyError, readerBodyErrorKind } from '../hooks/readerBodyState';
@@ -87,8 +88,8 @@ function ReaderBodyContent({
         detail={kind === 'invalid-content' ? bodyFetchError ?? undefined : needsLogin
           ? '这封邮件的正文尚未下载。请重新登录该账号；已缓存的邮件和附件不受影响。'
           : `${readableBodyError(bodyFetchError || '与邮件服务器的连接失败')}。请检查连接后重试。`}
-        action={needsLogin && onRepairCredentials ? <button type="button" className="reader-warning-primary-action" onClick={onRepairCredentials}>重新登录账号</button> : onRetryBodyFetch ? (
-          <button
+        action={needsLogin && onRepairCredentials ? <Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={onRepairCredentials}>重新登录账号</Button> : onRetryBodyFetch ? (
+          <Button variant="inherit" size="auto"
             type="button"
             className="reader-warning-primary-action"
             onClick={() => {
@@ -96,9 +97,9 @@ function ReaderBodyContent({
             }}
           >
             重新获取正文
-          </button>
+          </Button>
         ) : kind === 'invalid-content' && onExportMessage
-          ? <button type="button" className="reader-warning-primary-action" onClick={onExportMessage}>导出邮件副本</button> : undefined}
+          ? <Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={onExportMessage}>导出邮件副本</Button> : undefined}
       />
     );
   }
@@ -110,7 +111,7 @@ function ReaderBodyContent({
       <EmptyMessageBody
         title="邮件内容较长，暂未完整显示"
         detail="完整内容已保存在本地，加载可能需要一点时间。"
-        action={<button type="button" className="reader-warning-primary-action" onClick={() => setExpandedBody(activeBody)}>加载完整邮件</button>}
+        action={<Button variant="inherit" size="auto" type="button" className="reader-warning-primary-action" onClick={() => setExpandedBody(activeBody)}>加载完整邮件</Button>}
       />
     );
   }
@@ -160,13 +161,13 @@ function ReaderBodyContent({
         title="正文主要由远程图片组成"
         detail="已先阻止自动加载，点击后会显示本邮件中的 HTTPS 图片；正文链接保持「已隐藏链接」，可在安全提示中查看后打开。"
         action={(
-          <button
+          <Button variant="inherit" size="auto"
             type="button"
             className="reader-warning-primary-action"
             onClick={onAllowRemoteImagesOnce}
           >
             查看内容
-          </button>
+          </Button>
         )}
       />
     );

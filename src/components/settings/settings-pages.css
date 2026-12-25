@@ -490,7 +490,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
 }
 
 .settings-modal .settings-account-add-dialog {
@@ -594,15 +594,24 @@
   background: var(--st-surface-muted);
 }
 
-.settings-modal .settings-account-add-dialog > .st-section-body {
+/* The add-account body and footer submit as one form. It stays a plain
+   column so the dialog keeps its own scroll container and sticky header. */
+.settings-modal .settings-account-add-dialog > .settings-account-add-form {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.settings-modal .settings-account-add-dialog > .settings-account-add-form > .st-section-body {
   padding: 16px;
 }
 
-.settings-modal .settings-account-add-dialog > .st-section-body.dialog-nested-body {
+.settings-modal .settings-account-add-dialog > .settings-account-add-form > .st-section-body.dialog-nested-body {
   padding-top: 0;
 }
 
-.settings-modal .settings-account-add-dialog > footer {
+.settings-modal .settings-account-add-dialog > .settings-account-add-form > footer {
   flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
@@ -911,6 +920,7 @@
 
 .settings-modal .settings-provider-advanced > .settings-animated-disclosure-trigger > span {
   min-width: 0;
+  flex: 1 1 auto;
   display: grid;
   gap: 2px;
 }
@@ -959,12 +969,89 @@
   background: transparent;
 }
 
+.settings-modal .settings-provider-server-advanced .st-field-grid .custom-select-menu {
+  width: 100%;
+}
+
 .settings-modal .st-section-body > .settings-provider-server-advanced.is-open > .settings-animated-disclosure-trigger {
   border-bottom: 1px solid var(--st-border);
 }
 
 .settings-modal .settings-provider-advanced-content .tool-panel {
   margin: 0;
+}
+
+/* shadcn/Base UI Select: keep the same field geometry as shared settings
+   controls. The settings foundation button reset is intentionally overridden
+   for this primitive; its popup is portaled outside this surface.
+   .provider-select-trigger is the original server-page hook (also read by the
+   UI smoke suite); .settings-select-trigger is the shared class every Settings
+   page uses when it hosts a Base UI select. */
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--st-control-height);
+  height: var(--st-control-height);
+  padding: 0 12px;
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-sm);
+  background: var(--st-surface);
+  color: var(--st-text);
+  font-size: var(--st-font-size-secondary);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: var(--ui-transition-fast-color-background-border);
+}
+
+.settings-modal :is(.provider-select-trigger--compact, .settings-select-trigger--compact) {
+  width: fit-content;
+  min-width: 88px;
+}
+
+.settings-modal :is(.provider-select-trigger--wide, .settings-select-trigger--wide) {
+  width: 100%;
+}
+
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger):hover,
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger)[data-popup-open] {
+  border-color: var(--st-border-strong);
+  background: var(--st-surface);
+}
+
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger)[data-popup-open] {
+  background: var(--st-surface-subtle);
+}
+
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger) [data-slot="select-value"] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger) > svg {
+  color: var(--st-text-secondary);
+}
+
+.settings-modal :is(.provider-select-trigger, .settings-select-trigger):disabled {
+  color: var(--st-text-tertiary);
+  border-color: var(--st-border);
+  background: var(--st-surface-muted);
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+/* The trigger says --st-font-size-secondary (13px). The Base UI popup lives in
+   a body portal outside the settings workspace, so it reads the application
+   token that --st-font-size-secondary aliases. Without this, Settings menus
+   would render one Tailwind step smaller than the controls they open from and
+   than the CustomSelect rows that still share this surface. */
+.settings-select-content [data-slot="select-item"] {
+  font-size: var(--ui-font-size-secondary);
 }
 
 /* Keep authentication cards aligned with the surrounding page sections. */
@@ -1383,7 +1470,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
 }
 
 .settings-modal .settings-confirm-dialog {
@@ -2269,7 +2356,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
   overscroll-behavior: contain;
 }
 
@@ -2609,7 +2696,7 @@
   padding: 16px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
 }
 
 /* 导入失败/解析失败/空文件/格式错误/超过大小限制等错误的可见反馈与重试入口。 */
@@ -2787,7 +2874,7 @@
   height: 16px;
   border-radius: 50%;
   background: var(--st-surface);
-  box-shadow: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.18);
+  box-shadow: var(--st-shadow-control);
   transition: var(--ui-transition-transform-compact);
 }
 
@@ -3419,7 +3506,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.35);
+  background: var(--st-scrim);
   overscroll-behavior: contain;
 }
 

@@ -123,6 +123,10 @@
   gap: 10px;
 }
 
+.settings-modal .st-field-grid > .st-field-wide {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 640px) {
   .settings-modal .st-field-grid {
     grid-template-columns: 1fr;
@@ -296,7 +300,7 @@
   height: 16px;
   border-radius: 50%;
   background: var(--st-surface);
-  box-shadow: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.18);
+  box-shadow: var(--st-shadow-control);
   transition: var(--ui-transition-transform-fast);
 }
 
@@ -483,6 +487,12 @@
 
 .settings-modal .st-actions.end {
   justify-self: end;
+}
+
+/* Confirmation actions follow the shared right-aligned dialog footer pattern,
+   including the embedded account-removal form. */
+.settings-modal .settings-confirm-dialog[data-account-remove-dialog] .st-actions {
+  justify-content: flex-end;
 }
 
 /* ── Badge ──────────────────────────────────────────────────────── */
@@ -674,7 +684,7 @@
   gap: 6px;
   padding: 20px 16px;
   border: 1px solid var(--st-border);
-  border-radius: var(--st-radius, 8px);
+  border-radius: var(--st-radius-sm);
   color: var(--st-text-tertiary);
   background: var(--st-surface-muted, transparent);
   font-size: var(--st-font-size-secondary);
@@ -785,14 +795,14 @@
   gap: 12px;
   padding: 10px 14px;
   border: 1px solid var(--st-border);
-  border-radius: var(--st-radius, 8px);
+  border-radius: var(--st-radius-sm);
   background: var(--st-surface-subtle);
   color: var(--st-text);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--ui-motion-duration-fast, 150ms) ease,
-    background-color var(--ui-motion-duration-fast, 150ms) ease,
-    box-shadow var(--ui-motion-duration-fast, 150ms) ease;
+  transition: border-color var(--ui-motion-duration-fast) ease,
+    background-color var(--ui-motion-duration-fast) ease,
+    box-shadow var(--ui-motion-duration-fast) ease;
 }
 
 .settings-modal .account-scope-picker-card:hover {

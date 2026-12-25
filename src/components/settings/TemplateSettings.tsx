@@ -1,3 +1,6 @@
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
@@ -27,7 +30,13 @@ import {
 import { aiErrorMessage, generateTemplate } from '../../app/aiService';
 import { loadAiServiceConfig } from '../../app/aiServiceConfig';
 import type { AiRequestError } from '../../app/types/ai';
-import { CustomSelect } from './accounts/CustomSelect';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/select';
 import {
   SettingsBadge,
   SettingsButton,
@@ -124,6 +133,13 @@ export default function TemplateSettings({
   }, [accountOptions]);
 
   const accounts = accountOptions ?? loadedAccounts;
+  const accountScopeItems = [
+    { value: '0', label: '全局（所有账号）' },
+    ...accounts.map((entry) => ({
+      value: String(entry.id),
+      label: `仅 ${entry.display_name || entry.email}（${entry.email}）`,
+    })),
+  ];
   const visibleTemplates = useMemo(
     () => templatesForAccount(templates, accountScope === 'all' ? null : accountScope),
     [accountScope, templates],
@@ -277,7 +293,7 @@ export default function TemplateSettings({
       <div className="template-toolbar">
         <div className="template-search">
           <Search size={16} aria-hidden="true" />
-          <input
+          <Input
             type="text"
             placeholder="搜索模板名称、主题或标签"
             value={query}
@@ -301,7 +317,7 @@ export default function TemplateSettings({
       </div>
 
       <div className={`template-ai-generator${aiOpen ? '' : ' is-collapsed'}`}>
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="template-ai-toggle"
           aria-label="AI 辅助生成模板"
@@ -312,7 +328,7 @@ export default function TemplateSettings({
           <strong>AI 辅助生成模板</strong>
           <small>描述用途后自动生成主题与正文，可编辑后保存。</small>
           <ChevronDown size={16} className="template-ai-chevron" aria-hidden="true" />
-        </button>
+        </Button>
         {aiOpen && (
           <div className="template-ai-body">
             {!aiEnabled && (
@@ -325,7 +341,7 @@ export default function TemplateSettings({
               </SettingsNotice>
             )}
             <div className="template-ai-row">
-              <input
+              <Input
                 className="settings-text-input"
                 type="text"
                 placeholder="描述模板用途，如：给新客户发送产品介绍与报价"
@@ -344,7 +360,7 @@ export default function TemplateSettings({
             {aiPreview && (
               <div className="template-ai-preview">
                 <SettingsField label="生成的主题">
-                  <input
+                  <Input
                     className="settings-text-input"
                     type="text"
                     value={aiPreview.subject}
@@ -352,7 +368,7 @@ export default function TemplateSettings({
  />
                 </SettingsField>
                 <SettingsField label="生成的正文">
-                  <textarea
+                  <Textarea
                     className="settings-textarea"
                     rows={6}
                     value={aiPreview.body}
@@ -380,7 +396,7 @@ export default function TemplateSettings({
             </SettingsButton>
           </div>
           <SettingsField label="名称">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               aria-label="模板名称"
@@ -390,7 +406,7 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="邮件主题">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               aria-label="邮件主题"
@@ -401,7 +417,7 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="正文">
-            <textarea
+            <Textarea
               className="settings-textarea"
               rows={7}
               aria-label="正文"
@@ -412,7 +428,7 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="分类">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               aria-label="分类"
@@ -422,7 +438,7 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="标签（逗号分隔）">
-            <input
+            <Input
               className="settings-text-input"
               type="text"
               aria-label="标签"
@@ -432,19 +448,29 @@ export default function TemplateSettings({
  />
           </SettingsField>
           <SettingsField label="适用账号" labelMode="static">
-            <CustomSelect
-              dense
-              ariaLabel="适用账号"
+            <Select
+              items={accountScopeItems}
               value={String(editor.account_id)}
-              options={[
-                { value: '0', label: '全局（所有账号）' },
-                ...accounts.map((entry) => ({
-                  value: String(entry.id),
-                  label: `仅 ${entry.display_name || entry.email}（${entry.email}）`,
-                })),
-              ]}
-              onChange={(nextValue) => setEditor({ ...editor, account_id: Number(nextValue) || 0 })}
- />
+              onValueChange={(nextValue) => {
+                if (nextValue === null) return;
+                setEditor({ ...editor, account_id: Number(nextValue) || 0 });
+              }}
+            >
+              <SelectTrigger
+                className="settings-select-trigger settings-select-trigger--wide"
+                aria-label="适用账号"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+              className="settings-select-content"
+              alignItemWithTrigger={false}
+            >
+                {accountScopeItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </SettingsField>
           <SettingsSwitch
             label="设为常用模板"
@@ -456,7 +482,7 @@ export default function TemplateSettings({
           <div className="template-variable-hints">
             <strong>变量（点击插入到{activeVariableField === 'subject' ? '主题' : '正文'}）</strong>
             {TEMPLATE_VARIABLES.map((variable) => (
-              <button
+              <Button variant="inherit" size="auto"
                 type="button"
                 key={variable.name}
                 className="template-variable-chip"
@@ -465,7 +491,7 @@ export default function TemplateSettings({
  >
                 <code>{variable.name}</code>
                 <small>{variable.label}</small>
-              </button>
+              </Button>
             ))}
             <small>无法解析的变量会按原文保留。</small>
           </div>

@@ -1,3 +1,4 @@
+import { Button } from '../../ui/button';
 import {
   ChevronRight,
   UserRound,
@@ -37,7 +38,7 @@ export default function AccountScopeRequired({
       {accounts && accounts.length > 0 && (
         <div className="account-scope-picker-list" role="group" aria-label="选择邮箱账号">
           {accounts.map((acc) => (
-            <button
+            <Button variant="inherit" size="auto"
               key={acc.id}
               type="button"
               className="account-scope-picker-card"
@@ -57,7 +58,7 @@ export default function AccountScopeRequired({
                 配置此账号
                 <ChevronRight size={16} aria-hidden="true" />
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

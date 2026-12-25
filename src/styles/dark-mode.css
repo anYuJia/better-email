@@ -1,19 +1,16 @@
 /*
  * Dark mode overlay.
  *
- * The token layer (design-tokens.css) re-maps the semantic colours for
- * <html data-theme="dark">, which covers everything built on the ui tokens.
- * Legacy surface variables used by pre-token sheets already resolve in the
- * token layer, so this sheet only re-themes concrete surfaces and controls
- * that still use hardcoded light values.
+ * The token layer (design-tokens.css) re-maps every semantic colour role —
+ * including scrims, skeleton sweep and avatar tones — for
+ * <html data-theme="dark">. This sheet is the last resort for legacy sheets
+ * that still hard-code a light value in a concrete selector; nothing new
+ * belongs here unless it cannot be expressed as a token.
  *
- * Composer dark mode lives in composer/composer.css (its own section 22).
+ * Composer dark mode lives in components/composer/composer-dark.css (imported
+ * by the composer stylesheet index, composer/composer.css).
  * Context menu dark mode lives in context-menu.css.
  * Reader dark mode lives in reader.css.
- *
- * This file covers: workspace glass, dialog backdrops, toast, snooze picker,
- * account switcher, global tooltip, dropdowns, shortcut modal, legacy
- * checkbox, and avatar-tone palette.
  */
 
 :root[data-theme="dark"] body {
@@ -21,12 +18,6 @@
 }
 
 /* --- Dialogs / modals / popovers --- */
-
-:root[data-theme="dark"] .dialog-backdrop,
-:root[data-theme="dark"] .confirm-dialog-backdrop,
-:root[data-theme="dark"] .snooze-backdrop {
-  background: oklch(0.13 0.012 var(--primitive-hue-neutral) / 0.6);
-}
 
 :root[data-theme="dark"] .dialog-backdrop .dialog,
 :root[data-theme="dark"] .dialog,
@@ -114,7 +105,7 @@
 /* --- Image preview --- */
 
 :root[data-theme="dark"] .image-preview-overlay {
-  background: oklch(0.1 0.01 var(--primitive-hue-neutral) / 0.9);
+  background: var(--ui-scrim-strong);
 }
 
 /* --- Window chrome --- */
@@ -307,44 +298,9 @@
  * Workspace reconciliation.
  *
  * Persistent workspace surfaces resolve entirely through the semantic
- * --ui-* tokens re-mapped in design-tokens.css. Only the avatar-tone
- * palette keeps distinct dark hues for list scannability.
+ * --ui-* tokens re-mapped in design-tokens.css, and the avatar-tone palette
+ * lives in the same token layer (--ui-avatar-tone-N-fg/bg).
  * --------------------------------------------------------------------- */
-
-:root[data-theme="dark"] :is(.message-avatar, .reader-avatar) {
-  color: var(--ui-text-secondary);
-  background: var(--ui-surface-muted);
-}
-
-:root[data-theme="dark"] :is(.message-avatar, .reader-avatar).avatar-tone-0 {
-  color: oklch(0.80 0.045 250);
-  background: oklch(0.315 0.028 250);
-}
-
-:root[data-theme="dark"] :is(.message-avatar, .reader-avatar).avatar-tone-1 {
-  color: oklch(0.80 0.040 305);
-  background: oklch(0.312 0.026 305);
-}
-
-:root[data-theme="dark"] :is(.message-avatar, .reader-avatar).avatar-tone-2 {
-  color: oklch(0.80 0.040 152);
-  background: oklch(0.310 0.026 152);
-}
-
-:root[data-theme="dark"] :is(.message-avatar, .reader-avatar).avatar-tone-3 {
-  color: oklch(0.83 0.045 var(--primitive-hue-warning));
-  background: oklch(0.320 0.030 var(--primitive-hue-warning));
-}
-
-:root[data-theme="dark"] :is(.message-avatar, .reader-avatar).avatar-tone-4 {
-  color: oklch(0.80 0.035 225);
-  background: oklch(0.312 0.022 225);
-}
-
-:root[data-theme="dark"] :is(.message-avatar, .reader-avatar).avatar-tone-5 {
-  color: oklch(0.80 0.040 15);
-  background: oklch(0.312 0.025 15);
-}
 
 :root[data-theme="dark"] .message-chips span,
 :root[data-theme="dark"] .message-attachment {
@@ -370,7 +326,7 @@
 /* Dark workspace: persistent panes and chrome are opaque semantic planes. */
 
 :root[data-theme="dark"] .app-shell .window-chrome {
-  border-bottom: 1px solid oklch(0.43 0.016 var(--primitive-hue-neutral) / 0.64);
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-border-strong) 64%, transparent);
   background: var(--ui-bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

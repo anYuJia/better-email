@@ -20,6 +20,7 @@
     "core:window:allow-destroy",
     "core:webview:allow-create-webview-window",
     "core:window:allow-set-position",
+    "core:window:allow-set-decorations",
     "dialog:default",
     "notification:default",
     "process:default",

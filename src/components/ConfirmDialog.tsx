@@ -6,6 +6,7 @@ import {
   X,
 } from './icons';
 import useModalAccessibility from '../hooks/useModalAccessibility';
+import { Button } from './ui/button';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -130,16 +131,17 @@ export default function ConfirmDialog({
             <strong id={titleId}>{title}</strong>
             <small>{subtitle}</small>
           </span>
-          <button
-            className="dialog-card-close"
+          <Button
+            className="dialog-card-close h-auto w-auto"
+            variant="ghost"
             type="button"
             title="关闭"
             aria-label="关闭确认"
             disabled={pending || busy}
             onClick={handleCancelClick}
- >
+          >
             <X size={18} />
-          </button>
+          </Button>
         </header>
         {summaryText && (
           <div className="dialog-card-summary">
@@ -157,24 +159,26 @@ export default function ConfirmDialog({
         )}
 
         <footer>
-          <button
+          <Button
             ref={cancelRef}
-            className="dialog-button dialog-button-secondary"
+            className="dialog-button dialog-button-secondary h-auto"
+            variant="outline"
             type="button"
             disabled={pending || busy}
             onClick={handleCancelClick}
- >
+          >
             {cancelText}
-          </button>
-          <button
+          </Button>
+          <Button
             ref={confirmRef}
-            className={`dialog-button ${danger ? 'dialog-button-danger' : 'dialog-button-primary'}`}
+            className={`dialog-button ${danger ? 'dialog-button-danger' : 'dialog-button-primary'} h-auto`}
+            variant={danger ? 'destructive' : 'default'}
             type="button"
             disabled={pending || busy}
             onClick={handleConfirm}
- >
+          >
             {pending ? pendingText : confirmText}
-          </button>
+          </Button>
         </footer>
       </section>
     </div>,

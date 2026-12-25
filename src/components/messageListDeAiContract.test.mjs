@@ -230,7 +230,7 @@ describe('message list de-AI contract — CSS/TS row-height chain', () => {
     expect(cssHeight).not.toBeNull();
     expect(tsHeight).not.toBeNull();
     expect(cssHeight).toBe(tsHeight);
-    expect(cssHeight).toBe(76);
+    expect(cssHeight).toBe(68);
   });
 
   it('message-date-header CSS height === GROUP_HEADER_HEIGHT TS constant', () => {
@@ -359,8 +359,48 @@ describe('message list de-AI contract — selection states are distinguishable',
       /\.message-card\.is-current[\s\S]*?background:\s*var\(--quiet-row-selected\)/,
     );
     expect(messageListCss).toMatch(
-      /\.message-card\.selected[\s\S]*?background:\s*var\(--quiet-row-selected\)/,
+      /\.message-card\.is-selected:not\(\.is-current\)[\s\S]*?background:\s*var\(--quiet-row-selected\)/,
     );
+  });
+
+  it('uses one row-state vocabulary: is-current (open row) and is-selected (checked row)', () => {
+    // The legacy `.selected` class is retired; the two states never share a name.
+    expect(messageListCss).not.toMatch(/\.message-card\.selected\b/);
+    expect(messageListCss).not.toMatch(/\.message-card\.is-unread\.selected\b/);
+    expect(messageListCss).not.toMatch(/\.thread-card\.selected\b/);
+    expect(readTs('src/components/MessageListCard.tsx')).not.toContain("'selected is-current'");
+  });
+
+  it('unread cue is not erased by hover or selection (dot + weight stay)', () => {
+    expect(messageListCss).not.toMatch(/message-card:hover[^}]*message-unread-dot/);
+    expect(messageListCss).not.toMatch(/message-card:has\(\.message-card-main:focus-visible\)[^}]*message-unread-dot/);
+  });
+
+  it('current row keeps the straight 2px accent leading bar (non-colour selection cue)', () => {
+    const rail = extractBlock(messageListCss, '.app-shell .message-card.is-current::before');
+    expect(rail.length).toBeGreaterThan(0);
+    expect(rail[0]).toMatch(/width:\s*2px/);
+    expect(rail[0]).toMatch(/background:\s*var\(--ui-accent\)/);
+  });
+
+  it('multi-selected rows are tint + checked box only (no outline ring on every row)', () => {
+    const selected = extractBlock(
+      messageListCss,
+      '.app-shell .message-card.is-selected:not(.is-current),\n.app-shell .message-card.is-selected:not(.is-current):hover,\n.app-shell .message-card:has(.message-select input:checked):not(.is-current)',
+    );
+    expect(selected.length).toBeGreaterThan(0);
+    expect(selected[0]).toMatch(/background:\s*var\(--quiet-row-selected\)/);
+    expect(selected[0]).toMatch(/box-shadow:\s*var\(--ui-box-shadow-none\)/);
+    expect(messageListCss).not.toMatch(/\.message-card\.is-selected[^{]*\{[^}]*inset/);
+  });
+
+  it('row unread weights stay on the 400/500/600/700 scale (no synthetic 650)', () => {
+    const weights = [...messageListCss.matchAll(/font-weight:\s*(\d+)/g)].map((m) => Number(m[1]));
+    expect(weights.length).toBeGreaterThan(0);
+    for (const weight of weights) {
+      expect([400, 500, 600, 700], `font-weight ${weight} is off the token scale`).toContain(weight);
+    }
+    expect(weights).not.toContain(650);
   });
 
   it('unread rows share the same surface as read rows (no separate card bg)', () => {

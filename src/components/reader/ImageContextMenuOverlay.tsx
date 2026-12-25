@@ -1,3 +1,4 @@
+import { Button } from '../ui/button';
 import { useRef, type Dispatch, type SetStateAction } from 'react';
 import { useWheelContainment } from '../../hooks/useWheelContainment';
 import type { PreviewImage } from './useImagePreview';
@@ -34,7 +35,7 @@ export default function ImageContextMenuOverlay({
       role="menu"
       aria-label="图片操作"
     >
-      <button
+      <Button variant="inherit" size="auto"
         type="button"
         role="menuitem"
         onClick={() => {
@@ -47,19 +48,19 @@ export default function ImageContextMenuOverlay({
         }}
       >
         查看大图
-      </button>
-      <button type="button" role="menuitem" onClick={savePreviewImageAs}>
+      </Button>
+      <Button variant="inherit" size="auto" type="button" role="menuitem" onClick={savePreviewImageAs}>
         另存为…
-      </button>
-      <button type="button" role="menuitem" onClick={downloadPreviewImage}>
+      </Button>
+      <Button variant="inherit" size="auto" type="button" role="menuitem" onClick={downloadPreviewImage}>
         下载图片
-      </button>
-      <button type="button" role="menuitem" onClick={copyPreviewImageToClipboard}>
+      </Button>
+      <Button variant="inherit" size="auto" type="button" role="menuitem" onClick={copyPreviewImageToClipboard}>
         复制图片
-      </button>
-      <button type="button" role="menuitem" onClick={copyPreviewImageSource}>
+      </Button>
+      <Button variant="inherit" size="auto" type="button" role="menuitem" onClick={copyPreviewImageSource}>
         复制图片地址
-      </button>
+      </Button>
     </div>
   );
 }

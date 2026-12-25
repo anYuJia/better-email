@@ -1,3 +1,5 @@
+import { Input } from './ui/input';
+import { Button } from './ui/button';
 import React from 'react';
 import {
   ChevronDown,
@@ -62,6 +64,9 @@ export default function GlobalSearch({
   const [activeSearchSuggestionIndex, setActiveSearchSuggestionIndex] = React.useState(-1);
   const searchBlurTimerRef = React.useRef<number | null>(null);
   const searchSuggestionListId = React.useId();
+  const searchQuickChipsId = React.useId();
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const quickChipRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
   const searchScopeMenuRef = React.useRef<HTMLDetailsElement>(null);
   const searchSuggestionPanelRef = React.useRef<HTMLDivElement>(null);
   const searchScopeMenu = useDetailsMenu(searchScopeMenuRef, { floating: true });
@@ -112,8 +117,68 @@ export default function GlobalSearch({
     setActiveSearchSuggestionIndex(-1);
   }
 
+  function closeSearchPanel() {
+    clearSearchBlurTimer();
+    setSearchFocused(false);
+    setActiveSearchSuggestionIndex(-1);
+  }
+
+  // The input, the scope control and the suggestion/chip panel are one
+  // focus area: moving focus between them keeps the panel open, leaving the
+  // form closes it after the short blur grace period.
+  function handleSearchBlur(event: React.FocusEvent<HTMLElement>) {
+    const next = event.relatedTarget as Node | null;
+    if (next && formRef.current?.contains(next)) return;
+    clearSearchBlurTimer();
+    searchBlurTimerRef.current = window.setTimeout(() => {
+      searchBlurTimerRef.current = null;
+      setSearchFocused(false);
+      setActiveSearchSuggestionIndex(-1);
+    }, 120);
+  }
+
+  function focusQuickChip(index: number) {
+    const chips = quickChipRefs.current.filter((chip): chip is HTMLButtonElement => chip !== null);
+    if (chips.length === 0) return;
+    const target = ((index % chips.length) + chips.length) % chips.length;
+    chips[target]?.focus();
+  }
+
+  function handleQuickChipKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+    const chips = quickChipRefs.current.filter((chip): chip is HTMLButtonElement => chip !== null);
+    const index = chips.indexOf(event.currentTarget);
+    if (index < 0) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      focusQuickChip(index + 1);
+      return;
+    }
+    if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      focusQuickChip(index - 1);
+      return;
+    }
+    if (event.key === 'Home') {
+      event.preventDefault();
+      focusQuickChip(0);
+      return;
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      focusQuickChip(chips.length - 1);
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      // Focus first so the input's onFocus cannot re-open the panel after close.
+      inputRef.current?.focus({ preventScroll: true });
+      closeSearchPanel();
+    }
+  }
+
   return (
     <form
+      ref={formRef}
       className="global-search-box search-box"
       onSubmit={(event) => {
         if (ime.isComposing()) { event.preventDefault(); return; }
@@ -121,10 +186,11 @@ export default function GlobalSearch({
         setActiveSearchSuggestionIndex(-1);
         onSearchSubmit(event);
       }}
+      onBlur={handleSearchBlur}
       role="search"
  >
       <Search size={18} aria-hidden="true" />
-      <input
+      <Input
         ref={setInputRef}
         value={query}
         onChange={(event) => {
@@ -137,57 +203,64 @@ export default function GlobalSearch({
           setSearchFocused(true);
           setActiveSearchSuggestionIndex(-1);
         }}
-        onBlur={() => {
-          clearSearchBlurTimer();
-          searchBlurTimerRef.current = window.setTimeout(() => {
-            searchBlurTimerRef.current = null;
-            setSearchFocused(false);
-          }, 120);
-        }}
+        onBlur={handleSearchBlur}
         onCompositionStart={ime.onCompositionStart}
         onCompositionEnd={ime.onCompositionEnd}
         aria-describedby={scopeHintId}
         onKeyDown={(event) => {
           if (ime.isComposing(event)) return;
-          if (!showSearchSuggestions) return;
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            const direction = event.key === 'ArrowDown' ? 1 : -1;
-            setActiveSearchSuggestionIndex((current) => {
-              if (current < 0) return direction > 0 ? 0 : searchSuggestions.length - 1;
-              return (current + direction + searchSuggestions.length) % searchSuggestions.length;
-            });
+          if (showSearchSuggestions) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              const direction = event.key === 'ArrowDown' ? 1 : -1;
+              setActiveSearchSuggestionIndex((current) => {
+                if (current < 0) return direction > 0 ? 0 : searchSuggestions.length - 1;
+                return (current + direction + searchSuggestions.length) % searchSuggestions.length;
+              });
+              return;
+            }
+            if ((event.key === 'Home' || event.key === 'End') && activeSearchSuggestion) {
+              event.preventDefault();
+              setActiveSearchSuggestionIndex(event.key === 'Home' ? 0 : searchSuggestions.length - 1);
+              return;
+            }
+            if (event.key === 'Enter' && activeSearchSuggestion) {
+              event.preventDefault();
+              applySuggestedSearch(activeSearchSuggestion.query);
+              return;
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              closeSearchPanel();
+            }
             return;
           }
-          if ((event.key === 'Home' || event.key === 'End') && activeSearchSuggestion) {
-            event.preventDefault();
-            setActiveSearchSuggestionIndex(event.key === 'Home' ? 0 : searchSuggestions.length - 1);
-            return;
-          }
-          if (event.key === 'Enter' && activeSearchSuggestion) {
-            event.preventDefault();
-            applySuggestedSearch(activeSearchSuggestion.query);
-            return;
-          }
+          if (!showQuickChips) return;
           if (event.key === 'Escape') {
             event.preventDefault();
-            setSearchFocused(false);
-            setActiveSearchSuggestionIndex(-1);
+            closeSearchPanel();
+            return;
+          }
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            focusQuickChip(event.key === 'ArrowDown' ? 0 : -1);
           }
         }}
         role="combobox"
         aria-label="搜索主题、发件人、正文"
         aria-haspopup="listbox"
         aria-autocomplete="list"
-        aria-expanded={showSearchSuggestions}
-        aria-controls={showSearchSuggestions ? searchSuggestionListId : undefined}
+        aria-expanded={showSearchPanel}
+        aria-controls={showSearchSuggestions
+          ? searchSuggestionListId
+          : showQuickChips ? searchQuickChipsId : undefined}
         aria-activedescendant={activeSearchSuggestion
           ? `${searchSuggestionListId}-${activeSearchSuggestion.id}`
           : undefined}
         placeholder="搜索邮件"
  />
       {(query.trim() || appliedQuery.trim()) && (
-        <button
+        <Button variant="inherit" size="auto"
           type="button"
           className="search-clear-button"
           title="清空搜索"
@@ -198,7 +271,7 @@ export default function GlobalSearch({
           }}
  >
           <X size={16} aria-hidden="true" />
-        </button>
+        </Button>
       )}
       <details
         className="compact-menu search-scope-menu"
@@ -216,7 +289,7 @@ export default function GlobalSearch({
           <span className="menu-section-title">搜索范围</span>
           <p className="search-local-scope-hint">仅搜索已同步到本机的邮件；缺少邮件时请先刷新。</p>
           {activeSearchScope.options.map((item) => (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="menuitemradio"
               aria-checked={item.id === activeSearchScope.effectiveScope}
@@ -229,7 +302,7 @@ export default function GlobalSearch({
               }}
  >
               {item.label}
-            </button>
+            </Button>
           ))}
         </div>
       </details>
@@ -238,23 +311,26 @@ export default function GlobalSearch({
       {showQuickChips && (
         <div
           ref={searchSuggestionPanelRef}
+          id={searchQuickChipsId}
           className="search-suggestion-panel search-quick-chips-panel"
           role="region"
           aria-label="快速筛选"
  >
           <span className="search-suggestion-title" aria-hidden="true">快捷语法过滤</span>
           <div className="search-quick-chips" role="group" aria-label="快捷语法过滤">
-            {QUICK_FILTER_CHIPS.map((chip) => (
-              <button
+            {QUICK_FILTER_CHIPS.map((chip, index) => (
+              <Button variant="inherit" size="auto"
+                ref={(node: HTMLButtonElement | null) => { quickChipRefs.current[index] = node; }}
                 type="button"
                 key={chip.id}
                 className="search-quick-chip"
                 onMouseDown={(event) => event.preventDefault()}
+                onKeyDown={handleQuickChipKeyDown}
                 onClick={() => applySuggestedSearch(chip.syntax.endsWith(':') ? chip.syntax : `${chip.syntax} `)}
  >
                 <span className="search-chip-label">{chip.label}</span>
                 <code className="search-chip-syntax">{chip.syntax}</code>
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -269,7 +345,7 @@ export default function GlobalSearch({
  >
           <span className="search-suggestion-title" aria-hidden="true">搜索方式</span>
           {searchSuggestions.map((item, index) => (
-            <button
+            <Button variant="inherit" size="auto"
               type="button"
               role="option"
               id={`${searchSuggestionListId}-${item.id}`}
@@ -283,7 +359,7 @@ export default function GlobalSearch({
               <span>
                 <strong>{item.label}</strong>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

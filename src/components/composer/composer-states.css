@@ -1,0 +1,82 @@
+/*
+ * Composer — 最小化 · 拖放 · 风控横幅 · 响应式
+ *
+ * Minimized layer, drag-and-drop affordances, the cross-account risk banner and the small-viewport rules that belong to this layer.
+ */
+
+/* 18. Minimized state ==================================================== */
+
+.composer-minimized-layer {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: var(--ui-z-composer);
+  width: min(440px, calc(100vw - 44px));
+  pointer-events: none;
+}
+
+.composer-minimized {
+  pointer-events: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-popover);
+}
+
+/* 19. Drag & drop ======================================================== */
+
+.composer .composer-body-field.drop-active {
+  background: var(--ui-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+
+/* Drop zone label is rendered by the React component. */
+
+/* 20. Risk banner ======================================================== */
+
+.composer-risk-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  border-bottom: 1px solid var(--ui-warning-border);
+  color: var(--ui-warning);
+  font-size: var(--ui-font-size-xs);
+  line-height: 1.5;
+}
+
+.composer-risk-banner > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--ui-warning);
+}
+
+.composer-risk-banner p {
+  margin: 0 0 4px;
+}
+
+.composer-risk-banner p:last-child {
+  margin-bottom: 0;
+}
+
+.composer-risk-banner strong {
+  font-weight: 600;
+}
+
+/* 21. Responsive ========================================================= */
+
+@media (max-width: 720px) {
+  .composer {
+    width: calc(100vw - 20px);
+    height: calc(100vh - 20px);
+    max-height: calc(100vh - 20px);
+  }
+
+.composer footer > span,
+  .composer .composer-footer-status > span {
+    display: none;
+  }
+
+.composer footer {
+    justify-content: flex-end;
+  }
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { Folder, FolderRole, MessageSummary } from './types';
-import { movableFoldersForBulk, movableFoldersForMessage } from './folderConfig';
+import { folderIconForRole, movableFoldersForBulk, movableFoldersForMessage } from './folderConfig';
 
 const folders: Folder[] = [
   { id: 1, account_id: 1, name: '收件箱', role: 'inbox', unread_count: 0, is_virtual: false },
@@ -56,5 +57,15 @@ describe('movable folder state', () => {
     const roles = movableFoldersForMessage(folders, message(1, 'inbox')).map((folder) => folder.role);
     expect(roles).not.toContain('drafts');
     expect(roles).not.toContain('outbox');
+  });
+});
+
+describe('folder icon semantics', () => {
+  it('distinguishes spam and custom folders from ordinary mail containers', () => {
+    const spam = renderToStaticMarkup(folderIconForRole('spam'));
+    const custom = renderToStaticMarkup(folderIconForRole('custom:42'));
+    expect(spam).toContain('tabler-icon-alert-triangle');
+    expect(custom).toContain('tabler-icon-folder');
+    expect(spam).not.toBe(custom);
   });
 });

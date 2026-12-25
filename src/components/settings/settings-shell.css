@@ -836,7 +836,7 @@ body[data-settings-window-platform='macos']
 }
 
 .settings-search-hit {
-  animation: settings-search-hit 600ms var(--ui-ease-standard);
+  animation: settings-search-hit var(--ui-motion-slow) var(--ui-ease-standard);
 }
 
 @keyframes settings-search-hit {

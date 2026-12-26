@@ -216,13 +216,6 @@
   line-height: 1.5;
 }
 
-.settings-modal .settings-toggle-grid,
-.settings-modal .settings-inline-fields {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .settings-modal .settings-identity-form {
   margin-top: 2px;
   padding-top: 14px;
@@ -977,10 +970,6 @@
   border-bottom: 1px solid var(--st-border);
 }
 
-.settings-modal .settings-provider-advanced-content .tool-panel {
-  margin: 0;
-}
-
 /* shadcn/Base UI Select: keep the same field geometry as shared settings
    controls. The settings foundation button reset is intentionally overridden
    for this primitive; its popup is portaled outside this surface.
@@ -1438,24 +1427,6 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 
-.settings-modal .settings-endpoint-grid,
-.settings-modal .settings-folder-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px;
-}
-
-.settings-modal .settings-endpoint-grid .st-data-row,
-.settings-modal .settings-folder-grid .st-data-row {
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-md);
-}
-
-.settings-modal .settings-diagnostic-panel textarea {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-}
-
 /* --- Settings confirmation dialogs --- */
 .contact-import-dialog .st-btn:focus-visible {
   outline: 2px solid var(--st-accent);
@@ -1717,78 +1688,8 @@
 }
 
 /* =====================================================================
- * Sync pages: schedule card, mailbox mapping, write validation.
+ * Sync pages: mailbox mapping, write validation.
  * ===================================================================== */
-
-.settings-modal .sync-schedule-card {
-  display: grid;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-md);
-  background: var(--st-surface-subtle);
-}
-
-.settings-modal .sync-schedule-card > div:first-child {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.settings-modal .sync-schedule-card > div:first-child span {
-  color: var(--st-text-secondary);
-  font-size: var(--st-font-size-secondary);
-}
-
-.settings-modal .sync-schedule-card > div:first-child strong {
-  color: var(--st-text);
-  font-size: var(--st-font-size-body);
-  font-weight: 600;
-}
-
-.settings-modal .sync-schedule-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.settings-modal .sync-schedule-metrics span {
-  padding: 3px 9px;
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-pill);
-  color: var(--st-text-secondary);
-  background: var(--st-surface);
-  font-size: var(--st-font-size-aux);
-}
-
-.settings-modal .sync-schedule-card > p {
-  margin: 0;
-  color: var(--st-text-secondary);
-  font-size: var(--st-font-size-secondary);
-  line-height: 1.5;
-}
-
-.settings-modal .sync-account-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.settings-modal .sync-account-strip span {
-  padding: 3px 9px;
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-pill);
-  color: var(--st-text-secondary);
-  background: var(--st-surface);
-  font-size: var(--st-font-size-aux);
-}
-
-.settings-modal .sync-account-strip span.active {
-  border-color: var(--st-accent);
-  color: var(--st-info);
-  background: var(--st-info-soft);
-}
 
 .settings-modal .settings-mailbox-groups {
   display: grid;
@@ -1949,24 +1850,6 @@
   background: transparent;
 }
 
-.settings-modal .settings-contact-create-header > span {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.settings-modal .settings-contact-create-header strong {
-  color: var(--st-text);
-  font-size: var(--st-font-size-body);
-  font-weight: 600;
-}
-
-.settings-modal .settings-contact-create-header small {
-  color: var(--st-text-secondary);
-  font-size: var(--st-font-size-secondary);
-  line-height: 1.45;
-}
-
 .settings-modal .settings-contact-create-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1981,26 +1864,6 @@
   height: 72px;
   min-height: 72px;
   resize: none;
-}
-
-.settings-modal .settings-contact-create-footer {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--st-border);
-}
-
-.settings-modal .settings-contact-create-footer .st-switch {
-  flex: 1 1 auto;
-  min-height: 42px;
-  padding: 4px 0;
-}
-
-.settings-modal .settings-contact-create-footer .st-btn {
-  flex: 0 0 auto;
 }
 
 .settings-modal .settings-contact-save-error {
@@ -2059,10 +1922,6 @@
 .settings-modal .settings-contact-list-summary-separator {
   margin-inline: 3px;
   color: var(--st-text-tertiary);
-}
-
-.settings-modal .settings-contact-merge-field .st-field-hint {
-  min-height: 18px;
 }
 
 /* Contact management keeps the list deliberately scan-friendly; editing lives
@@ -2275,18 +2134,6 @@
 
 .settings-modal .contact-tool-row .contact-alias-chips span {
   max-width: 140px;
-}
-
-.settings-modal .contact-merge-picker {
-  display: grid;
-  gap: 6px;
-  color: var(--st-text-secondary);
-  font-size: var(--st-font-size-secondary);
-  font-weight: 500;
-}
-
-.settings-modal .contact-merge-picker select {
-  width: 100%;
 }
 
 .settings-modal .settings-contacts-empty {
@@ -3216,45 +3063,6 @@
  * AI service & templates pages.
  * ===================================================================== */
 
-.settings-modal .ai-overview-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-sm);
-  background: var(--st-surface-subtle);
-}
-
-.settings-modal .ai-overview-icon {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border-radius: var(--st-radius-sm);
-  color: var(--st-info);
-  background: transparent;
-}
-
-.settings-modal .ai-overview-copy {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.settings-modal .ai-overview-copy strong {
-  color: var(--st-text);
-  font-size: var(--st-font-size-body);
-  font-weight: 600;
-}
-
-.settings-modal .ai-overview-copy small {
-  color: var(--st-text-secondary);
-  font-size: var(--st-font-size-secondary);
-  line-height: 1.5;
-}
-
 .settings-modal .settings-ai-config-area {
   display: grid;
   gap: 12px;
@@ -3313,85 +3121,6 @@
   color: var(--st-text-tertiary);
   font-size: var(--st-font-size-aux);
   line-height: 1.5;
-}
-
-.settings-modal .settings-ai-service-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.settings-modal .settings-ai-service-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 8px;
-}
-
-.settings-modal .settings-ai-service-option {
-  min-width: 0;
-  display: grid;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-md);
-  background: var(--st-surface);
-  box-shadow: none;
-  cursor: pointer;
-  transition: var(--ui-transition-short-bg-border-shadow-transform);
-}
-
-.settings-modal .settings-ai-service-option:hover {
-  border-color: var(--st-border-strong);
-  background: var(--st-surface-subtle);
-  box-shadow: none;
-}
-
-.settings-modal .settings-ai-service-option.active {
-  border-color: var(--st-accent);
-  background: var(--st-surface-subtle);
-  box-shadow: none;
-}
-
-.settings-modal .settings-ai-service-option input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.settings-modal .settings-ai-service-option > strong {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--st-text);
-  font-size: var(--st-font-size-body);
-  font-weight: 600;
-}
-
-.settings-modal .settings-ai-service-option > small {
-  color: var(--st-text-secondary);
-  font-size: var(--st-font-size-secondary);
-  line-height: 1.5;
-}
-
-.settings-modal .settings-ai-service-option .ai-service-check {
-  margin-left: auto;
-  color: var(--st-text-tertiary);
-}
-
-.settings-modal .settings-ai-service-option.active .ai-service-check {
-  color: var(--st-accent);
-}
-
-.settings-modal .ai-service-badge {
-  padding: 1px 6px;
-  border-radius: var(--st-radius-pill);
-  color: var(--st-warning);
-  background: var(--st-warning-soft);
-  font-size: var(--st-font-size-aux);
-  font-style: normal;
-  font-weight: 500;
 }
 
 .settings-modal .settings-ai-key-row {
@@ -3748,10 +3477,6 @@
 
 .settings-modal .settings-mcp-guide-actions {
   min-width: 0;
-}
-
-.settings-modal .settings-mcp-action-hint {
-  align-self: center;
 }
 
 .settings-modal .settings-mcp-prompt-panel {
@@ -4177,11 +3902,6 @@
 
 /* --- Responsive refinements --- */
 @media (max-width: 900px) {
-  .settings-modal .settings-toggle-grid,
-  .settings-modal .settings-inline-fields {
-    grid-template-columns: 1fr;
-  }
-
   .settings-modal .settings-identity-form,
   .settings-modal .st-identity-form {
     grid-template-columns: 1fr;
@@ -4297,15 +4017,6 @@
   .settings-modal .settings-contact-create-fields,
   .settings-modal .settings-contact-list-toolbar {
     grid-template-columns: 1fr;
-  }
-
-  .settings-modal .settings-contact-create-footer {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .settings-modal .settings-contact-create-footer .st-btn {
-    align-self: flex-end;
   }
 
   .settings-modal .settings-account-row-meta {

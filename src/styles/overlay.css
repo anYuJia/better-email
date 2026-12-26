@@ -5,10 +5,9 @@
  * heavy mail/account bootstrapping work (DeferredSurface). Purely a
  * transient layer: fixed, above the workspace, below dialogs.
  *
- * Layering uses the token scale in design-tokens.css (§9):
- *   --ui-z-sticky 20 · --ui-z-composer 1000 · --ui-z-overlay 1400 ·
- *   --ui-z-popover 2500 · --ui-z-chrome 3000 · --ui-z-scrollbar 3200 ·
- *   --ui-z-dialog / --ui-z-tooltip 10000 · --ui-z-toast 10001
+ * Layering uses the token scale in design-tokens.css (§9). This surface sits
+ * on --ui-z-overlay, above the workspace/composer layers and below menus,
+ * popovers, chrome, dialogs and toasts.
  */
 
 .deferred-overlay {

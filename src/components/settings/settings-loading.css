@@ -1,7 +1,7 @@
 .settings-loading-surface {
   position: fixed;
   inset: 0;
-  z-index: var(--z-dialog, 10000);
+  z-index: var(--ui-z-dialog);
   display: flex;
   flex-direction: column;
   background: var(--ui-surface);

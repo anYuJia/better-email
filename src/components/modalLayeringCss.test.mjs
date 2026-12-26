@@ -22,12 +22,29 @@ function readCss(relative) {
   return readFileSync(join(repoRoot, relative), 'utf8');
 }
 
+const designTokensCss = readCss('src/design-tokens.css');
+
+/** Resolves a declared z-index value: a literal, or a var(--ui-z-*) token. */
+function resolveZIndex(raw) {
+  const value = raw?.trim();
+  if (!value) return null;
+  const ref = /^var\(\s*(--[\w-]+)\s*\)$/.exec(value);
+  if (ref) {
+    const token = new RegExp(`${ref[1]}\\s*:\\s*(\\d+)`).exec(designTokensCss);
+    return token ? Number(token[1]) : null;
+  }
+  return /^\d+$/.test(value) ? Number(value) : null;
+}
+
 function extractZIndex(css, selector) {
   const pattern = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'g');
   let match;
   while ((match = pattern.exec(css)) !== null) {
-    const zIndex = /z-index\s*:\s*(\d+)/.exec(match[1]);
-    if (zIndex) return Number(zIndex[1]);
+    const zIndex = /z-index\s*:\s*([^;]+);/.exec(match[1]);
+    if (zIndex) {
+      const resolved = resolveZIndex(zIndex[1]);
+      if (resolved !== null) return resolved;
+    }
   }
   return null;
 }
@@ -71,7 +88,7 @@ describe('modal 层叠层级契约', () => {
       /body:has\(\.account-login-gate\) \.window-chrome[^{]*\{([^}]*)\}/,
     );
     expect(block).not.toBeNull();
-    expect(Number(/z-index\s*:\s*(\d+)/.exec(block[1])?.[1])).toBe(3000);
+    expect(resolveZIndex(/z-index\s*:\s*([^;]+);/.exec(block[1])?.[1])).toBe(3000);
   });
 
   it('联系人导入弹窗本身带 portal 遮罩类（contact-import-backdrop）', () => {

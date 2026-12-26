@@ -1,7 +1,7 @@
 .snooze-backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--ui-z-overlay, 160);
+  z-index: var(--ui-z-overlay);
   display: grid;
   place-items: center;
   padding: 16px;

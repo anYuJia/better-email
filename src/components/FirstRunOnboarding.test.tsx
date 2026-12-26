@@ -125,8 +125,8 @@ describe('FirstRunOnboarding', () => {
     const popup = content.closest('[data-slot="select-content"]');
     expect(popup).not.toBeNull();
     expect(dialog?.contains(content) ?? false).toBe(false);
-    // The shared positioner layer (z-[10050]) clears dialogs and the onboarding shell.
-    expect(popup?.parentElement?.className).toContain('z-[10050]');
+    // The shared positioner layer (--ui-z-select, 10050) clears dialogs and the onboarding shell.
+    expect(popup?.parentElement?.className).toContain('z-[var(--ui-z-select)]');
   });
 
   it('keeps the external sender warning and cross-account risk flags independent', async () => {

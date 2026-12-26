@@ -9,7 +9,7 @@
 .context-menu-surface {
   box-sizing: border-box;
   position: fixed;
-  z-index: 2400;
+  z-index: var(--ui-z-menu);
   width: min(var(--ui-menu-width), calc(100vw - 16px));
   max-height: var(--context-menu-max-height, min(460px, calc(100vh - 16px)));
   overflow-y: auto;

@@ -52,7 +52,8 @@ it('keeps the migrated source-owned kit small, Tabler-only and Base UI-backed', 
   expect(read('src/components/ui/input.tsx')).toContain('React.forwardRef');
   expect(read('src/components/ui/textarea.tsx')).toContain('React.forwardRef');
   expect(read('src/components/ui/switch.tsx')).toMatch(/data-\[indeterminate=true\]/);
-  expect(read('src/components/ui/select.tsx')).toContain('z-[10050]');
+  expect(read('src/components/ui/select.tsx')).toContain('z-[var(--ui-z-select)]');
+  expect(read('src/design-tokens.css')).toMatch(/--ui-z-select:\s*10050/);
   for (const file of ['checkbox.tsx', 'dialog.tsx', 'dropdown-menu.tsx', 'context-menu.tsx', 'tooltip.tsx']) {
     expect(files, `${file} is unused and should be added only when adopted`).not.toContain(file);
   }

@@ -1,7 +1,7 @@
 .composer-loading-layer {
   position: fixed;
   inset: 0;
-  z-index: var(--z-composer, 1000);
+  z-index: var(--ui-z-composer);
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;

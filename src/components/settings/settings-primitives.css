@@ -6,7 +6,6 @@
 
 .settings-shell {
   --settings-control-height: 34px;
-  --settings-icon-control-size: 32px;
   --settings-control-radius: var(--ui-radius-control);
 }
 

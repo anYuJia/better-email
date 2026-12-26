@@ -993,7 +993,7 @@
     top: var(--mobile-viewport-top, 0px);
     bottom: auto;
     height: var(--mobile-viewport-height, 100dvh);
-    z-index: 1000;
+    z-index: var(--ui-z-composer);
     align-items: stretch;
     justify-content: stretch;
     padding: 0;
@@ -1387,7 +1387,7 @@
 
   .mobile-settings-row:active {
     color: var(--ui-text);
-    background: var(--surface-active);
+    background: var(--quiet-row-selected);
   }
 
   .mobile-settings-row:focus-visible {

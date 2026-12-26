@@ -206,13 +206,9 @@ describe('settings portal contract — confirmation stays above the workspace', 
       rule.selector === '.dialog-backdrop'
     ));
     expect(portalRule).toBeDefined();
-    expect(portalRule.body).toMatch(/z-index:\s*10000/);
-  });
-});
-
-describe('settings de-AI contract — --st-shadow-card is none', () => {
-  it('--st-shadow-card is none', () => {
-    expect(settingsTokensCss).toMatch(/--st-shadow-card:\s*none/);
+    // The shared dialog layer token resolves to 10000 in design-tokens.css.
+    expect(portalRule.body).toMatch(/z-index:\s*var\(--ui-z-dialog\)/);
+    expect(readCss('src/design-tokens.css')).toMatch(/--ui-z-dialog:\s*10000/);
   });
 });
 

@@ -15,13 +15,12 @@
   --st-surface: var(--ui-surface);
   --st-surface-subtle: var(--ui-surface-muted);
   --st-surface-muted: var(--ui-surface-muted);
-  --st-surface-pressed: var(--surface-active);
+  --st-surface-pressed: var(--quiet-row-selected);
   --st-sidebar: var(--ui-sidebar);
 
   /* Borders */
   --st-border: var(--ui-border);
   --st-border-strong: var(--ui-border-strong);
-  --st-border-subtle: var(--ui-border);
   --st-header-border: var(--ui-border);
 
   /* Text hierarchy */
@@ -51,13 +50,6 @@
   --st-font-size-aux: var(--ui-font-size-aux);
   --st-font-size-card-title: var(--ui-font-size-section);
   --st-font-size-page-title: var(--ui-font-size-title);
-  --st-space-1: 4px;
-  --st-space-2: 8px;
-  --st-space-3: 12px;
-  --st-space-4: 16px;
-  --st-space-5: 20px;
-  --st-space-6: 24px;
-  --st-space-7: 32px;
 
   /* Geometry follows the application scale instead of maintaining a second
      Settings-only radius system. */
@@ -66,12 +58,8 @@
   --st-radius-lg: var(--ui-radius-panel);
   --st-radius-modal: var(--ui-radius-modal);
   --st-radius-pill: var(--ui-radius-pill);
-  /* Settings popovers follow the global panel radius; the alias remains
-     scoped to Settings so the application radius scale stays authoritative. */
-  --ui-radius-popover: var(--ui-radius-panel);
 
   /* Shadows: only transient layers get elevation */
-  --st-shadow-card: none;
   --st-shadow-float: var(--ui-shadow-popover);
   --st-shadow-modal: var(--ui-shadow-float);
   /* Small lift for interactive controls (switch knobs, clickable picker
@@ -84,15 +72,12 @@
   /* Controls */
   --st-control-height: var(--ui-control-height);
   --st-control-height-mobile: var(--ui-control-height-touch);
-  --st-focus-ring: none;
   --st-focus-border: var(--color-focus);
   --st-focus-outline: var(--ui-focus-outline);
 
   /* Layout constants */
   --st-sidebar-width: 236px;
   --st-content-max-width: 760px;
-  --st-breakpoint-narrow: 900px;
-  --st-breakpoint-mobile: 640px;
 }
 
 /*

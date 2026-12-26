@@ -425,9 +425,13 @@ describe('message list de-AI contract — selection states are distinguishable',
 
 describe('message list de-AI contract — toolbar is a tool bar, not a SaaS header', () => {
   it('toolbar uses opaque --ui-list surface, not glass', () => {
-    const blocks = extractBlock(messageListCss, '.toolbar');
+    // The opaque surface lives on the authoritative .app-shell .toolbar rule.
+    const blocks = extractBlock(messageListCss, '.app-shell .toolbar');
     expect(blocks.length).toBeGreaterThan(0);
     expect(blocks[0]).toMatch(/background:\s*var\(--ui-list\)/);
+    const baseBlocks = extractBlock(messageListCss, '.toolbar');
+    expect(baseBlocks.length).toBeGreaterThan(0);
+    expect(baseBlocks[0]).toMatch(/backdrop-filter:\s*none/);
   });
 
   it('search-box height is 36-40px with small radius', () => {

@@ -7,7 +7,7 @@
 .account-login-gate {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: var(--ui-z-gate);
   display: grid;
   place-items: center;
   padding: 20px;

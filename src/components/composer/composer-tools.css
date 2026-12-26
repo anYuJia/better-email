@@ -70,7 +70,7 @@
 
 .composer-advanced-popover {
   position: fixed;
-  z-index: 1300;
+  z-index: var(--ui-z-composer-flyout);
   width: min(360px, calc(100vw - 24px));
   max-height: min(520px, calc(var(--mobile-viewport-height, 100dvh) - 24px));
   display: grid;

@@ -180,7 +180,7 @@ describe('reader empty state contract', () => {
 
 describe('reader de-AI contract — subject is a heading, not a hero', () => {
   it('subject h1 is bounded to 22-24px on desktop and 22px on mobile', () => {
-    const heading = parseRules(readerCss).find((r) => r.selector === '.reader-header h1');
+    const heading = parseRules(readerCss).find((r) => r.selector === '.app-shell .reader-header h1');
     expect(heading).toBeDefined();
     expect(heading.body).toMatch(/font-size:\s*clamp\(22px,\s*[^,]+,\s*24px\)/);
     const mobileHeadings = parseRules(productCss).filter((r) =>
@@ -191,7 +191,7 @@ describe('reader de-AI contract — subject is a heading, not a hero', () => {
   });
 
   it('subject h1 keeps a readable 600 weight without a compressed long-title rhythm', () => {
-    const heading = parseRules(readerCss).find((r) => r.selector === '.reader-header h1');
+    const heading = parseRules(readerCss).find((r) => r.selector === '.app-shell .reader-header h1');
     expect(heading).toBeDefined();
     expect(extractDecl(heading.body, 'font-weight')).toBe(600);
     expect(heading.body).toMatch(/line-height:\s*1\.35\s*;/);

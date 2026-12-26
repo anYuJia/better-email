@@ -104,20 +104,29 @@ describe('FirstRunOnboarding', () => {
     // 默认值保持 10 秒
     expect(screen.getByRole('combobox', { name: '撤销发送延迟' }).textContent).toContain('10 秒（推荐）');
     fireEvent.click(screen.getByRole('combobox', { name: '撤销发送延迟' }));
-    fireEvent.click(screen.getByRole('option', { name: '30 秒' }));
+    const option = await screen.findByRole('option', { name: '30 秒' });
+    fireEvent.pointerEnter(option, { pointerType: 'mouse' });
+    fireEvent.pointerDown(option, { pointerType: 'mouse' });
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
 
     await waitFor(() => {
       expect(onSendUndoDelayChange).toHaveBeenCalledWith(30);
     });
   });
 
-  it('raises the onboarding select menu above the onboarding portal', () => {
+  it('ports the onboarding select menu above the onboarding surface', async () => {
     renderOnboarding();
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
 
     fireEvent.click(screen.getByRole('combobox', { name: '撤销发送延迟' }));
-    const listbox = screen.getByRole('listbox');
-    expect((listbox as HTMLElement).style.zIndex).toBe('2550');
+    const content = await screen.findByRole('listbox');
+    const dialog = document.querySelector('.first-run-onboarding, [role="dialog"]');
+    const popup = content.closest('[data-slot="select-content"]');
+    expect(popup).not.toBeNull();
+    expect(dialog?.contains(content) ?? false).toBe(false);
+    // The shared positioner layer (--ui-z-select, 10050) clears dialogs and the onboarding shell.
+    expect(popup?.parentElement?.className).toContain('z-[var(--ui-z-select)]');
   });
 
   it('keeps the external sender warning and cross-account risk flags independent', async () => {

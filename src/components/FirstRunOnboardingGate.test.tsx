@@ -32,6 +32,19 @@ function newAccount(overrides: Partial<Account> = {}): Account {
   };
 }
 
+const designTokensCss = readFileSync(join(root, 'design-tokens.css'), 'utf8');
+
+/** jsdom keeps `var(--ui-z-*)` unresolved, so resolve the token value here. */
+function computedZIndex(element: Element): number | null {
+  const raw = window.getComputedStyle(element).zIndex?.trim() ?? '';
+  const ref = /^var\(\s*(--[\w-]+)\s*\)$/.exec(raw);
+  if (ref) {
+    const token = new RegExp(`${ref[1]}\\s*:\\s*(\\d+)`).exec(designTokensCss);
+    return token ? Number(token[1]) : null;
+  }
+  return /^\d+$/.test(raw) ? Number(raw) : null;
+}
+
 /** 注入真实级联 CSS，使 jsdom 可计算弹层 z-index 与焦点相关样式。 */
 function injectLayerCss() {
   for (const file of [
@@ -108,7 +121,7 @@ describe('FirstRunOnboarding gate', () => {
     expect(backdrop).not.toBeNull();
     expect(underlying?.hasAttribute('inert')).toBe(true);
     expect(underlying?.getAttribute('aria-hidden')).toBe('true');
-    expect(window.getComputedStyle(backdrop!).zIndex).toBe('2500');
+    expect(computedZIndex(backdrop!)).toBe(2500);
   });
 
   it('keeps the real WindowChrome clickable (not inert) during onboarding', () => {
@@ -194,9 +207,9 @@ describe('FirstRunOnboarding gate', () => {
     const importBackdrop = document.querySelector('.contact-import-backdrop');
     const onboardingBackdrop = document.querySelector('.first-run-onboarding-backdrop');
     expect(importBackdrop).not.toBeNull();
-    expect(window.getComputedStyle(importBackdrop!).zIndex).toBe('2600');
-    expect(Number(window.getComputedStyle(importBackdrop!).zIndex))
-      .toBeGreaterThan(Number(window.getComputedStyle(onboardingBackdrop!).zIndex));
+    expect(computedZIndex(importBackdrop!)).toBe(2600);
+    expect(computedZIndex(importBackdrop!)!)
+      .toBeGreaterThan(computedZIndex(onboardingBackdrop!)!);
 
     // 二级模态会先可见，再由用户选择文件。外层引导对鼠标、Tab 与
     // 辅助技术均不可用，避免原生文件选择返回时“没有反应”的错觉。

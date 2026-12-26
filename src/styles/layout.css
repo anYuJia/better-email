@@ -91,13 +91,6 @@
  * plus a 4px overhang on each side. Hover/drag lifts the line to the accent
  * colour only — no glow, no shadow. */
 
-.pane-resizer {
-  width: 1px;
-  min-width: 1px;
-  background: var(--ui-border);
-  opacity: 1;
-}
-
 .pane-resizer:hover {
   background: var(--ui-border-strong);
   opacity: 1;

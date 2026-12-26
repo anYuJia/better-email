@@ -16,19 +16,21 @@
  *
  * Scales (complete, ordered — pick the nearest step, never invent one):
  *   Font size   2xs 11 · xs 12 · sm 13 · base 14 · lg 15 · xl 16 ·
- *               2xl 18 · 3xl 20 · 4xl 22 · 5xl 24 · 6xl 28      (px)
+ *               2xl 18 · 3xl 20 · 4xl 22 · 5xl 24               (px)
  *   Line height none 1 · tight 1.25 · compact 1.4 · base 1.45 ·
  *               body 1.55 · reader 1.6
- *   Weight      regular 400 · medium 500 · semibold 600 · bold 700
- *   Space       0 · 1 4 · 2 8 · 3 12 · 4 16 · 5 20 · 6 24 · 7 32 ·
- *               8 40 · 9 48 · 10 64                        (px)
+ *   Weight      medium 500 · semibold 600
+ *   Space       1 4 · 2 8 · 3 12 · 4 16 · 5 20 · 6 24 · 7 32 · 8 40 (px)
  *   Radius      xs 4 · sm 6 · control 8 · panel 10 · modal 12 · pill 999 (px)
  *   Shadow      none · subtle · popover · float · tooltip  (transient only)
  *   Motion      instant 80 · fast 120 · hover 160 · normal 180 · settle 220 ·
  *               slow 240 · spin 800 · loop 1600                (ms)
- *   Layer       base 0 · sticky 20 · composer 1000 · overlay 1400 · popover 2500 ·
- *               chrome 3000 · scrollbar 3200 · dialog 10000 · tooltip 10000 ·
- *               toast 10001
+ *   Layer       composer 1000 · dropdown 1000 · composer-popover 1250 ·
+ *               composer-flyout 1300 · overlay 1400 · gate 2000 · menu 2400 ·
+ *               popover / onboarding 2500 · contact-portal 2600 ·
+ *               image-preview 2700 · chrome 3000 · scrollbar 3200 ·
+ *               dialog / tooltip 10000 · toast 10001 · toast-raised 10002 ·
+ *               select 10050
  */
 
 :root {
@@ -43,7 +45,6 @@
   --primitive-hue-paper: 255;
   --primitive-hue-accent: 161;
   --primitive-hue-success: 152;
-  --primitive-hue-info: 250;
   --primitive-hue-warning: 78;
   --primitive-hue-danger: 29;
 
@@ -81,9 +82,6 @@
   --color-accent-soft: oklch(0.956 0.021 var(--primitive-hue-accent));
   --color-success: oklch(0.5 0.13 var(--primitive-hue-success));
   --color-success-soft: oklch(0.95 0.035 var(--primitive-hue-success));
-  --color-info: oklch(0.48 0.14 var(--primitive-hue-info));
-  --color-info-soft: oklch(0.96 0.025 var(--primitive-hue-info));
-  --color-info-border: oklch(0.86 0.05 var(--primitive-hue-info));
   --color-warning: oklch(0.52 0.12 var(--primitive-hue-warning));
   --color-warning-soft: oklch(0.976 0.020 var(--primitive-hue-warning));
   --color-warning-border: oklch(0.895 0.038 var(--primitive-hue-warning));
@@ -134,7 +132,6 @@
   --ui-font-size-3xl: 20px;
   --ui-font-size-4xl: 22px;
   --ui-font-size-5xl: 24px;
-  --ui-font-size-6xl: 28px;
 
   /* Role aliases — existing sheets read these; the ladder above is canonical. */
   --ui-font-size-aux: var(--ui-font-size-xs);
@@ -145,10 +142,8 @@
   --ui-font-size-section: var(--ui-font-size-xl);
   --ui-font-size-title: var(--ui-font-size-5xl);
 
-  --ui-font-weight-regular: 400;
   --ui-font-weight-medium: 500;
   --ui-font-weight-semibold: 600;
-  --ui-font-weight-bold: 700;
 
   --ui-line-height-none: 1;
   --ui-line-height-tight: 1.25;
@@ -164,7 +159,6 @@
   /* ---------------------------------------------------------------------
    * 4 · Space ladder (4px rhythm)
    * --------------------------------------------------------------------- */
-  --ui-space-0: 0;
   --ui-space-1: 4px;
   --ui-space-2: 8px;
   --ui-space-3: 12px;
@@ -173,8 +167,6 @@
   --ui-space-6: 24px;
   --ui-space-7: 32px;
   --ui-space-8: 40px;
-  --ui-space-9: 48px;
-  --ui-space-10: 64px;
 
   /* Empty / loading placeholders: one padding + measure shared by every pane
      (EmptyState.tsx uses these instead of per-sheet literals). */
@@ -193,9 +185,6 @@
    * 32px tall, the default tier is 36px, comfortable 40px, touch 44px.
    * --------------------------------------------------------------------- */
   --ui-icon-stroke: 1.75;
-  --ui-icon-size: 18px;
-  --ui-icon-size-compact: 16px;
-  --ui-icon-size-touch: 20px;
   --ui-control-height-dense: 32px;
   --ui-control-height: 36px;
   --ui-control-height-comfortable: 40px;
@@ -240,8 +229,6 @@
   --ui-shadow-popover: 0 1px 2px oklch(0.2 0 var(--primitive-hue-neutral) / 0.07), 0 4px 14px oklch(0.2 0 var(--primitive-hue-neutral) / 0.09);
   --ui-shadow-float: 0 2px 4px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.07), 0 18px 44px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.12);
   --ui-shadow-tooltip: 0 1px 2px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.10), 0 5px 14px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.14);
-  /* Drawer edge (mobile mailbox sheet) — horizontal elevation, not a page card. */
-  --ui-shadow-drawer: 10px 0 28px oklch(0.2 0.02 var(--primitive-hue-neutral) / 0.10);
 
   /* Legacy name kept for the many `box-shadow: var(--ui-box-shadow-none)`
      resets; it is the same as --ui-shadow-none. */
@@ -324,19 +311,28 @@
   --ui-animation-spinner: ui-spin var(--ui-motion-spin) linear infinite;
 
   /* ---------------------------------------------------------------------
-   * 9 · Layering — only these global layers are names; the 1–80 range stays
-   * local to the component that stacks it.
+   * 9 · Layering — only these global layers are named; the 1–80 range stays
+   * local to the component that stacks it. Anything at or above 1000 must
+   * consume one of these tokens (enforced by cssContract.test.mjs).
    * --------------------------------------------------------------------- */
-  --ui-z-base: 0;
-  --ui-z-sticky: 20;
   --ui-z-composer: 1000;
+  --ui-z-dropdown: 1000;
+  --ui-z-composer-popover: 1250;
+  --ui-z-composer-flyout: 1300;
   --ui-z-overlay: 1400;
+  --ui-z-gate: 2000;
+  --ui-z-menu: 2400;
   --ui-z-popover: 2500;
+  --ui-z-onboarding: 2500;
+  --ui-z-contact-portal: 2600;
+  --ui-z-image-preview: 2700;
   --ui-z-chrome: 3000;
   --ui-z-scrollbar: 3200;
   --ui-z-dialog: 10000;
   --ui-z-tooltip: 10000;
   --ui-z-toast: 10001;
+  --ui-z-toast-raised: 10002;
+  --ui-z-select: 10050;
 
   /* ---------------------------------------------------------------------
    * 10 · Semantic UI aliases — what component CSS consumes.
@@ -365,13 +361,9 @@
   --ui-text-on-accent: var(--color-text-on-accent);
   --ui-success: var(--color-success);
   --ui-success-bg: var(--color-success-soft);
-  --ui-info: var(--color-info);
-  --ui-info-bg: var(--color-info-soft);
-  --ui-info-border: var(--color-info-border);
   --ui-danger: var(--color-danger);
   --ui-danger-hover: var(--color-danger-hover);
   --ui-danger-bg: var(--color-danger-soft);
-  --ui-text-danger: var(--ui-danger);
   --ui-warning: var(--color-warning);
   --ui-warning-bg: var(--color-warning-soft);
   --ui-warning-border: var(--color-warning-border);
@@ -408,13 +400,6 @@
   --quiet-row-hover: var(--color-surface-hover);
   --quiet-row-selected: var(--color-surface-selected);
 
-  /* ---------------------------------------------------------------------
-   * 12 · Legacy compatibility — names still read outside the token layer
-   * (settings-tokens.css, component loading sheets). Do not add to this list.
-   * --------------------------------------------------------------------- */
-  --surface-active: var(--quiet-row-selected);
-  --z-composer: var(--ui-z-composer);
-  --z-dialog: var(--ui-z-dialog);
 }
 
 /*
@@ -455,9 +440,6 @@
   --color-accent-soft: oklch(0.32 0.03 var(--primitive-hue-accent));
   --color-success: oklch(0.74 0.13 var(--primitive-hue-success));
   --color-success-soft: oklch(0.3 0.045 var(--primitive-hue-success));
-  --color-info: oklch(0.78 0.10 var(--primitive-hue-info));
-  --color-info-soft: oklch(0.30 0.035 var(--primitive-hue-info));
-  --color-info-border: oklch(0.45 0.07 var(--primitive-hue-info));
   --color-warning: oklch(0.76 0.12 var(--primitive-hue-warning));
   --color-warning-soft: oklch(0.29 0.018 var(--primitive-hue-warning));
   --color-warning-border: oklch(0.47 0.045 var(--primitive-hue-warning));

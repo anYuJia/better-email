@@ -8,9 +8,7 @@
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  /* Contract-pinned literal (settingsDeAiContract reads 10000); equal to
-     --ui-z-dialog. */
-  z-index: 10000;
+  z-index: var(--ui-z-dialog);
   display: flex;
   align-items: center;
   justify-content: center;

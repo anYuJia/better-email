@@ -110,7 +110,7 @@ function SelectContent({
         alignItemWithTrigger={alignItemWithTrigger}
         /* Portals live outside the settings workspace (z-index 200) and must
            also clear dialogs (10000), like every other first-party menu. */
-        className="isolate z-[10050]"
+        className="isolate z-[var(--ui-z-select)]"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"

@@ -7,7 +7,7 @@
 .first-run-onboarding-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 2500;
+  z-index: var(--ui-z-onboarding);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -191,6 +191,28 @@
 .onboarding-field > span {
   color: var(--ui-text-secondary);
   font-size: var(--ui-font-size-secondary);
+}
+
+/* Shared Base UI select inside onboarding keeps the compact field trigger. */
+.onboarding-field > .onboarding-select-trigger {
+  align-self: flex-start;
+  width: fit-content;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-size: var(--ui-font-size-body);
+}
+
+.onboarding-field > .onboarding-select-trigger:hover,
+.onboarding-field > .onboarding-select-trigger[data-popup-open] {
+  border-color: var(--ui-border-strong);
+}
+
+.onboarding-field > .onboarding-select-trigger[data-popup-open] {
+  background: var(--ui-surface-muted);
 }
 
 /* ── Security step ──────────────────────────────────────────────── */

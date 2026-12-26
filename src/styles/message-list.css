@@ -39,7 +39,6 @@
   overflow: hidden;
   border: 0;
   border-inline: 0;
-  background: var(--ui-list);
   box-shadow: var(--ui-box-shadow-none);
   backdrop-filter: none;
 }
@@ -143,8 +142,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 0;
-  background: var(--ui-list);
   backdrop-filter: none;
 }
 
@@ -240,8 +237,6 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 40px;
-  height: 40px;
   padding: 0 11px;
   border: 0;
   border-radius: var(--ui-radius-control);
@@ -292,9 +287,6 @@
 }
 
 .search-scope-menu > summary {
-  min-width: 56px;
-  min-height: 40px;
-  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -308,11 +300,6 @@
   font-weight: 500;
   white-space: nowrap;
   box-shadow: var(--ui-box-shadow-none);
-}
-
-.search-scope-menu > summary:hover {
-  color: var(--ui-text);
-  background: var(--quiet-row-hover);
 }
 
 .search-scope-menu > summary::after {
@@ -331,10 +318,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.search-scope-menu > summary svg {
-  color: var(--ui-text-tertiary);
 }
 
 .app-shell .search-scope-menu > summary {
@@ -496,7 +479,6 @@
   gap: 4px;
   overflow: visible;
   border-bottom: 1px solid var(--ui-border);
-  background: var(--workspace-toolbar);
   container-type: inline-size;
   container-name: mail-list-toolbar;
 }
@@ -508,17 +490,6 @@
 }
 
 /* The folder is the pane heading; counts and active filters remain metadata. */
-.list-summary {
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-}
-
-.app-shell .list-summary {
-  gap: 9px;
-}
-
 .list-folder-title {
   flex: 0 1 auto;
   min-width: 0;
@@ -537,10 +508,7 @@
 .list-summary span {
   max-width: 100px;
   overflow: hidden;
-  color: var(--ui-text-tertiary);
   background: transparent;
-  font-size: var(--ui-font-size-meta);
-  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -569,18 +537,11 @@
 
 /* Control group: mode toggle + filter + sort. */
 .list-control-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
-}
-
-.app-shell .list-control-actions {
-  gap: 6px;
 }
 
 .list-control-actions > button,
@@ -745,11 +706,11 @@
 
 .app-shell .compact-menu[open] {
   position: relative;
-  z-index: 2400;
+  z-index: var(--ui-z-menu);
 }
 
 .app-shell .compact-menu[open] > div {
-  z-index: 2500;
+  z-index: var(--ui-z-popover);
 }
 
 /* ---------------------------------------------------------------------------
@@ -760,13 +721,10 @@
  * ------------------------------------------------------------------------- */
 
 .bulk-toolbar {
-  min-height: 38px;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 7px 10px;
-  border-bottom: 1px solid var(--ui-border);
-  background: var(--ui-surface-muted);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -780,12 +738,9 @@
   padding: 0 10px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface);
-  color: var(--ui-text-secondary);
   font-size: var(--ui-font-size-xs);
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--ui-box-shadow-none);
 }
 
 .bulk-toolbar .compact-menu > summary {
@@ -797,11 +752,6 @@
   background: var(--ui-surface);
   font-size: var(--ui-font-size-xs);
   font-weight: 500;
-}
-
-.bulk-toolbar button:hover:not(:disabled) {
-  color: var(--ui-text);
-  background: var(--quiet-row-hover);
 }
 
 .app-shell .bulk-toolbar {
@@ -1204,15 +1154,6 @@
   z-index: 2;
 }
 
-.message-card:hover .message-leading,
-.message-card:has(.message-card-main:focus-visible) .message-leading,
-.message-card:has(.message-select:focus-within) .message-leading,
-.message-card:has(.message-select input:checked) .message-leading,
-.message-card.is-selected .message-leading {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .app-shell .message-card .message-leading {
   opacity: 1;
 }
@@ -1279,82 +1220,15 @@
 }
 
 /* Checkbox swaps into the exact same leading slot as the avatar */
-.message-select {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
-  z-index: 3;
-  opacity: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  transition: opacity var(--ui-motion-fast) var(--ui-ease-standard);
-}
-
-.message-card:hover .message-select,
-.message-card:has(.message-card-main:focus-visible) .message-select,
-.message-card:has(.message-select:focus-within) .message-select,
-.message-card:has(.message-select input:checked) .message-select,
-.message-card.is-selected .message-select {
-  opacity: 1;
-  pointer-events: auto;
-}
-
 .message-select input {
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
-  min-height: 18px;
-  max-width: 18px;
-  max-height: 18px;
   margin: 0;
   padding: 0;
   -webkit-appearance: none;
   appearance: none;
   display: grid;
   place-items: center;
-  border: 1.5px solid var(--ui-border-strong);
   /* Contract-pinned literal (MessageListCardSummary.test reads 4px). */
-  border-radius: 4px;
-  background: var(--ui-surface);
-  box-shadow: var(--ui-box-shadow-none);
-  cursor: pointer;
-  transition: var(--ui-transition-fast-color-background-border);
-}
-
-.message-select input:hover:not(:checked) {
-  border-color: var(--ui-accent);
-}
-
-.message-select input::before {
-  content: "";
-  width: 8px;
-  height: 4.5px;
-  border: solid var(--ui-text-on-accent);
-  border-width: 0 0 2px 2px;
-  transform: translateY(-1px) rotate(-45deg) scale(0);
-  transform-origin: center;
-  transition: var(--ui-transition-transform-fast);
-}
-
-.message-select input:checked {
-  border-color: var(--ui-accent);
-  background: var(--ui-accent);
-  box-shadow: var(--ui-box-shadow-none);
-}
-
-.message-select input:checked::before {
-  transform: translateY(-1px) rotate(-45deg) scale(1);
-}
-
-.message-select input:focus-visible {
-  outline: var(--ui-focus-outline);
-  outline-offset: 2px;
-  box-shadow: var(--ui-focus-ring);
 }
 
 .app-shell .message-select {
@@ -1478,9 +1352,6 @@
   font-size: var(--ui-font-size-body);
   line-height: 1.2;
   font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .sender.unread {
@@ -1499,9 +1370,6 @@
   font-size: var(--ui-font-size-secondary);
   font-weight: 400;
   line-height: 1.28;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .subject.unread {
@@ -1514,14 +1382,12 @@
   margin: 0;
   width: 100%;
   max-width: 100%;
-  color: var(--ui-text-tertiary);
   font-size: var(--ui-font-size-meta);
   line-height: 1.35;
 }
 
 .message-card time {
   flex: 0 0 auto;
-  color: var(--ui-text-tertiary);
   font-variant-numeric: tabular-nums;
   font-size: var(--ui-font-size-aux);
   font-weight: 400;
@@ -1744,15 +1610,6 @@
 /* Current (.is-current) = reader-open row: accent-tinted surface plus the
  * 2px accent leading bar drawn by .is-current::before — the same "leading
  * indicator" language the sidebar's selected folder uses. */
-.message-card.is-current,
-.message-card.is-current:hover,
-.message-card.is-unread.is-current,
-.message-card.is-unread.is-current:hover {
-  border-color: transparent;
-  background: var(--quiet-row-selected);
-  box-shadow: var(--ui-box-shadow-none);
-}
-
 .app-shell .message-card.is-current,
 .app-shell .message-card.is-current:hover,
 .app-shell .message-card.is-unread.is-current,
@@ -2542,7 +2399,7 @@
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  z-index: 2500;
+  z-index: var(--ui-z-popover);
   width: max-content;
   min-width: 140px;
   max-width: min(var(--ui-dropdown-max-width), calc(100vw - 24px));
@@ -2840,7 +2697,7 @@
   box-sizing: border-box;
   position: fixed;
   inset: 0;
-  z-index: 10000;
+  z-index: var(--ui-z-dialog);
   display: flex;
   align-items: center;
   justify-content: center;

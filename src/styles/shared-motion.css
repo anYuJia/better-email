@@ -23,7 +23,6 @@
  * historic per-surface speeds were collapsed onto it in the token layer.
  */
 .ui-spinner {
-  --ui-spinner-duration: var(--ui-motion-spin);
   animation: var(--ui-animation-spinner);
 }
 
@@ -34,12 +33,10 @@
 .reader-translation-spinner,
 .account-login-spinner,
 .deferred-spinner {
-  --ui-spinner-duration: var(--ui-motion-spin);
   animation: var(--ui-animation-spinner);
 }
 
 .settings-page-loading::before {
-  --ui-spinner-duration: var(--ui-motion-spin);
   animation: var(--ui-animation-spinner);
 }
 

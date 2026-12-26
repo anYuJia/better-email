@@ -16,7 +16,6 @@ import type {
 import type { SettingsAccountValueChange, SettingsAccountValues } from './accountScopeTypes';
 import AccountScopeRequired from './shared/AccountScopeRequired';
 import DetachedPendingSettings from './DetachedPendingSettings';
-import { CustomSelect } from './accounts/CustomSelect';
 import {
   Select,
   SelectContent,
@@ -48,6 +47,8 @@ type SyncOperationsSettingsProps = {
 };
 
 const mixedSyncOption = { value: MIXED_ACCOUNT_SETTING_VALUE, label: '多个值' };
+/** Base UI Select has no empty-string item value: this sentinel means "do not sync". */
+const NO_LOCAL_FOLDER = '__none__';
 
 const systemRoleOrder = new Map([
   ['inbox', 0],
@@ -277,23 +278,38 @@ export default function SyncOperationsSettings({
                         <MailboxName mailbox={mailbox} />
                         <div className="settings-mailbox-map-actions">
                           {customFolders.length > 0 && (
-                            <CustomSelect
-                              dense
-                              className="settings-mailbox-target-select"
-                              ariaLabel={`选择 ${imapMailboxDisplayName(mailbox)} 的本地文件夹`}
-                              value={mailbox.local_folder_id ? String(mailbox.local_folder_id) : ''}
-                              options={[
-                                { value: '', label: '不进行同步' },
+                            <Select
+                              items={[
+                                { value: NO_LOCAL_FOLDER, label: '不进行同步' },
                                 ...customFolders.map((folder) => ({
                                   value: String(folder.id),
                                   label: folder.name,
                                 })),
                               ]}
-                              onChange={(nextValue) => {
-                                const nextFolderId = Number(nextValue);
+                              value={mailbox.local_folder_id ? String(mailbox.local_folder_id) : NO_LOCAL_FOLDER}
+                              onValueChange={(nextValue) => {
+                                if (!nextValue) return;
+                                const nextFolderId = nextValue === NO_LOCAL_FOLDER ? 0 : Number(nextValue);
                                 onMapImapMailbox(mailbox, nextFolderId > 0 ? nextFolderId : null);
                               }}
- />
+                            >
+                              <SelectTrigger
+                                size="sm"
+                                className="settings-select-trigger settings-select-trigger--compact settings-mailbox-target-select"
+                                aria-label={`选择 ${imapMailboxDisplayName(mailbox)} 的本地文件夹`}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent
+                                className="settings-select-content"
+                                alignItemWithTrigger={false}
+                              >
+                                <SelectItem value={NO_LOCAL_FOLDER}>不进行同步</SelectItem>
+                                {customFolders.map((folder) => (
+                                  <SelectItem key={folder.id} value={String(folder.id)}>{folder.name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           )}
                           {!mailbox.local_folder_id && (
                             <SettingsButton

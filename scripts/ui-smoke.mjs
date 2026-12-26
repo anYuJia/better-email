@@ -2774,13 +2774,13 @@ async function main() {
     await captureScreenshot(cdp, 'settings-sync-desktop');
     await waitForExpression(cdp, "document.querySelector('[data-imap-mailbox=\"Projects/Alpha\"]')?.innerText.includes('未同步') && !document.querySelector('.mailbox-grid, .mailbox-map-card')");
     await clickButton(cdp, '创建并同步', "document.querySelector('[data-imap-mailbox=\"Projects/Alpha\"]')");
-    await waitForExpression(cdp, "document.querySelector('[data-imap-mailbox=\"Projects/Alpha\"]')?.innerText.includes('等待同步') && document.querySelector('.custom-select-summary[aria-label=\"选择 Projects/Alpha 的本地文件夹\"]')");
+    await waitForExpression(cdp, "document.querySelector('[data-imap-mailbox=\"Projects/Alpha\"]')?.innerText.includes('等待同步') && document.querySelector('[data-slot=\"select-trigger\"][aria-label=\"选择 Projects/Alpha 的本地文件夹\"]')");
     await clickButton(cdp, '同步邮件', "document.querySelector('.settings-page[data-settings-page=\"sync\"]')");
     await waitForExpression(cdp, "document.body.innerText.includes('4 个已映射文件夹')");
     await openSettingsSection(cdp, '通用', 'general', '.settings-page[data-settings-page="general"]');
     await waitForExpression(cdp, "document.body.innerText.includes('只提醒 VIP') && document.body.innerText.includes('免打扰') && !document.body.innerText.includes('账号通知优先级') && !document.querySelector('.notification-account-grid')");
     await openSettingsSection(cdp, '隐私与安全', 'privacy', '.settings-page[data-settings-page="privacy"]');
-    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"privacy\"]')?.innerText.includes('允许加载远程图片') && document.querySelector('.settings-page[data-settings-page=\"privacy\"]')?.innerText.includes('提示外部发件人') && !document.querySelector('.settings-page[data-settings-page=\"privacy\"] .custom-select-summary[aria-label=\"配置账号\"]')");
+    await waitForExpression(cdp, "document.querySelector('.settings-page[data-settings-page=\"privacy\"]')?.innerText.includes('允许加载远程图片') && document.querySelector('.settings-page[data-settings-page=\"privacy\"]')?.innerText.includes('提示外部发件人') && !document.querySelector('.settings-page[data-settings-page=\"privacy\"] [data-slot=\"select-trigger\"][aria-label=\"配置账号\"]')");
     await openSettingsSection(cdp, '数据与存储', 'backup', '.settings-page[data-settings-page="backup"]');
     await waitForExpression(cdp, "document.querySelector('[data-storage-total]')?.textContent !== '—' && document.querySelector('[data-storage-reclaimable]')?.textContent.includes('MB') && ![...document.querySelectorAll('.settings-storage-actions button')].find((item) => item.textContent.includes('清理缓存'))?.disabled");
     await waitForSettingsPageStable(cdp);

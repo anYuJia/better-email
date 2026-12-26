@@ -7,7 +7,7 @@
 .account-login-gate {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: var(--ui-z-gate);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -84,7 +84,8 @@
 }
 
 .account-login-field > input,
-.account-login-input-wrap {
+.account-login-input-wrap,
+.account-login-field > .account-login-select[data-slot="select-trigger"] {
   min-width: 0;
   min-height: var(--ui-control-height);
   border: 1px solid var(--ui-border);
@@ -92,6 +93,21 @@
   color: var(--ui-text);
   background: var(--ui-surface);
   box-shadow: none;
+}
+
+.account-login-field > .account-login-select[data-slot="select-trigger"] {
+  width: 100%;
+  padding: 0 12px;
+  font-size: var(--ui-font-size-secondary);
+}
+
+.account-login-field > .account-login-select[data-slot="select-trigger"]:hover,
+.account-login-field > .account-login-select[data-slot="select-trigger"][data-popup-open] {
+  border-color: var(--ui-border-strong);
+}
+
+.account-login-select-content [data-slot="select-item"] {
+  font-size: var(--ui-font-size-secondary);
 }
 
 .account-login-field > input {

@@ -1,5 +1,5 @@
 import { Button } from './ui/button';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -16,13 +16,21 @@ import {
   type SendUndoDelaySeconds,
 } from '../app/appConfig';
 import {
-  CustomSelect,
-  customSelectPortalLayers,
-} from './settings/accounts/CustomSelect';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
 import { ONBOARDING_SEND_DELAY_TITLE } from './settings/settingsVocabulary';
 import ContactImportDialog from './settings/ContactImportDialog';
 import useContactImportManager from '../hooks/useContactImportManager';
 import './first-run-onboarding.css';
+
+const undoDelayItems = sendUndoDelayOptions.map((option) => ({
+  value: String(option.value),
+  label: option.label,
+}));
 
 type FirstRunOnboardingProps = {
  /** 引导必须显式绑定账号 ID：保存回调不得因账号切换误改另一个账号。 */
@@ -107,7 +115,6 @@ export default function FirstRunOnboarding({
   const [warnExternal, setWarnExternal] = useState(account.warn_external_senders === true);
   const dialogRef = useRef<HTMLElement | null>(null);
   const importButtonRef = useRef<HTMLButtonElement | null>(null);
-  const portalOwnerId = useId();
 
  // 引导期间底层应用 inert：快捷键、写邮件、切换账号、设置均不能穿透。
  // 真实 WindowChrome（Windows/Linux 关闭按钮）保持可点。
@@ -153,26 +160,13 @@ export default function FirstRunOnboarding({
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
     const focusableSelector = 'button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
-    const ownedPortals = () => Array.from(
-      document.querySelectorAll<HTMLElement>('[data-portal-owner]'),
-    ).filter((element) => element.getAttribute('data-portal-owner') === portalOwnerId);
-    const focusables = () => {
-      const insideDialog = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector));
-      const insideOwnedPortals = ownedPortals().flatMap((portal) => (
-        Array.from(portal.querySelectorAll<HTMLElement>(focusableSelector))
-      ));
-      return [...insideDialog, ...insideOwnedPortals].filter((element) => (
-        !element.hasAttribute('disabled')
-        && !element.hidden
-        && element.getAttribute('aria-hidden') !== 'true'
-      ));
-    };
+    const focusables = () => Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector)).filter((element) => (
+      !element.hasAttribute('disabled')
+      && !element.hidden
+      && element.getAttribute('aria-hidden') !== 'true'
+    ));
     const isInFocusScope = (active: HTMLElement | null) => (
-      Boolean(active)
-      && (
-        dialog.contains(active)
-        || ownedPortals().some((portal) => portal.contains(active))
-      )
+      Boolean(active) && dialog.contains(active)
     );
     const firstFocusable = focusables()[0];
     firstFocusable?.focus();
@@ -204,7 +198,7 @@ export default function FirstRunOnboarding({
     };
     dialog.addEventListener('keydown', handleKeyDown);
     return () => dialog.removeEventListener('keydown', handleKeyDown);
-  }, [portalOwnerId, stepIndex]);
+  }, [stepIndex]);
 
   const {
     preview,
@@ -499,18 +493,25 @@ export default function FirstRunOnboarding({
               </p>
               <div className="onboarding-field">
                 <span>撤销发送延迟</span>
-                <CustomSelect
-                  dense
-                  ariaLabel="撤销发送延迟"
-                  portalZIndex={customSelectPortalLayers.onboarding}
-                  portalOwnerId={portalOwnerId}
+                <Select
+                  items={undoDelayItems}
                   value={String(sendDelay)}
-                  options={sendUndoDelayOptions.map((option) => ({
-                    value: String(option.value),
-                    label: option.label,
-                  }))}
-                  onChange={(value) => handleSendDelayChange(Number(value) as SendUndoDelaySeconds)}
- />
+                  onValueChange={(value) => {
+                    if (value) handleSendDelayChange(Number(value) as SendUndoDelaySeconds);
+                  }}
+                >
+                  <SelectTrigger
+                    className="onboarding-select-trigger"
+                    aria-label="撤销发送延迟"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="settings-select-content" alignItemWithTrigger={false}>
+                    {undoDelayItems.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           )}

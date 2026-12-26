@@ -90,7 +90,7 @@
 
 .custom-select-summary:active:not(:disabled) {
   border-color: var(--ui-border-strong);
-  background: var(--surface-active);
+  background: var(--quiet-row-selected);
 }
 
 .custom-select-summary:disabled {
@@ -100,7 +100,7 @@
 
 .custom-select-dropdown {
   /* CustomSelect supplies the final layer inline for modal callers. */
-  z-index: 1000;
+  z-index: var(--ui-z-dropdown);
   display: grid;
   align-content: start;
   gap: 2px;
@@ -176,7 +176,7 @@
 }
 
 .custom-select-dropdown button:active:not(:disabled) {
-  background: var(--surface-active);
+  background: var(--quiet-row-selected);
 }
 
 .custom-select-dropdown button[aria-selected="true"] {

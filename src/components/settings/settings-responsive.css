@@ -10,7 +10,6 @@
 
   .settings-shell.settings-modal {
     --settings-control-height: 44px;
-    --settings-icon-control-size: 44px;
     width: 100%;
     height: 100dvh;
     max-width: none;

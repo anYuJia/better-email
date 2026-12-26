@@ -8,7 +8,7 @@
  *
  * Size tiers follow UI_UX_SPEC §46 and design-tokens.css:
  *   sm = dense 32px · md (default) = standard 36px · lg = comfortable 40px
- * Icons stay inside the 16 / 18 / 20px contract (--ui-icon-size-*).
+ * Icons stay inside the 16 / 18 / 20px contract.
  */
 
 export type ControlSize = 'sm' | 'md' | 'lg';

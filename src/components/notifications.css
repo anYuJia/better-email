@@ -13,7 +13,6 @@
   --notification-surface: var(--ui-surface);
   --notification-surface-shadow: var(--ui-shadow-float);
   --notification-toast-shadow: var(--ui-shadow-popover);
-  --notification-progress-end: var(--ui-accent-hover);
 }
 
 .status-live-region {
@@ -37,7 +36,7 @@
   width: min(320px, calc(100vw - 32px));
   gap: 8px;
   transform: none;
-  z-index: 10000;
+  z-index: var(--ui-z-dialog);
   pointer-events: none;
 }
 
@@ -189,7 +188,7 @@ body:has(.dialog-backdrop [role="dialog"][aria-modal="true"]) .message-toast-sta
   top: calc(var(--app-titlebar-height, 54px) + 12px);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 10001;
+  z-index: var(--ui-z-toast);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -220,7 +219,7 @@ body:has(.dialog-backdrop [role="dialog"][aria-modal="true"]) .message-toast-sta
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 10002;
+  z-index: var(--ui-z-toast-raised);
   display: grid;
   gap: 10px;
   width: min(380px, calc(100vw - 32px));

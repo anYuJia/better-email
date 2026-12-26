@@ -141,11 +141,6 @@
 
 /* --- Message list --- */
 
-:root[data-theme="dark"] .message-chips span {
-  color: var(--ui-text-tertiary);
-  background: var(--ui-surface-muted);
-}
-
 :root[data-theme="dark"] .message-list-footer {
   background: var(--ui-list);
   color: var(--ui-text-tertiary);

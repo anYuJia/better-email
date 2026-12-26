@@ -104,7 +104,19 @@ export async function runAttachmentQuality(cdp, api) {
     data.items.add(new File(['retry'], '恢复附件.txt', { type: 'text/plain' }));
     document.querySelector('.composer-body-field').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
   })()`);
-  await waitForExpression(cdp, "JSON.parse(localStorage.getItem('better-email:composer-recovery-v1') || '{}').payload?.pending_attachments?.some(item => item.filename === '恢复附件.txt')");
+  // Recovery records are stored per draft scope (v2 keys); the legacy v1 key is
+  // only read once for migration. The ready file belongs to the draft, the
+  // failed one stays as a pending reminder.
+  await waitForExpression(cdp, `Object.keys(localStorage).filter(name => name.startsWith('better-email:composer-recovery-v2:')).some(name => {
+    try {
+      const payload = JSON.parse(localStorage.getItem(name) || '{}').payload;
+      const pending = payload?.pending_attachments || [];
+      const attached = payload?.draft?.attachments || [];
+      return pending.some(item => item.filename === '恢复附件.txt' && item.selection_unknown !== true)
+        && !pending.some(item => item.filename === '保留成功附件.txt')
+        && attached.some(item => item.filename === '保留成功附件.txt');
+    } catch { return false; }
+  })`);
   await evalInPage(cdp, 'location.reload()');
   await waitForExpression(cdp, "document.querySelector('.message-card-main')");
   await clickButton(cdp, '写邮件', "document.querySelector('.sidebar')");

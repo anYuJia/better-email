@@ -1910,10 +1910,6 @@
   min-width: 0;
 }
 
-.settings-modal .settings-mailbox-target-select .custom-select-summary {
-  width: 100%;
-}
-
 .settings-modal .settings-mailbox-create-map {
   white-space: nowrap;
 }
@@ -2067,10 +2063,7 @@
 
 .settings-modal .settings-contact-list .contact-tool-row {
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
   gap: 16px;
-  min-height: 74px;
-  padding: 12px 8px;
   border: 0;
   border-top: 1px solid var(--st-border);
   border-radius: 0;
@@ -2085,7 +2078,6 @@
 .settings-modal .settings-contact-main {
   min-width: 0;
   display: flex;
-  align-items: flex-start;
   gap: 12px;
   padding: 0;
   border: 0;
@@ -2181,9 +2173,7 @@
 .settings-modal .contact-tool-actions {
   display: flex;
   align-items: center;
-  align-self: stretch;
   gap: 4px;
-  padding-left: 12px;
   border-left: 1px solid var(--st-border);
 }
 
@@ -2689,7 +2679,7 @@
 .contact-import-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 2600;
+  z-index: var(--ui-z-contact-portal);
   display: flex;
   align-items: center;
   justify-content: center;

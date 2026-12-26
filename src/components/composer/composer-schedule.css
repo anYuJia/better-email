@@ -51,7 +51,7 @@
 
 .composer-schedule-picker-popover {
   position: fixed;
-  z-index: 1250;
+  z-index: var(--ui-z-composer-popover);
   width: min(318px, calc(100vw - 24px));
   max-height: calc(var(--mobile-viewport-height, 100dvh) - 24px);
   overflow-y: auto;

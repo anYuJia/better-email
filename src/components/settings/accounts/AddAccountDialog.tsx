@@ -17,7 +17,13 @@ import {
   protocolLabel,
   syncModeOptions,
 } from './accountSettingsShared';
-import { CustomSelect } from './CustomSelect';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../ui/select';
 import { SettingsButton } from '../shared';
 import useModalAccessibility from '../../../hooks/useModalAccessibility';
 
@@ -208,13 +214,22 @@ export default function AddAccountDialog({
           </label>
           <div className="settings-account-form-field">
             检查新邮件频率
-            <CustomSelect
-              dense
-              ariaLabel="检查新邮件频率"
+            <Select
+              items={[...syncModeOptions]}
               value={form.sync_mode === 'push' ? '5min' : form.sync_mode}
-              options={syncModeOptions}
-              onChange={(val) => onFormChange({ ...form, sync_mode: val })}
- />
+              onValueChange={(val) => {
+                if (val) onFormChange({ ...form, sync_mode: val });
+              }}
+            >
+              <SelectTrigger size="sm" className="settings-select-trigger settings-select-trigger--wide" aria-label="检查新邮件频率">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="settings-select-content" alignItemWithTrigger={false}>
+                {syncModeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
@@ -252,26 +267,44 @@ export default function AddAccountDialog({
             <div className="settings-account-form-grid">
               <div className="settings-account-form-field">
                 认证方式
-                <CustomSelect
-                  dense
-                  ariaLabel="认证方式"
+                <Select
+                  items={[...authTypeOptions]}
                   value={form.auth_type}
-                  options={authTypeOptions}
-                  onChange={(val) => onFormChange({ ...form, auth_type: val })}
- />
+                  onValueChange={(val) => {
+                    if (val) onFormChange({ ...form, auth_type: val });
+                  }}
+                >
+                  <SelectTrigger size="sm" className="settings-select-trigger settings-select-trigger--wide" aria-label="认证方式">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="settings-select-content" alignItemWithTrigger={false}>
+                    {authTypeOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
             <div className="settings-account-protocol-grid" aria-label="邮件协议">
               <div className="settings-account-form-field">
                 收信协议
-                <CustomSelect
-                  dense
-                  ariaLabel="收信协议"
+                <Select
+                  items={[...protocolOptions]}
                   value={form.incoming_protocol}
-                  options={protocolOptions}
-                  onChange={(val) => onProtocolChange(val as IncomingProtocol)}
- />
+                  onValueChange={(val) => {
+                    if (val) onProtocolChange(val as IncomingProtocol);
+                  }}
+                >
+                  <SelectTrigger size="sm" className="settings-select-trigger settings-select-trigger--wide" aria-label="收信协议">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="settings-select-content" alignItemWithTrigger={false}>
+                    {protocolOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <span>
                 {protocolHint(form.incoming_protocol)}

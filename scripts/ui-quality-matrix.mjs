@@ -98,6 +98,12 @@ export async function runQualityMatrix(cdp, api) {
       await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
       await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
       await check('labels');
+      // The row actions fade in on :focus-within over the 120ms fast token, so
+      // wait for that transition to land before demanding a full opacity.
+      await waitForExpression(cdp, `(() => {
+        const actions = document.querySelector('.label-menu-container .label-item-actions');
+        return Boolean(actions) && actions.contains(document.activeElement) && getComputedStyle(actions).opacity === '1';
+      })()`);
       const labelGeometry = await evalInPage(cdp, `(() => {
         const panel = document.querySelector('.label-menu-container'); const r = panel.getBoundingClientRect();
         const dots = [...panel.querySelectorAll('.color-dot-btn')].map(e => e.getBoundingClientRect());

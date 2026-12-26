@@ -35,7 +35,7 @@ body {
 body:has(.account-login-gate) .window-chrome,
 body:has(.first-run-onboarding-backdrop) .window-chrome,
 body[data-image-preview-modal='1'] .window-chrome {
-  z-index: 3000;
+  z-index: var(--ui-z-chrome);
 }
 
 .app-titlebar-grid {

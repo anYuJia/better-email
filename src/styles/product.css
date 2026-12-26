@@ -12,19 +12,15 @@
  * ----------------------------------------------------------------------- */
 @media (max-width: 720px) {
   .app-shell.is-mobile-app .mobile-inbox-header {
-    padding: max(6px, env(safe-area-inset-top)) 10px 0;
     background: var(--workspace-toolbar);
   }
 
   .app-shell.is-mobile-app .mobile-inbox-title-row {
-    min-height: 64px;
     gap: 2px;
   }
 
   .app-shell.is-mobile-app .mobile-inbox-title {
     min-height: 42px;
-    padding-inline: 4px;
-    gap: 5px;
   }
 
   .app-shell.is-mobile-app .mobile-inbox-title strong {
@@ -56,18 +52,6 @@
     border-radius: 0;
     box-shadow: none;
   }
-
-  .app-shell.is-mobile-app .mobile-message-list-panel :is(.sender, .thread-sender) {
-    font-weight: 500;
-    font-size: var(--ui-font-size-xl);
-  line-height: 1.25;
-}
-
-  .app-shell.is-mobile-app .mobile-message-list-panel :is(.message-card p, .thread-preview) {
-    color: var(--ui-text-tertiary);
-    font-size: var(--ui-font-size-sm);
-  line-height: 1.4;
-}
 
   /* Bottom navigation was mixing destinations, a filter and an action.
      Keep the tested DOM contract, but visually collapse it to one compose FAB.
@@ -129,10 +113,6 @@
     white-space: nowrap;
   }
 
-  .app-shell.is-mobile-app .mobile-message-list-panel :is(.message-list, .thread-list) {
-    padding-bottom: calc(82px + env(safe-area-inset-bottom));
-  }
-
   /* Search should read as a native search field, not a framed form card. */
   .app-shell.is-mobile-app .mobile-inbox-header--search {
     min-height: 54px;
@@ -169,7 +149,6 @@
     max-width: calc(100vw - 36px);
     border-radius: 0;
     border-inline-end: 1px solid var(--ui-border);
-    box-shadow: var(--ui-shadow-drawer);
   }
 
   .app-shell.is-mobile-app .mobile-sheet-header {
@@ -210,7 +189,6 @@
   }
 
   .app-shell.is-mobile-app .mobile-mailbox-row {
-    min-height: 48px;
     gap: 10px;
     padding: 7px 10px;
     border-bottom: 0;
@@ -220,11 +198,6 @@
 
   .app-shell.is-mobile-app .mobile-mailbox-row + .mobile-mailbox-row {
     margin-top: 1px;
-  }
-
-  .app-shell.is-mobile-app .mobile-mailbox-row.active {
-    color: var(--ui-text-accent);
-    background: var(--ui-accent-soft);
   }
 
   .app-shell.is-mobile-app .mobile-mailbox-row-icon {
@@ -288,41 +261,23 @@
    * Reader: reading first, action chrome second.
    * --------------------------------------------------------------------- */
   .app-shell.is-mobile-app .narrow-reader-navigation {
-    min-height: 52px;
-    padding: max(4px, env(safe-area-inset-top)) 8px 4px;
     gap: 2px;
   }
 
   .app-shell.is-mobile-app .narrow-reader-navigation button {
-    min-width: 44px;
     min-height: 44px;
     padding-inline: 8px;
     border-radius: var(--ui-radius-control);
     font-weight: 500;
   }
 
-  .app-shell.is-mobile-app .reader {
-    padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
-  }
-
-  .app-shell.is-mobile-app .reader-header {
-    gap: 10px;
-    margin-bottom: 8px;
-  }
-
   .app-shell.is-mobile-app .reader-header h1 {
     /* Contract-pinned literal (readerDeAiContract: mobile h1 is 22px). */
-    font-size: 22px;
-    line-height: 1.28;
     letter-spacing: -.01em;
   }
 
   .app-shell.is-mobile-app .reader-actions {
-    width: calc(100% + 32px);
     margin-inline: -16px;
-    padding: 4px 10px;
-    border-top: 0;
-    background: var(--workspace-reader);
   }
 
   .app-shell.is-mobile-app .reader-actions :is(button, .reader-more-menu summary, .reader-reply-menu summary, .reader-ai-trigger, select) {
@@ -335,14 +290,7 @@
   }
 
   .app-shell.is-mobile-app .reader-actions .primary-action {
-    min-width: 68px;
     color: var(--ui-text-accent);
-    background: transparent;
-  }
-
-  .app-shell.is-mobile-app .reader-message-actions {
-    margin-inline-start: 2px;
-    padding-inline-start: 5px;
   }
 
   .app-shell.is-mobile-app .reader-sender {
@@ -351,7 +299,6 @@
 
   .app-shell.is-mobile-app :is(.reader-html, .body-text, .reader-plain-text) {
     font-size: var(--ui-font-size-xl);
-    line-height: 1.72;
   }
 
   .app-shell.is-mobile-app :is(.attachment-section, .quick-reply, .reader-translation) {
@@ -378,7 +325,6 @@
 
   .app-shell.is-mobile-app .mobile-settings-account-summary {
     width: 100%;
-    min-height: 70px;
     display: flex;
     margin: 0 0 18px;
     padding: 10px 16px;
@@ -391,25 +337,13 @@
     text-align: left;
   }
 
-  .app-shell.is-mobile-app .mobile-settings-account-avatar {
-    width: 38px;
-    min-width: 38px;
-    height: 38px;
-    font-size: var(--ui-font-size-lg);
-  }
-
   .app-shell.is-mobile-app .mobile-settings-account-summary > svg {
     margin-left: auto;
     color: var(--ui-text-tertiary);
   }
 
-  .app-shell.is-mobile-app .mobile-settings-group {
-    margin-bottom: 22px;
-  }
-
   .app-shell.is-mobile-app .mobile-settings-group h2 {
     padding: 0 16px 7px;
-    font-size: var(--ui-font-size-xs);
     font-weight: 500;
     text-transform: none;
   }
@@ -421,8 +355,6 @@
   }
 
   .app-shell.is-mobile-app .mobile-settings-row {
-    min-height: 54px;
-    gap: 11px;
     padding: 7px 16px;
     background: transparent;
   }
@@ -453,7 +385,6 @@
 
   .app-shell.is-mobile-app .mobile-settings-row-copy strong {
     font-size: var(--ui-font-size-lg);
-    font-weight: 500;
   }
 
   .app-shell.is-mobile-app .mobile-settings-row-copy small {
@@ -481,7 +412,6 @@
   }
 
   .settings-workspace .settings-shell.settings-modal .settings-page-header {
-    padding: 10px 16px 8px;
     gap: 5px;
     border-bottom: 0;
   }
@@ -492,7 +422,6 @@
   }
 
   .settings-workspace .settings-shell.settings-modal .settings-page-content {
-    gap: 18px;
     padding: 8px 16px calc(30px + env(safe-area-inset-bottom));
   }
 
@@ -513,7 +442,6 @@
   }
 
   .app-shell.is-mobile-app .composer .composer-editor-header {
-    min-height: calc(52px + env(safe-area-inset-top));
     padding: max(4px, env(safe-area-inset-top)) 8px 0 14px;
     border-bottom: 1px solid var(--ui-border);
   }
@@ -557,10 +485,6 @@
     padding: 6px 10px env(safe-area-inset-bottom);
     border-top: 1px solid var(--ui-border);
     background: var(--ui-surface);
-  }
-
-  .app-shell.is-mobile-app .composer .composer-footer-main {
-    gap: 5px;
   }
 
   .app-shell.is-mobile-app .composer .composer-send-primary {

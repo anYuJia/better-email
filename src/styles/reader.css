@@ -31,8 +31,6 @@
    floating card. One scroll owner: the panel. */
 .reader-panel {
   min-width: 0;
-  overflow: auto;
-  background: var(--ui-reader);
   container-type: inline-size;
 }
 
@@ -54,7 +52,6 @@
   width: 100%;
   max-width: calc(var(--reader-measure) + 2 * clamp(24px, 5cqi, 40px));
   margin: 0 auto;
-  padding: 16px clamp(24px, 5cqi, 40px) 48px;
   overflow: visible;
 }
 
@@ -69,10 +66,6 @@
 .reader-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--ui-border);
 }
 
 .app-shell .reader-header {
@@ -90,7 +83,6 @@
   justify-items: start;
 }
 
-.reader-header h1,
 .app-shell .reader-header h1 {
   max-width: 100%;
   margin: 0;
@@ -105,7 +97,6 @@
 /* Long subjects collapse to three lines on every viewport. The disclosure is
    rendered only when the natural title actually exceeds the clamp, so short
    subjects never reserve empty space. */
-.reader-title-block--clamped,
 .app-shell .reader-title-block--clamped {
   display: -webkit-box;
   overflow: hidden;
@@ -525,7 +516,6 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
 }
 
 .app-shell .reader-sender {
@@ -579,13 +569,9 @@
 
 .reader-recipient-expand {
   flex: 0 0 auto;
-  min-height: 20px;
   padding: 0 4px;
-  border: 0;
   border-radius: var(--ui-radius-xs);
   color: var(--ui-text-accent);
-  background: transparent;
-  box-shadow: var(--ui-box-shadow-none);
   font: inherit;
   font-size: var(--ui-font-size-2xs);
   cursor: pointer;
@@ -626,8 +612,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--ui-text-tertiary);
-  font-size: var(--ui-font-size-sm);
 }
 
 .app-shell .reader-sender-copy > span {
@@ -799,8 +783,6 @@
 .reader-meta :is(time, span) {
   padding: 0;
   border-radius: 0;
-  color: var(--ui-text-tertiary);
-  background: transparent;
   font-size: var(--ui-font-size-sm);
   overflow-wrap: anywhere;
 }
@@ -838,8 +820,6 @@
   height: 24px;
   padding: 0 8px;
   border: none;
-  background: transparent;
-  color: var(--ui-text-tertiary);
   font-size: var(--ui-font-size-xs);
   font-weight: 400;
   box-shadow: var(--ui-box-shadow-none);
@@ -863,8 +843,6 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: transparent;
-  color: var(--ui-text-secondary);
   font-size: var(--ui-font-size-xs);
   font-weight: 600;
   box-shadow: var(--ui-box-shadow-none);
@@ -1238,22 +1216,7 @@
 .reader-html {
   border: 0;
   border-radius: 0;
-  background: transparent;
   box-shadow: var(--ui-box-shadow-none);
-}
-
-.body-text,
-.reader-html {
-  min-height: 84px;
-  padding: 0;
-  border: 0;
-  border-top: 0;
-  border-radius: 0;
-  color: var(--ui-text);
-  background: transparent;
-  box-shadow: var(--ui-box-shadow-none);
-  font-size: var(--ui-font-size-reader);
-  line-height: var(--ui-line-height-reader);
   overflow-wrap: anywhere;
 }
 
@@ -2510,7 +2473,7 @@
 .reader-image-preview-backdrop {
   position: fixed;
   inset: var(--image-preview-titlebar-inset, 0px) 0 0;
-  z-index: 2700;
+  z-index: var(--ui-z-image-preview);
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
@@ -2801,7 +2764,6 @@ body:has(.window-chrome) .reader-image-preview-backdrop {
   height: 100%;
   padding: var(--ui-space-7);
   color: var(--ui-text-secondary);
-  background: var(--ui-reader);
   animation: var(--ui-animation-reader-body-fade-in);
 }
 

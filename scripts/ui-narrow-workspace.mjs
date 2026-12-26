@@ -12,11 +12,20 @@ export async function runNarrowWorkspaceCheck(cdp, api, checks) {
   await setUiViewport(cdp, 960, 640);
   await waitForExpression(cdp, "document.querySelector('.list-folder-title') && document.querySelector('.reader-reply-action')");
   await captureScreenshot(cdp, 'narrow-workspace-960-start');
+  // At the 360px list minimum the header is icon-only by design (UI_UX_SPEC
+  // §46): filter and sort stay named through their accessible name and icon,
+  // while their menus keep the full option text.
   await assert(`(() => {
     const scope = document.querySelector('.list-mailbox-scope');
-    const triggerText = [...document.querySelectorAll('.list-control-menus .compact-dropdown-label')];
+    const triggers = [...document.querySelectorAll('.list-control-menus summary')];
+    const names = ['筛选邮件，当前：全部', '邮件排序，当前：最新优先'];
     return scope?.getBoundingClientRect().height > 0 && scope.textContent === '统一邮箱'
-      && triggerText.length === 2 && triggerText.every(node => node.getBoundingClientRect().width > 0);
+      && triggers.length === 2 && triggers.every((trigger, index) => {
+        const r = trigger.getBoundingClientRect();
+        return trigger.getAttribute('aria-label') === names[index]
+          && r.width > 0 && r.height > 0
+          && trigger.querySelector('.compact-dropdown-trigger-icon')?.getBoundingClientRect().width > 0;
+      });
   })()`, 'Compact desktop names the mailbox and both list commands without opening a menu');
 
   const switchAccount = async (target) => {
@@ -99,10 +108,12 @@ export async function runNarrowWorkspaceCheck(cdp, api, checks) {
   await assert(`(() => {
     const list = document.querySelector('.message-list-panel').getBoundingClientRect();
     const controls = [...document.querySelectorAll('.list-control-menus summary')];
-    return Math.abs(list.width - 360) < 1 && controls.length === 2 && controls.every(control => {
+    const names = ['筛选邮件，当前：全部', '邮件排序，当前：最新优先'];
+    return Math.abs(list.width - 360) < 1 && controls.length === 2 && controls.every((control, index) => {
       const r = control.getBoundingClientRect();
       return r.left >= list.left && r.right <= list.right
-        && control.querySelector('.compact-dropdown-label')?.getBoundingClientRect().width > 0
+        && control.getAttribute('aria-label') === names[index]
+        && control.querySelector('.compact-dropdown-trigger-icon')?.getBoundingClientRect().width > 0
         && control.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     });
   })()`, 'After dragging to the actual 360px minimum, filter and sort still read as distinct commands');

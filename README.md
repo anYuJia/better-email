@@ -142,6 +142,7 @@ npm test                     # 前端测试
 npm run build:verify         # 构建、架构、CSS 和性能预算
 npm run test:services        # AI / MCP 服务契约
 npm run test:ui:workflow     # 模拟后端的浏览器工作流检查
+npm run test:ui:mobile-back  # 手机写信页系统返回（空白/已输入/保存中/保存失败）与发起处还原
 npm run test:ui:quality      # 模拟后端的布局矩阵及交互采样
 cargo test --manifest-path src-tauri/Cargo.toml
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings

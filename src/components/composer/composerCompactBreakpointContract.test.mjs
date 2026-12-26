@@ -100,3 +100,51 @@ describe('composer compact breakpoint below 640px', () => {
     expect(declared).toBeLessThan(Math.min(width, minWidth));
   });
 });
+
+describe('composer contacts sidebar split stays at 900px', () => {
+  // Decision (kept, not a placeholder): below 900px of composer width the
+  // contacts panel stays a drawer/overlay. The 304px rail would leave only
+  // ~376px for the editor inside the native composer window's default
+  // 680×580 (spec §17: 640–720 wide), so a 640–720 standalone window showing
+  // the contacts drawer is the expected layout.
+  const SPLIT_MIN_WIDTH = 900;
+  const MIN_USABLE_EDITOR_WIDTH = 480;
+
+  it('declares the 900px split in ComposerWindow and gates compact contacts below it', () => {
+    const declared = Number(/COMPOSER_CONTACTS_SPLIT_MIN_WIDTH\s*=\s*(\d+)/.exec(composerWindowSource)?.[1]);
+    expect(declared).toBe(SPLIT_MIN_WIDTH);
+    // Narrower than the split means drawer; the split width itself is already
+    // side-by-side, matching `@container composer (min-width: 900px)`.
+    expect(composerWindowSource).toContain('window.innerWidth < COMPOSER_CONTACTS_SPLIT_MIN_WIDTH');
+    expect(composerWindowSource).toContain('setCompactContacts(width < COMPOSER_CONTACTS_SPLIT_MIN_WIDTH)');
+    // No second, conflicting declaration hides in the file.
+    expect([...composerWindowSource.matchAll(/COMPOSER_CONTACTS_SPLIT_MIN_WIDTH\s*=\s*(\d+)/g)].map((match) => match[1]))
+      .toEqual([String(SPLIT_MIN_WIDTH)]);
+  });
+
+  it('keeps every composer contacts container-query threshold in sync with the constant', () => {
+    const declared = Number(/COMPOSER_CONTACTS_SPLIT_MIN_WIDTH\s*=\s*(\d+)/.exec(composerWindowSource)?.[1]);
+    const thresholds = composerStyles.flatMap((style) => (
+      [...style.css.matchAll(/@container\s+composer\s*\(min-width:\s*(\d+)px\)/g)].map((match) => ({
+        name: style.name,
+        value: Number(match[1]),
+      }))
+    ));
+    expect(thresholds.length).toBeGreaterThan(0);
+    for (const threshold of thresholds) {
+      expect(threshold.value, threshold.name).toBe(declared);
+    }
+    const responsive = composerStyles.find((style) => style.name === 'composer-responsive.css').css;
+    const splitBlock = /@container\s+composer\s*\(min-width:\s*(\d+)px\)\s*\{\s*\.composer-workspace\.has-contacts\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*(\d+)px;/.exec(responsive);
+    expect(splitBlock, 'contacts rail must live in the min-width container query').toBeTruthy();
+    expect(Number(splitBlock[1])).toBe(SPLIT_MIN_WIDTH);
+    const railWidth = Number(splitBlock[2]);
+    // Editor space at the split boundary must stay usable, while the native
+    // default composer window width would not.
+    expect(declared - railWidth).toBeGreaterThanOrEqual(MIN_USABLE_EDITOR_WIDTH);
+    expect(nativeGeometry.composer.width - railWidth).toBeLessThan(MIN_USABLE_EDITOR_WIDTH);
+    expect(nativeGeometry.composer.width).toBeLessThan(declared);
+    // The non-queried default (drawer) must remain the overlay panel.
+    expect(responsive).toMatch(/\.composer-contacts-layer\s*>\s*\.composer-contacts-panel\s*\{[^}]*width:\s*min\(360px,\s*100%\)/);
+  });
+});

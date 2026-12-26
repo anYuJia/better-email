@@ -25,6 +25,14 @@
   box-shadow: var(--ui-shadow-popover);
 }
 
+/*
+ * Contacts rail threshold: 900px of composer width, deliberately not lowered.
+ * The rail takes 304px, so at the native composer window's default 680×580
+ * (spec §17: 640–720 wide) a side-by-side split would leave only ~376px for
+ * the editor. A contacts drawer inside a 640–720 standalone window is the
+ * expected layout. Keep in sync with COMPOSER_CONTACTS_SPLIT_MIN_WIDTH in
+ * ComposerWindow.tsx (locked by composerCompactBreakpointContract.test.mjs).
+ */
 @container composer (min-width: 900px) {
   .composer-workspace.has-contacts {
     grid-template-columns: minmax(0, 1fr) 304px;

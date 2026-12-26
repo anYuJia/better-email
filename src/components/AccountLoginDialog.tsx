@@ -16,9 +16,12 @@ import {
   accountFormForIncomingProtocol,
 } from './settings/accounts/accountSetupForm';
 import {
-  CustomSelect,
-  customSelectPortalLayers,
-} from './settings/accounts/CustomSelect';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
 import './account-login-dialog.css';
 
 type AccountLoginDialogProps = {
@@ -263,31 +266,46 @@ export default function AccountLoginDialog({
             <div className="account-login-manual-settings">
               <div className="account-login-field">
                 <span>收信协议</span>
-                <CustomSelect
-                  className="account-login-select"
-                  ariaLabel="收信协议"
+                <Select
+                  items={[...incomingProtocolOptions]}
                   value={form.incoming_protocol}
-                  options={incomingProtocolOptions}
-                  portalZIndex={customSelectPortalLayers.accountLogin}
-                  onChange={(value) => onFormChange(accountFormForIncomingProtocol(
-                    form,
-                    value as IncomingProtocol,
-                  ))}
- />
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    onFormChange(accountFormForIncomingProtocol(form, value as IncomingProtocol));
+                  }}
+                >
+                  <SelectTrigger className="account-login-select" aria-label="收信协议">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="account-login-select-content" alignItemWithTrigger={false}>
+                    {incomingProtocolOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="account-login-field">
                 <span>登录方式</span>
-                <CustomSelect
-                  className="account-login-select"
-                  ariaLabel="登录方式"
+                <Select
+                  items={[...authTypeOptions]}
                   value={form.auth_type}
-                  options={authTypeOptions}
-                  portalZIndex={customSelectPortalLayers.accountLogin}
-                  onChange={(value) => onFormChange({
-                    ...form,
-                    auth_type: value as AccountCreateInput['auth_type'],
-                  })}
- />
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    onFormChange({
+                      ...form,
+                      auth_type: value as AccountCreateInput['auth_type'],
+                    });
+                  }}
+                >
+                  <SelectTrigger className="account-login-select" aria-label="登录方式">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="account-login-select-content" alignItemWithTrigger={false}>
+                    {authTypeOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <label className="account-login-field">
                 <span>收信服务器</span>

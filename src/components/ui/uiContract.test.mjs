@@ -216,18 +216,35 @@ it('keeps settings selections on one dropdown implementation per surface', () =>
     .filter((path) => path.endsWith('.tsx') && !path.endsWith('.test.tsx'))
     .filter((path) => path !== 'accounts/CustomSelect.tsx')
     .filter((path) => read(`src/components/settings/${path}`).includes('CustomSelect'))
-    // CustomSelect stays only where its own contract is required: nested
-    // dialogs that own a portal focus scope, and rows whose option list
-    // carries an explicit empty "none" value Base UI Select reads as a
-    // placeholder. RuleAutomationSettings uses the shared ui/select now; its
-    // "不打标签" entry maps to a sentinel item value instead of ''.
+    // CustomSelect stays only in ContactImportDialog: its document-level Tab
+    // loop must treat the body-portalled listbox as part of the dialog's own
+    // focus scope via portalOwnerId, which Base UI's modal popup does not.
+    // Account dialogs, onboarding, login and mailbox mapping use the shared
+    // ui/select; the empty "不进行同步" choice maps to a sentinel item value.
     .sort();
   expect(customSelectFiles).toEqual([
     'ContactImportDialog.tsx',
-    'SyncOperationsSettings.tsx',
+  ]);
+
+  for (const file of [
     'accounts/AccountManageDialog.tsx',
     'accounts/AddAccountDialog.tsx',
-  ]);
+    'SyncOperationsSettings.tsx',
+    '../AccountLoginDialog.tsx',
+    '../FirstRunOnboarding.tsx',
+  ]) {
+    const source = read(`src/components/settings/${file}`);
+    expect(source, file).not.toContain('CustomSelect');
+    expect(source, file).toMatch(/from '[^']*ui\/select'/);
+  }
+  for (const file of ['ComposerQuickTools.tsx', 'ComposerAdvancedTools.tsx']) {
+    // Composer selects stay on CustomSelect: the rich toolbar and sender
+    // picker run inside the composer window's selection-preserving virtual
+    // focus listbox (active-gated body portal, options never take DOM focus
+    // away from the editor) and own composer-specific two-line styling.
+    expect(read(`src/components/composer/${file}`), file).toMatch(/from '\.\.\/settings\/accounts\/CustomSelect'/);
+  }
+  expect(read('src/components/settings/ContactImportDialog.tsx')).toContain('portalOwnerId={portalOwnerId}');
 
   for (const page of [
     'pages/SendingSettingsPage.tsx',

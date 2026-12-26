@@ -109,33 +109,6 @@
   background-color: var(--st-surface-pressed);
 }
 
-/* CustomSelect keeps its own border; do not collapse it to transparent. */
-.settings-modal :is(.settings-page-content, .settings-account-add-dialog) .custom-select-summary {
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-sm);
-  background: var(--st-surface);
-  color: var(--st-text);
-}
-
-.settings-modal :is(.settings-page-content, .settings-account-add-dialog) .custom-select-summary:hover {
-  border-color: var(--st-border-strong);
-}
-
-.settings-modal :is(.settings-page-content, .settings-account-add-dialog) .custom-select-summary[aria-expanded="true"] {
-  border-color: var(--st-border-strong);
-  background: var(--st-surface-subtle);
-  box-shadow: none;
-}
-
-.settings-modal :is(.settings-page-content, .settings-account-add-dialog) .custom-select-summary:active:not(:disabled) {
-  border-color: var(--st-border-strong);
-  background: var(--st-surface-pressed);
-}
-
-.settings-modal :is(.settings-page-content, .settings-account-add-dialog) .custom-select-summary:disabled {
-  opacity: 0.55;
-}
-
 .settings-modal button:disabled {
   cursor: not-allowed;
   opacity: 0.55;

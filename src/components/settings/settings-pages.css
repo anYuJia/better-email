@@ -1910,10 +1910,6 @@
   min-width: 0;
 }
 
-.settings-modal .settings-mailbox-target-select .custom-select-summary {
-  width: 100%;
-}
-
 .settings-modal .settings-mailbox-create-map {
   white-space: nowrap;
 }

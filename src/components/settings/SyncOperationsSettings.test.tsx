@@ -171,7 +171,7 @@ describe('SyncOperationsSettings', () => {
     expect(screen.getByText('需要同步的服务器文件夹可直接创建对应的本地文件夹。')).not.toBeNull();
   });
 
-  it('maps, creates, and refreshes through the existing callbacks', () => {
+  it('maps, creates, and refreshes through the existing callbacks', async () => {
     const {
       onMapImapMailbox,
       onCreateAndMapImapMailbox,
@@ -179,8 +179,20 @@ describe('SyncOperationsSettings', () => {
     } = renderSettings();
 
     fireEvent.click(screen.getByRole('combobox', { name: '选择 Projects/日本語 的本地文件夹' }));
-    fireEvent.click(screen.getByRole('option', { name: '客户项目' }));
+    const option = await screen.findByRole('option', { name: '客户项目' });
+    fireEvent.pointerEnter(option, { pointerType: 'mouse' });
+    fireEvent.pointerDown(option, { pointerType: 'mouse' });
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
     expect(onMapImapMailbox).toHaveBeenCalledWith(mailboxes[2], 41);
+
+    fireEvent.click(screen.getByRole('combobox', { name: '选择 Projects/日本語 的本地文件夹' }));
+    const noSync = await screen.findByRole('option', { name: '不进行同步' });
+    fireEvent.pointerEnter(noSync, { pointerType: 'mouse' });
+    fireEvent.pointerDown(noSync, { pointerType: 'mouse' });
+    fireEvent.mouseUp(noSync);
+    fireEvent.click(noSync);
+    expect(onMapImapMailbox).toHaveBeenLastCalledWith(mailboxes[2], null);
 
     fireEvent.click(screen.getByRole('button', { name: /创建并同步/ }));
     expect(onCreateAndMapImapMailbox).toHaveBeenCalledWith(mailboxes[2]);

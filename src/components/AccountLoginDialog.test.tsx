@@ -46,15 +46,24 @@ describe('AccountLoginDialog', () => {
     expect(screen.getByPlaceholderText('smtp.example.com:465')).not.toBeNull();
   });
 
-  it('keeps POP3 and OAuth2 setup available in the compact advanced section', () => {
+  it('keeps POP3 and OAuth2 setup available in the compact advanced section', async () => {
     render(<LoginHarness />);
 
     fireEvent.change(screen.getByLabelText('邮箱地址'), { target: { value: 'ada@qq.com' } });
     fireEvent.click(screen.getByRole('button', { name: '服务器设置' }));
     fireEvent.click(screen.getByRole('combobox', { name: '收信协议' }));
-    fireEvent.click(screen.getByRole('option', { name: 'POP3' }));
+    const pop3 = await screen.findByRole('option', { name: 'POP3' });
+    fireEvent.pointerEnter(pop3, { pointerType: 'mouse' });
+    fireEvent.pointerDown(pop3, { pointerType: 'mouse' });
+    fireEvent.mouseUp(pop3);
+    fireEvent.click(pop3);
+    await waitFor(() => expect(screen.getByLabelText('收信服务器')).toHaveProperty('value', 'pop.qq.com:995'));
     fireEvent.click(screen.getByRole('combobox', { name: '登录方式' }));
-    fireEvent.click(screen.getByRole('option', { name: 'OAuth2 Token' }));
+    const oauth = await screen.findByRole('option', { name: 'OAuth2 Token' });
+    fireEvent.pointerEnter(oauth, { pointerType: 'mouse' });
+    fireEvent.pointerDown(oauth, { pointerType: 'mouse' });
+    fireEvent.mouseUp(oauth);
+    fireEvent.click(oauth);
 
     expect(screen.getByLabelText('收信服务器')).toHaveProperty('value', 'pop.qq.com:995');
     expect(screen.getByLabelText('OAuth2 Token')).not.toBeNull();

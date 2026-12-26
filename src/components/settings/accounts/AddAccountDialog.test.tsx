@@ -234,4 +234,34 @@ describe('AddAccountDialog', () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it('uses the shared select for protocol, sign-in method and sync frequency', async () => {
+    const onFormChange = vi.fn();
+    const onProtocolChange = vi.fn();
+    const pick = async (name: string, optionName: string) => {
+      fireEvent.click(screen.getByRole('combobox', { name }));
+      const option = await screen.findByRole('option', { name: optionName });
+      fireEvent.pointerEnter(option, { pointerType: 'mouse' });
+      fireEvent.pointerDown(option, { pointerType: 'mouse' });
+      fireEvent.mouseUp(option);
+      fireEvent.click(option);
+    };
+    render(
+      <AddAccountDialog
+        {...addDialogProps}
+        manualConfigOpen
+        onFormChange={onFormChange}
+        onProtocolChange={onProtocolChange}
+      />,
+    );
+
+    await pick('收信协议', 'POP3');
+    expect(onProtocolChange).toHaveBeenCalledWith('pop3');
+
+    await pick('认证方式', 'OAuth2 Token');
+    expect(onFormChange).toHaveBeenCalledWith(expect.objectContaining({ auth_type: 'oauth2' }));
+
+    await pick('检查新邮件频率', '每 15 分钟');
+    expect(onFormChange).toHaveBeenCalledWith(expect.objectContaining({ sync_mode: '15min' }));
+  });
 });

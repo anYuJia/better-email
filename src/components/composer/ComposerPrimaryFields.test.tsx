@@ -497,3 +497,23 @@ it('only collapses empty recipient fields in the mobile composer', () => {
   expect(screen.getByRole('combobox', { name: '抄送' })).toBeTruthy();
   expect(screen.getByRole('combobox', { name: '密送' })).toBeTruthy();
 });
+
+it('starts loading pinyin-pro on recipient focus and then suggests Chinese contacts by pinyin', async () => {
+  const hanhan: Contact = {
+    id: 9,
+    account_id: 1,
+    name: '涵涵',
+    email: 'hanhan@example.com',
+    aliases: [],
+    vip: false,
+    message_count: 0,
+    last_seen_at: '',
+  };
+  const { container } = renderFields(draft(), true, vi.fn(), [hanhan]);
+  const recipient = recipientInput(container);
+  fireEvent.focus(recipient);
+  fireEvent.change(recipient, { target: { value: 'hh' } });
+  await waitFor(() => {
+    expect(screen.getByRole('listbox', { name: '收件人匹配联系人' }).textContent).toContain('涵涵');
+  });
+});

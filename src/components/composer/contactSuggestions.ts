@@ -1,4 +1,3 @@
-import { pinyin } from 'pinyin-pro';
 import type { Contact } from '../../app/types';
 
 export type ContactSearchEntry = {
@@ -7,6 +6,40 @@ export type ContactSearchEntry = {
   pinyinText?: string;
   pinyinInitials?: string;
 };
+
+type PinyinFn = (typeof import('./pinyinEngine'))['pinyin'];
+
+// pinyin-pro is ~320 KB and only useful for CJK matching, so it is loaded on
+// demand (first recipient-field focus) instead of riding in the composer chunk.
+let pinyinFn: PinyinFn | null = null;
+let pinyinLoadPromise: Promise<boolean> | null = null;
+
+const NO_PINYIN = { text: '', initials: '' };
+
+export function isPinyinLoaded() {
+  return pinyinFn !== null;
+}
+
+/**
+ * Starts loading pinyin-pro once and resolves with whether it is usable.
+ * A failed load is swallowed so recipient matching keeps working with plain
+ * name/email text, and the next call retries the import.
+ */
+export function loadPinyin(): Promise<boolean> {
+  if (pinyinFn) return Promise.resolve(true);
+  if (!pinyinLoadPromise) {
+    pinyinLoadPromise = import('./pinyinEngine')
+      .then((module) => {
+        pinyinFn = module.pinyin;
+        return true;
+      })
+      .catch(() => {
+        pinyinLoadPromise = null;
+        return false;
+      });
+  }
+  return pinyinLoadPromise;
+}
 
 function isSuggestedRecipient(contact: Contact) {
   const email = contact.email.trim();
@@ -38,8 +71,8 @@ function hasHan(value: string) {
 }
 
 function pinyinFull(value: string) {
-  if (!value.trim()) return '';
-  return compact(String(pinyin(value, {
+  if (!value.trim() || !pinyinFn) return '';
+  return compact(String(pinyinFn(value, {
     toneType: 'none',
     type: 'string',
     surname: 'head',
@@ -47,8 +80,8 @@ function pinyinFull(value: string) {
 }
 
 function pinyinInitials(value: string) {
-  if (!value.trim()) return '';
-  return compact(String(pinyin(value, {
+  if (!value.trim() || !pinyinFn) return '';
+  return compact(String(pinyinFn(value, {
     toneType: 'none',
     pattern: 'first',
     type: 'string',
@@ -60,14 +93,20 @@ function contactNameText(contact: Contact) {
   return [contact.name, ...contact.aliases].filter(Boolean).join('\n');
 }
 
-function contactPinyinText(contact: Contact) {
-  const names = contactNameText(contact);
-  return names ? pinyinFull(names) : '';
-}
+const contactPinyinCache = new WeakMap<Contact, { text: string; initials: string }>();
 
-function contactPinyinInitials(contact: Contact) {
+/** Romanized name + initials for a contact; empty until pinyin-pro is loaded. */
+function contactPinyin(contact: Contact) {
+  if (!pinyinFn) return NO_PINYIN;
+  const cached = contactPinyinCache.get(contact);
+  if (cached) return cached;
   const names = contactNameText(contact);
-  return names ? pinyinInitials(names) : '';
+  const value = {
+    text: names ? pinyinFull(names) : '',
+    initials: names ? pinyinInitials(names) : '',
+  };
+  contactPinyinCache.set(contact, value);
+  return value;
 }
 
 export function buildContactSearchEntries(contacts: Contact[]): ContactSearchEntry[] {
@@ -75,16 +114,34 @@ export function buildContactSearchEntries(contacts: Contact[]): ContactSearchEnt
     .filter(isSuggestedRecipient)
     .map((contact, index) => ({ contact, index }))
     .sort((left, right) => compareSuggestedContacts(left.contact, right.contact) || left.index - right.index)
-    .map(({ contact }) => ({
-      contact,
-      searchText: [
-        contact.name,
-        contact.email,
-        ...contact.aliases,
-      ].join('\n').toLowerCase(),
-      pinyinText: contactPinyinText(contact),
-      pinyinInitials: contactPinyinInitials(contact),
-    }));
+    .map(({ contact }) => {
+      const pinyin = pinyinFn ? contactPinyin(contact) : null;
+      return {
+        contact,
+        searchText: [
+          contact.name,
+          contact.email,
+          ...contact.aliases,
+        ].join('\n').toLowerCase(),
+        ...(pinyin ? { pinyinText: pinyin.text, pinyinInitials: pinyin.initials } : {}),
+      };
+    });
+}
+
+/**
+ * Fills pinyin fields on entries built before pinyin-pro finished loading.
+ * Returns the same array when there is nothing to add.
+ */
+export function withContactPinyin(entries: ContactSearchEntry[]): ContactSearchEntry[] {
+  if (!pinyinFn) return entries;
+  let changed = false;
+  const next = entries.map((entry) => {
+    if (entry.pinyinText !== undefined && entry.pinyinInitials !== undefined) return entry;
+    const { text, initials } = contactPinyin(entry.contact);
+    changed = true;
+    return { ...entry, pinyinText: text, pinyinInitials: initials };
+  });
+  return changed ? next : entries;
 }
 
 export function matchingContacts(
@@ -102,8 +159,11 @@ export function matchingContacts(
 
   for (const entry of entries) {
     const directMatch = entry.searchText.includes(normalizedQuery);
-    const fullPinyin = entry.pinyinText ?? contactPinyinText(entry.contact);
-    const initials = entry.pinyinInitials ?? contactPinyinInitials(entry.contact);
+    const pinyin = entry.pinyinText !== undefined && entry.pinyinInitials !== undefined
+      ? { text: entry.pinyinText, initials: entry.pinyinInitials }
+      : contactPinyin(entry.contact);
+    const fullPinyin = pinyin.text;
+    const initials = pinyin.initials;
     const pinyinMatch = chineseQueryPinyin
       ? Boolean(chineseQueryPinyin && fullPinyin.includes(chineseQueryPinyin))
       : Boolean(compactQuery && (fullPinyin.includes(compactQuery) || initials.includes(compactQuery)));

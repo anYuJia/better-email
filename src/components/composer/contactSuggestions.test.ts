@@ -1,10 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Contact } from '../../app/types';
 import {
   buildContactSearchEntries,
+  loadPinyin,
   matchingContacts,
   recommendedContacts,
 } from './contactSuggestions';
+
+beforeAll(async () => {
+  expect(await loadPinyin()).toBe(true);
+});
 
 function contact(id: number, name: string, email: string, aliases: string[] = []): Contact {
   return {
@@ -105,5 +111,53 @@ describe('composer contact suggestions', () => {
       'recent@example.com',
       'frequent@example.com',
     ]);
+  });
+
+  it('loads pinyin-pro through the async pinyinEngine module instead of a static import', () => {
+    const suggestions = readFileSync('src/components/composer/contactSuggestions.ts', 'utf8');
+    expect(suggestions).not.toMatch(/^import\s+(?!type\b).*['"]pinyin-pro['"]/m);
+    expect(suggestions).toMatch(/import\(['"]\.\/pinyinEngine['"]\)/);
+    const engine = readFileSync('src/components/composer/pinyinEngine.ts', 'utf8');
+    expect(engine).toMatch(/^import\s*\{\s*pinyin\s*\}\s*from\s*['"]pinyin-pro['"]/m);
+  });
+});
+
+describe('composer contact suggestions lazy pinyin loading', () => {
+  it('matches plain text before pinyin-pro loads, then adds pinyin once loaded', async () => {
+    vi.resetModules();
+    const lazy = await import('./contactSuggestions');
+    expect(lazy.isPinyinLoaded()).toBe(false);
+
+    const hanhan = contact(1, '涵涵', 'hanhan@example.com');
+    const entries = lazy.buildContactSearchEntries([hanhan]);
+    // Until the chunk arrives only literal name/email text is matched.
+    expect(entries[0].pinyinText).toBeUndefined();
+    expect(entries[0].pinyinInitials).toBeUndefined();
+    expect(lazy.matchingContacts(entries, 'hanhan@example.com', 5)).toEqual([hanhan]);
+    expect(lazy.matchingContacts(entries, '涵涵', 5)).toEqual([hanhan]);
+    expect(lazy.matchingContacts(entries, 'hh', 5)).toEqual([]);
+    expect(lazy.matchingContacts(entries, '韩韩', 5)).toEqual([]);
+    expect(lazy.withContactPinyin(entries)).toBe(entries);
+
+    expect(await lazy.loadPinyin()).toBe(true);
+    expect(lazy.isPinyinLoaded()).toBe(true);
+
+    const enriched = lazy.withContactPinyin(entries);
+    expect(enriched).not.toBe(entries);
+    expect(enriched[0].pinyinText).toBe('hanhan');
+    expect(enriched[0].pinyinInitials).toBe('hh');
+    expect(lazy.withContactPinyin(enriched)).toBe(enriched);
+    expect(lazy.matchingContacts(enriched, 'hh', 5)).toEqual([hanhan]);
+    expect(lazy.matchingContacts(enriched, 'hanh', 5)).toEqual([hanhan]);
+    expect(lazy.matchingContacts(enriched, 'hanhan', 5)).toEqual([hanhan]);
+    expect(lazy.matchingContacts(enriched, '韩韩', 5)).toEqual([hanhan]);
+  });
+
+  it('reuses one import for concurrent loadPinyin calls', async () => {
+    vi.resetModules();
+    const lazy = await import('./contactSuggestions');
+    const results = await Promise.all([lazy.loadPinyin(), lazy.loadPinyin(), lazy.loadPinyin()]);
+    expect(results).toEqual([true, true, true]);
+    expect(lazy.isPinyinLoaded()).toBe(true);
   });
 });

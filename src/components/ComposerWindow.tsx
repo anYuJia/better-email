@@ -47,6 +47,14 @@ import { errorText } from '../app/errorText';
 // Single entry: composer.css indexes every composer stylesheet in cascade order.
 import './composer/composer.css';
 
+// Contacts stay a drawer/overlay below 900px of composer width. The 900px
+// split is deliberate and stays: the side rail takes 304px, so on the native
+// composer window's default 680×580 (spec §17: 640–720 wide) a side-by-side
+// layout would leave only ~376px for the editor, which is not acceptable;
+// keeping the contacts drawer inside a 640–720 standalone composer window is
+// the expected behavior. Must stay in sync with
+// `@container composer (min-width: 900px)` in composer/composer-responsive.css
+// and is locked by composerCompactBreakpointContract.test.mjs.
 const COMPOSER_CONTACTS_SPLIT_MIN_WIDTH = 900;
 // Compact/touch-density composer layout starts *below* 640px so the native
 // composer window's default 680×580 (spec §17: 640–720 wide) keeps desktop

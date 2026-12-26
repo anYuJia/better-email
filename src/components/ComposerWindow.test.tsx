@@ -811,6 +811,61 @@ describe('composer contacts container layout', () => {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
     }
   });
+  it('keeps desktop composer density across the 640–720 native window range', () => {
+    const originalWidth = window.innerWidth;
+    try {
+      for (const width of [640, 680, 720]) {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+        const { container } = render(composer());
+        const backdrop = container.querySelector('.composer-backdrop');
+        expect(backdrop?.classList.contains('is-floating'), `width ${width}`).toBe(true);
+        expect(backdrop?.classList.contains('is-modal'), `width ${width}`).toBe(false);
+        expect(screen.queryByRole('dialog', { name: '联系人' })).toBeNull();
+        // Desktop recipients: Cc/Bcc stay as visible toggles, not a compact chevron.
+        expect(screen.getByRole('button', { name: '抄送' }), `width ${width}`).not.toBeNull();
+        expect(screen.getByRole('button', { name: '密送' }), `width ${width}`).not.toBeNull();
+        expect(screen.queryByRole('button', { name: /展开抄送和密送|收起抄送和密送/ }), `width ${width}`).toBeNull();
+        cleanup();
+      }
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+    }
+  });
+
+  it('keeps desktop recipients at the 680×580 standalone window default', () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 680 });
+    try {
+      const { container } = render(cloneElement(composer(), { standaloneWindow: true }));
+      const backdrop = container.querySelector('.composer-backdrop');
+      expect(backdrop?.classList.contains('is-native-window')).toBe(true);
+      expect(backdrop?.classList.contains('is-modal')).toBe(false);
+      expect(screen.getByRole('button', { name: '抄送' })).not.toBeNull();
+      expect(screen.getByRole('button', { name: '密送' })).not.toBeNull();
+      expect(screen.queryByRole('button', { name: /展开抄送和密送|收起抄送和密送/ })).toBeNull();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+    }
+  });
+
+  it('switches to the compact composer layout below 640px (639px)', () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 639 });
+    try {
+      const { container } = render(composer());
+      const backdrop = container.querySelector('.composer-backdrop');
+      expect(backdrop?.classList.contains('is-modal')).toBe(true);
+      expect(backdrop?.classList.contains('is-floating')).toBe(false);
+      expect(backdrop?.getAttribute('aria-modal')).toBe('true');
+      // Compact recipients: empty Cc/Bcc fold into the chevron toggle.
+      expect(screen.getByRole('button', { name: '展开抄送和密送' })).not.toBeNull();
+      expect(screen.queryByRole('button', { name: '抄送' })).toBeNull();
+      expect(screen.queryByRole('button', { name: '密送' })).toBeNull();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
+    }
+  });
+
   it('rejects late field input while a submission is pending', () => {
     const onDraftChange = vi.fn();
     render(cloneElement(composer(), { submissionPending: true, onDraftChange, defaultContactsOpen: false }));
@@ -822,7 +877,7 @@ describe('composer contacts container layout', () => {
 
 describe('first-open composer loading handoff', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
-  function pendingComposer(mobile = window.innerWidth <= 720) {
+  function pendingComposer(mobile = window.innerWidth <= 639) {
     type Props = { open: boolean; onClose: () => void; mobile: boolean };
     let resolve!: (module: { default: ComponentType<Props> }) => void;
     const Ready = lazy(() => new Promise<{ default: ComponentType<Props> }>(done => { resolve = done; }));

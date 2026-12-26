@@ -1,6 +1,6 @@
 import type { Monitor, Window as NativeWindow } from '@tauri-apps/api/window';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nativeComposerPlacement, rememberNativeComposerGeometry } from './nativeComposerGeometry';
+import { NATIVE_WINDOW_GEOMETRY, nativeComposerPlacement, rememberNativeComposerGeometry } from './nativeComposerGeometry';
 
 const key = 'better-email-native-composer-geometry-v1';
 const screen = (x: number, y: number, width: number, height: number, scaleFactor = 1) => ({
@@ -27,7 +27,27 @@ describe('native composer placement', () => {
     localStorage.setItem(key, '{broken');
     const monitor = screen(0, 0, 700, 500);
     const result = nativeComposerPlacement([monitor], monitor);
-    expect(result).toMatchObject({ width: 668, height: 468, minWidth: 668, minHeight: 468 });
+    // Default 680x580 is clamped to the 668x468 work area; the minimums shrink with it.
+    expect(result).toMatchObject({ width: 668, height: 468, minWidth: 640, minHeight: 468 });
+  });
+
+  it('keeps the composer default and minimum inside the §17 desktop composer range', () => {
+    const { composer } = NATIVE_WINDOW_GEOMETRY;
+    expect(composer.width).toBeGreaterThanOrEqual(640);
+    expect(composer.width).toBeLessThanOrEqual(720);
+    expect(composer.height).toBeGreaterThanOrEqual(520);
+    expect(composer.height).toBeLessThanOrEqual(640);
+    expect(composer.minWidth).toBeGreaterThanOrEqual(640);
+    expect(composer.minWidth).toBeLessThanOrEqual(composer.width);
+    expect(composer.minHeight).toBeGreaterThanOrEqual(520);
+    expect(composer.minHeight).toBeLessThanOrEqual(composer.height);
+    // Without any monitor the placement falls back to exactly these defaults.
+    expect(nativeComposerPlacement([], null)).toEqual(composer);
+  });
+
+  it('keeps the settings window and traffic-light inset in the shared geometry source', () => {
+    expect(NATIVE_WINDOW_GEOMETRY.settings).toEqual({ width: 980, height: 680, minWidth: 780, minHeight: 540 });
+    expect(NATIVE_WINDOW_GEOMETRY.chrome).toEqual({ trafficLightX: 16, trafficLightY: 18 });
   });
 
   it('debounces native geometry events and ignores maximized geometry', async () => {

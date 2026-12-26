@@ -125,7 +125,9 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 720px) {
+/* Compact (<640px) only; 640–720 is the native composer window's desktop
+ * range (spec §17). Keep in sync with COMPOSER_COMPACT_MAX_WIDTH. */
+@media (max-width: 639px) {
   .composer .composer-body-attachments {
     flex-direction: column;
     gap: 0;

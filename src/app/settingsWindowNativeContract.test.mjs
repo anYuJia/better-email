@@ -27,6 +27,12 @@ const rustAppSource = readFileSync(join(repoRoot, 'src-tauri/src/lib.rs'), 'utf8
 const capability = JSON.parse(
   readFileSync(join(repoRoot, 'src-tauri/capabilities/default.json'), 'utf8'),
 );
+const nativeWindowGeometry = JSON.parse(
+  readFileSync(join(repoRoot, 'src/app/nativeWindowGeometry.json'), 'utf8'),
+);
+const tauriConf = JSON.parse(
+  readFileSync(join(repoRoot, 'src-tauri/tauri.conf.json'), 'utf8'),
+);
 
 function exportedFunction(source, name) {
   const start = source.indexOf(`export async function ${name}`);
@@ -50,7 +56,10 @@ describe('standalone settings native-window lifecycle contract', () => {
     expect(bridgeSource).toMatch(/new WebviewWindow\(SETTINGS_WINDOW_LABEL,[\s\S]*?visible: false/);
     expect(bridgeSource).toMatch(/new WebviewWindow\(SETTINGS_WINDOW_LABEL,[\s\S]*?titleBarStyle: 'overlay'/);
     expect(bridgeSource).toMatch(/new WebviewWindow\(SETTINGS_WINDOW_LABEL,[\s\S]*?hiddenTitle: true/);
-    expect(bridgeSource).toContain('trafficLightPosition: new LogicalPosition(16, 18)');
+    expect(bridgeSource).toContain(
+      'trafficLightPosition: new LogicalPosition(NATIVE_WINDOW_GEOMETRY.chrome.trafficLightX, NATIVE_WINDOW_GEOMETRY.chrome.trafficLightY)',
+    );
+    expect(bridgeSource).toContain('...NATIVE_WINDOW_GEOMETRY.settings');
 
     const openSettings = exportedFunction(bridgeSource, 'prodOpenSettingsWindow');
     expect(openSettings).toContain('waitForSettingsWindowReady(settingsWindow)');
@@ -68,6 +77,15 @@ describe('standalone settings native-window lifecycle contract', () => {
     expect(appSource).toContain('standalone={standaloneSettingsWindow}');
     expect(appSource).toMatch(/const pendingOnboardingAccount = usePendingOnboardingAccount\(\s*account, standaloneSettingsWindow,/);
     expect(onboardingSource).toMatch(/export function usePendingOnboardingAccount[\s\S]*?!standaloneSettingsWindow && account/);
+  });
+
+  it('keeps the macOS traffic-light inset in one source shared with tauri.conf.json', () => {
+    const { chrome } = nativeWindowGeometry;
+    for (const window of tauriConf.app.windows) {
+      expect(window.trafficLightPosition).toEqual({ x: chrome.trafficLightX, y: chrome.trafficLightY });
+    }
+    // Settings keeps a roomy workspace; composer defaults live in §17's range.
+    expect(nativeWindowGeometry.settings).toEqual({ width: 980, height: 680, minWidth: 780, minHeight: 540 });
   });
 
   it('defaults every settings entry point to the general page', () => {

@@ -62,7 +62,10 @@
   }
 }
 
-@media (max-width: 720px) {
+/* Compact composer layout starts below 640px: the native compose window
+ * defaults to 680×580 (spec §17: 640–720 wide) and must keep desktop density.
+ * Keep in sync with COMPOSER_COMPACT_MAX_WIDTH in ComposerWindow.tsx. */
+@media (max-width: 639px) {
   .composer {
     --compose-field-label-width: 3.5em;
   }

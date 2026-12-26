@@ -1,4 +1,14 @@
 import type { Monitor, Window as NativeWindow } from '@tauri-apps/api/window';
+import nativeWindowGeometry from './nativeWindowGeometry.json';
+
+/**
+ * Single source for the native windows the frontend creates itself (composer,
+ * settings) plus the macOS traffic-light inset. Both `tauriBridge.prod.ts` and
+ * the Rust shell contract tests read this file, and `tauri.conf.json`'s
+ * `trafficLightPosition` is locked to `chrome` by those tests. Spec §17 asks
+ * for a desktop composer of roughly 640–720px wide and 520–640px high.
+ */
+export const NATIVE_WINDOW_GEOMETRY = nativeWindowGeometry;
 
 const KEY = 'better-email-native-composer-geometry-v1';
 type SavedGeometry = { x: number; y: number; width: number; height: number };
@@ -21,16 +31,17 @@ export function nativeComposerPlacement(monitors: Monitor[], primary: Monitor | 
     return saved.x >= position.x && saved.x < position.x + size.width
       && saved.y >= position.y && saved.y < position.y + size.height;
   }) || primary || monitors[0];
-  if (!monitor) return { width: 960, height: 700, minWidth: 760, minHeight: 560 };
+  const { width: defaultWidth, height: defaultHeight, minWidth: minWidthLimit, minHeight: minHeightLimit } = nativeWindowGeometry.composer;
+  if (!monitor) return { width: defaultWidth, height: defaultHeight, minWidth: minWidthLimit, minHeight: minHeightLimit };
   const scale = monitor.scaleFactor;
   const area = monitor.workArea;
   const margin = 16;
   const availableWidth = Math.max(320, area.size.width / scale - margin * 2);
   const availableHeight = Math.max(320, area.size.height / scale - margin * 2);
-  const minWidth = Math.min(760, availableWidth);
-  const minHeight = Math.min(560, availableHeight);
-  const width = Math.min(availableWidth, Math.max(minWidth, saved?.width || 960));
-  const height = Math.min(availableHeight, Math.max(minHeight, saved?.height || 700));
+  const minWidth = Math.min(minWidthLimit, availableWidth);
+  const minHeight = Math.min(minHeightLimit, availableHeight);
+  const width = Math.min(availableWidth, Math.max(minWidth, saved?.width || defaultWidth));
+  const height = Math.min(availableHeight, Math.max(minHeight, saved?.height || defaultHeight));
   const left = area.position.x / scale + margin;
   const top = area.position.y / scale + margin;
   const x = Math.min(left + availableWidth - width, Math.max(left, saved ? saved.x / scale : left + (availableWidth - width) / 2));

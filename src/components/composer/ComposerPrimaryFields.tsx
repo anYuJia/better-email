@@ -1,7 +1,7 @@
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import {
   ChevronDown,
@@ -15,7 +15,12 @@ import {
 } from '../icons';
 import type { Contact, DraftInput, OutboundAttachmentInput } from '../../app/types';
 import { formatBytes } from '../../mailUtils';
-import { buildContactSearchEntries } from './contactSuggestions';
+import {
+  buildContactSearchEntries,
+  isPinyinLoaded,
+  loadPinyin,
+  withContactPinyin,
+} from './contactSuggestions';
 import RecipientField from './RecipientField';
 import {
   joinEditableBody,
@@ -168,9 +173,22 @@ export default function ComposerPrimaryFields({
   const removalFocusRef = useRef<{ index: number; composer: Element | null; trigger: HTMLElement } | null>(null);
   const renderedHtmlRef = useRef<string | null>(null);
   const hydratedInlineSrcRef = useRef<Map<string, string>>(new Map());
-  const contactSearchEntries = useMemo(
+  // pinyin-pro is lazily imported when a recipient field is focused; until it
+  // arrives suggestions match on name/email text only, then re-render with pinyin.
+  const [pinyinReady, setPinyinReady] = useState(isPinyinLoaded);
+  const warmPinyin = useCallback(() => {
+    if (isPinyinLoaded()) return;
+    void loadPinyin().then((loaded) => {
+      if (loaded) setPinyinReady(true);
+    });
+  }, []);
+  const baseContactSearchEntries = useMemo(
     () => buildContactSearchEntries(contacts),
     [contacts],
+  );
+  const contactSearchEntries = useMemo(
+    () => withContactPinyin(baseContactSearchEntries),
+    [baseContactSearchEntries, pinyinReady],
   );
   const richBodySyncFrameRef = useRef<number | null>(null);
   const richBodySyncGenerationRef = useRef(0);
@@ -453,7 +471,7 @@ export default function ComposerPrimaryFields({
         contactSearchEntries={contactSearchEntries}
         blockedEmails={blockedRecipientEmails.to}
         onChange={(value) => onPatchDraft({ to: value })}
-        onFocus={() => onRecipientFieldFocus?.('to')}
+        onFocus={() => { warmPinyin(); onRecipientFieldFocus?.('to'); }}
         actions={(
           mobile ? (!hasCc || !hasBcc) && (
             <Button variant="inherit" size="auto"
@@ -503,7 +521,7 @@ export default function ComposerPrimaryFields({
           contactSearchEntries={contactSearchEntries}
           blockedEmails={blockedRecipientEmails.cc}
           onChange={(value) => onPatchDraft({ cc: value })}
-          onFocus={() => onRecipientFieldFocus?.('cc')}
+          onFocus={() => { warmPinyin(); onRecipientFieldFocus?.('cc'); }}
  />
       )}
 
@@ -515,7 +533,7 @@ export default function ComposerPrimaryFields({
           contactSearchEntries={contactSearchEntries}
           blockedEmails={blockedRecipientEmails.bcc}
           onChange={(value) => onPatchDraft({ bcc: value })}
-          onFocus={() => onRecipientFieldFocus?.('bcc')}
+          onFocus={() => { warmPinyin(); onRecipientFieldFocus?.('bcc'); }}
  />
       )}
 

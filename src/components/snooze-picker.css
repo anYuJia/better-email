@@ -73,7 +73,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius-control, 8px);
+  border-radius: var(--ui-radius-control);
   color: var(--ui-text-secondary);
   background: transparent;
 }
@@ -187,7 +187,7 @@
   min-height: 38px;
   padding: 0 10px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-control, 8px);
+  border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   background: var(--ui-surface);
 }
@@ -202,7 +202,7 @@
   min-height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: var(--ui-radius-control, 8px);
+  border-radius: var(--ui-radius-control);
   color: var(--color-text-on-accent);
   background: var(--ui-accent);
   font-size: 13px;

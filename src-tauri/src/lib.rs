@@ -483,7 +483,7 @@ mod shell_contract_tests {
         assert_eq!(main["trafficLightPosition"]["x"], 16);
         assert!(main["trafficLightPosition"]["y"].as_f64().unwrap_or(0.0) > 0.0);
         // Light canvas colour matches Rust's native light window background.
-        assert_eq!(main["backgroundColor"], "#f7f8f7");
+        assert_eq!(main["backgroundColor"], "#f8f9fb");
         // Main window stays hidden until the frontend reveals it.
         assert_eq!(main["visible"], false);
     }
@@ -962,9 +962,9 @@ fn create_splash_window(app: &mut tauri::App, startup: &StartupState) -> Result<
 
     let system_theme = main.theme().unwrap_or(tauri::Theme::Light);
     let native_background = match system_theme {
-        tauri::Theme::Dark => tauri::window::Color(16, 19, 17, 255),
-        tauri::Theme::Light => tauri::window::Color(247, 248, 247, 255),
-        _ => tauri::window::Color(247, 248, 247, 255),
+        tauri::Theme::Dark => tauri::window::Color(18, 20, 23, 255),
+        tauri::Theme::Light => tauri::window::Color(248, 249, 251, 255),
+        _ => tauri::window::Color(248, 249, 251, 255),
     };
     main.set_background_color(Some(native_background))
         .map_err(|error| format!("无法设置主窗口启动背景：{error}"))?;

@@ -3,6 +3,7 @@ import type {
   ProviderVerificationRecord,
 } from './types';
 import { providerCompatibilityMatrix } from '../providerCatalog';
+import { errorText } from './errorText';
 
 export function maskEmailForLog(value: string) {
   const email = value.trim();
@@ -12,13 +13,7 @@ export function maskEmailForLog(value: string) {
 }
 
 export function formatInvokeError(error: unknown): string {
-  const text = (error instanceof Error ? error.message : String(error ?? '')).trim();
-  if (!text) return '操作失败，请重试。';
-  const stripped = text
-    .replace(/^Error(?:\([^)]*\))?:\s*/i, '')
-    .replace(/^error:\s*/i, '')
-    .trim();
-  return stripped || '操作失败，请重试。';
+  return errorText(error).trim() || '操作失败，请重试。';
 }
 
 export interface DeleteFlowResult {

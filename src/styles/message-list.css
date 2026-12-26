@@ -165,8 +165,8 @@
   align-items: center;
   gap: 7px;
   border: 1px solid color-mix(in srgb, var(--ui-border) 82%, transparent);
-  /* Contract-pinned literal (messageListDeAiContract reads 6-8px). */
-  border-radius: 6px;
+  /* Token-pinned (messageListDeAiContract reads 6-8px via --ui-radius-sm). */
+  border-radius: var(--ui-radius-sm);
   background: color-mix(in srgb, var(--ui-surface-muted) 72%, var(--ui-list));
   color: var(--ui-text-secondary);
   box-shadow: var(--ui-box-shadow-none);
@@ -1228,7 +1228,7 @@
   appearance: none;
   display: grid;
   place-items: center;
-  /* Contract-pinned literal (MessageListCardSummary.test reads 4px). */
+  /* 几何与圆角（--ui-radius-xs=4px）由下方 .app-shell .message-select input 接管。 */
 }
 
 .app-shell .message-select {
@@ -1264,8 +1264,8 @@
   min-height: 18px;
   max-width: 18px;
   max-height: 18px;
-  /* Contract-pinned literal (MessageListCardSummary.test reads 4px). */
-  border-radius: 4px;
+  /* Token-pinned (MessageListCardSummary.test reads --ui-radius-xs = 4px). */
+  border-radius: var(--ui-radius-xs);
   border: 1.5px solid var(--ui-border-strong);
   background: var(--ui-surface);
   box-shadow: var(--ui-box-shadow-none);

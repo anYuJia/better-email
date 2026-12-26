@@ -7,6 +7,7 @@ import {
 } from './icons';
 import useModalAccessibility from '../hooks/useModalAccessibility';
 import { Button } from './ui/button';
+import { errorText } from '../app/errorText';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -90,7 +91,7 @@ export default function ConfirmDialog({
     } catch (err) {
       if (attempt !== generation.current) return;
       pendingRef.current = false;
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorText(err));
       setPending(false); // Enable retry
     }
   }

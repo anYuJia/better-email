@@ -12,6 +12,7 @@ import type {
 } from '../app/types';
 import { IPC } from '../ipc/commands';
 import { invoke } from '../tauriBridge';
+import { errorText } from '../app/errorText';
 
 type SettingsAccountSelectionOptions = {
   setAccountForm: Dispatch<SetStateAction<Account | null>>;
@@ -59,7 +60,7 @@ export default function useSettingsAccountSelection({
         setCredentialStatus(credentialStatus);
       })
       .catch((error) => {
-        if (requestId === requestRef.current) setStatus(String(error));
+        if (requestId === requestRef.current) setStatus(errorText(error));
       });
   }, [
     setAccountForm,

@@ -11,6 +11,12 @@ const standaloneSource = readFileSync(
   'utf8',
 );
 const appSource = readFileSync(join(repoRoot, 'src/App.tsx'), 'utf8');
+// 设置入口与原生窗口预热的实现已从 App.tsx 迁到独立 hook，契约断言跟随到新文件。
+const settingsSurfaceNavSource = readFileSync(
+  join(repoRoot, 'src/hooks/useSettingsSurfaceNavigation.ts'),
+  'utf8',
+);
+const platformModesSource = readFileSync(join(repoRoot, 'src/hooks/useAppPlatformModes.ts'), 'utf8');
 const nativePrewarmSource = readFileSync(join(repoRoot, 'src/hooks/useNativeSurfacePrewarm.ts'), 'utf8');
 const onboardingSource = readFileSync(join(repoRoot, 'src/hooks/useOnboardingAccount.ts'), 'utf8');
 const navigationSource = readFileSync(
@@ -66,9 +72,9 @@ describe('standalone settings native-window lifecycle contract', () => {
 
   it('defaults every settings entry point to the general page', () => {
     expect(appSource).toContain("requestedSettingsSection = 'general'");
-    expect(appSource).toContain("useCallback((section: SettingsSectionId = 'general')");
-    expect(appSource).toContain("openDesktopSettingsWindow('general')");
-    expect(appSource).toContain('useNativeSurfacePrewarm');
+    expect(settingsSurfaceNavSource).toContain("useCallback((section: SettingsSectionId = 'general')");
+    expect(settingsSurfaceNavSource).toContain("openDesktopSettingsWindow('general')");
+    expect(platformModesSource).toContain('useNativeSurfacePrewarm');
     expect(nativePrewarmSource).toContain('prewarmSettingsWindow');
     expect(navigationSource).toContain('setActiveSettingsSection(DEFAULT_SETTINGS_SECTION)');
     expect(standaloneSource).toContain('return isSettingsSectionId(requested) ? requested : DEFAULT_SETTINGS_SECTION');

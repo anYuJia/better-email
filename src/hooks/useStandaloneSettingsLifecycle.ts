@@ -3,6 +3,7 @@ import type { AccountScope } from '../app/types';
 import type { SettingsSectionId } from '../components/settings/SettingsFrame';
 import { closeCurrentWindow, emitToMain, SETTINGS_CLOSED_EVENT } from '../tauriBridge';
 import type useAppMetaLoader from './useAppMetaLoader';
+import { errorText } from '../app/errorText';
 
 type Options = {
   standalone: boolean;
@@ -29,7 +30,7 @@ export default function useStandaloneSettingsLifecycle({
   useEffect(() => {
     if (!standalone || bootstrapped.current) return;
     bootstrapped.current = true;
-    loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(String(error)));
+    loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(errorText(error)));
   }, [accountScope, folderId, loadMeta, setStatus, standalone]);
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function useStandaloneSettingsLifecycle({
       .then(() => closeCurrentWindow())
       .catch((error) => {
         closeStarted.current = false;
-        setStatus(`无法关闭设置窗口：${String(error)}`);
+        setStatus(`无法关闭设置窗口：${errorText(error)}`);
       });
   }, [isOpen, setStatus, standalone]);
 }

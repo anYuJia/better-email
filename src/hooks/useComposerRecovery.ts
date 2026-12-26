@@ -6,6 +6,7 @@ import type { ComposerAutosave, DraftInput, PendingAttachmentRecovery } from '..
 import { normalizePendingAttachments } from '../app/attachmentImports';
 import { IPC } from '../ipc/commands';
 import { invoke, mockMode } from '../tauriBridge';
+import { errorText } from '../app/errorText';
 
 const SAVE_DELAY_MS = 800;
 type RecoveryRecord = { revision: number; payload: unknown };
@@ -59,7 +60,7 @@ export default function useComposerRecovery(
         setComposerAutosave(parseComposerAutosave(record.payload));
       }
     }).catch((error: unknown) => {
-      if (mounted.current) onErrorRef.current(`草稿恢复失败，请保留当前编辑内容：${String(error)}`);
+      if (mounted.current) onErrorRef.current(`草稿恢复失败，请保留当前编辑内容：${errorText(error)}`);
     });
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') flush.current?.();
@@ -125,7 +126,7 @@ export default function useComposerRecovery(
         if (!mounted.current || currentGeneration !== generation.current) return;
         setComposerAutosave((previous) => ({
           draft, isRichComposer, saved_at: previous?.saved_at ?? '',
-          save_state: 'error', save_error: String(error),
+          save_state: 'error', save_error: errorText(error),
           ...(pending.length ? { pending_attachments: pending } : {}),
         }));
       });
@@ -182,7 +183,7 @@ export default function useComposerRecovery(
       if (mounted.current) setComposerAutosave({ ...snapshot, save_state: 'saved' });
     }).catch((error: unknown) => {
       if (mounted.current && currentGeneration === generation.current) {
-        setComposerAutosave({ ...snapshot, save_state: 'error', save_error: String(error) });
+        setComposerAutosave({ ...snapshot, save_state: 'error', save_error: errorText(error) });
       }
       throw error;
     });
@@ -209,7 +210,7 @@ export default function useComposerRecovery(
       const cleared = await invoke<boolean>(IPC.ClearComposerRecovery, { accountId: recoveryAccountId, draftId: draft.draft_id, recoveryId, revision: nextRevision() });
       if (!cleared) throw new Error('检测到更新的草稿，未清除。');
     }).catch((error: unknown) => {
-      if (mounted.current) onErrorRef.current(`草稿清理失败：${String(error)}`);
+      if (mounted.current) onErrorRef.current(`草稿清理失败：${errorText(error)}`);
     });
   }, [nextRevision, recoveryAccountId, recoveryId, draft.draft_id]);
 

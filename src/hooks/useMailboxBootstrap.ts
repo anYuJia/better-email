@@ -13,6 +13,7 @@ import type {
   ListSort,
 } from '../app/types';
 import type { MailboxDataController } from './useMailboxData';
+import { errorText } from '../app/errorText';
 
 type UseMailboxBootstrapOptions = {
   enabled?: boolean;
@@ -122,7 +123,7 @@ export default function useMailboxBootstrap({
           setAccountScope('all');
           return;
         }
-        setStatus(String(error));
+        setStatus(errorText(error));
       });
   }, [accountScope, enabled, scopeRevision]);
 
@@ -157,7 +158,7 @@ export default function useMailboxBootstrap({
       })
       .catch((error) => {
         if (active && refreshId === mailboxRefreshRef.current && !(error instanceof MailboxLoadError)) {
-          setStatus(String(error));
+          setStatus(errorText(error));
         }
       });
     return () => {

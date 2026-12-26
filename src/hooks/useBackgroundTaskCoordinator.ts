@@ -38,6 +38,7 @@ import useOutboxFlush from './useOutboxFlush';
 import type { MailboxRefreshRequest } from './useAppMetaLoader';
 import { IPC } from '../ipc/commands';
 import { waitForBackgroundTask } from '../app/waitForBackgroundTask';
+import { errorText } from '../app/errorText';
 
 type LoadMetaResult = {
   folderId: number | null;
@@ -382,7 +383,7 @@ export default function useBackgroundTaskCoordinator({
       }
       return result;
     } catch (error) {
-      const message = String(error);
+      const message = errorText(error);
       fetchTimerWarn('sync failed', {
         reason,
         accountId: syncAccountId,

@@ -23,6 +23,7 @@ import type {
 } from '../app/types';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type UseProviderWriteValidationOptions = {
   account: Account | null;
@@ -105,7 +106,7 @@ export default function useProviderWriteValidation({
     setValidationMessages([]);
     setRunningWritebackStep(null);
     if (!accountId || !activeValidationId) return;
-    refreshValidation(false).catch((error) => setStatus(String(error)));
+    refreshValidation(false).catch((error) => setStatus(errorText(error)));
   }, [accountId, activeValidationId, refreshValidation, setStatus]);
 
   function createValidationDraft(): DraftInput | null {
@@ -178,7 +179,7 @@ export default function useProviderWriteValidation({
             checkedAt: new Date().toISOString(),
           },
         ));
-      setStatus(`${step.title}失败：${String(error)}`);
+      setStatus(`${step.title}失败：${errorText(error)}`);
     } finally {
       setRunningWritebackStep(null);
     }

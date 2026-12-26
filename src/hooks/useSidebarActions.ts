@@ -1,5 +1,6 @@
 import { useCallback, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { FilterMode, Folder, SavedSearch, SearchScope } from '../app/types';
+import { errorText } from '../app/errorText';
 
 type SidebarActionsOptions = {
   queryDraft: string;
@@ -46,32 +47,32 @@ export default function useSidebarActions({
   const queryDraftRef = useRef(queryDraft);
   queryDraftRef.current = queryDraft;
   const handleSetDefaultAccount = useCallback((accountId: number) => {
-    setDefaultAccount(accountId).catch((error) => setStatus(String(error)));
+    setDefaultAccount(accountId).catch((error) => setStatus(errorText(error)));
   }, [setDefaultAccount, setStatus]);
   const handleRunSavedSearch = useCallback((savedSearch: SavedSearch) => {
-    runSavedSearch(savedSearch).catch((error) => setStatus(String(error)));
+    runSavedSearch(savedSearch).catch((error) => setStatus(errorText(error)));
   }, [runSavedSearch, setStatus]);
   const handleSaveCurrentSearch = useCallback(() => {
     saveCurrentSearch(queryDraftRef.current, filter, searchScope);
   }, [filter, saveCurrentSearch, searchScope]);
   const handleCreateFolder = useCallback(() => {
-    createCustomFolder().catch((error) => setStatus(String(error)));
+    createCustomFolder().catch((error) => setStatus(errorText(error)));
   }, [createCustomFolder, setStatus]);
   const handleSelectFolder = useCallback((nextFolderId: number) => {
     showNarrowList();
     selectFolder(nextFolderId);
   }, [selectFolder, showNarrowList]);
   const handleDropMessages = useCallback((folder: Folder, messageIds: number[]) => {
-    moveMessagesToFolderByIds(folder, messageIds).catch((error) => setStatus(String(error)));
+    moveMessagesToFolderByIds(folder, messageIds).catch((error) => setStatus(errorText(error)));
   }, [moveMessagesToFolderByIds, setStatus]);
   const handleFavoriteChange = useCallback((folder: Folder, isFavorite: boolean) => {
     setStatus(isFavorite ? `已固定到常用邮箱：${folder.name}` : `已从常用邮箱移除：${folder.name}`);
   }, [setStatus]);
   const handleRenameFolder = useCallback((folder: Folder) => {
     try {
-      renameCustomFolder(folder).catch((error) => setStatus(String(error)));
+      renameCustomFolder(folder).catch((error) => setStatus(errorText(error)));
     } catch (error) {
-      setStatus(String(error));
+      setStatus(errorText(error));
     }
   }, [renameCustomFolder, setStatus]);
   const handleCancelRename = useCallback(() => setRenamingFolderId(null), [setRenamingFolderId]);
@@ -79,7 +80,7 @@ export default function useSidebarActions({
     deleteCustomFolder(folder);
   }, [deleteCustomFolder]);
   const handleMarkRead = useCallback((folder: Folder) => {
-    markFolderRead(folder).catch((error) => setStatus(String(error)));
+    markFolderRead(folder).catch((error) => setStatus(errorText(error)));
   }, [markFolderRead, setStatus]);
   const handleEmptyTrash = useCallback(() => {
     emptyCurrentTrash();

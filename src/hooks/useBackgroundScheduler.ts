@@ -12,6 +12,7 @@ import {
 import { syncRetryDelayMs } from '../app/syncRetryPolicy';
 import { isPermissionGranted, invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type BackgroundSchedulerOptions = {
   enabled?: boolean;
@@ -109,7 +110,7 @@ export default function useBackgroundScheduler({
         dueAt: nextScheduledItem.next_attempt_at,
       });
       enqueueBackgroundTaskRef.current('outbox-smtp', 'timer')
-        .catch((error) => setStatus(String(error)));
+        .catch((error) => setStatus(errorText(error)));
     }, timerDelay);
 
     return () => {
@@ -186,7 +187,7 @@ export default function useBackgroundScheduler({
           retryDelayMs,
         });
         setBackgroundSyncStatus(`后台同步暂时失败，${Math.max(1, Math.round(retryDelayMs / 1000))} 秒后重试`);
-        setStatus(String(error));
+        setStatus(errorText(error));
         if (!cancelled) scheduleNext(retryDelayMs);
       }
     };

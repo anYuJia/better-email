@@ -21,6 +21,7 @@ import { IPC } from '../ipc/commands';
 import type { QuickReplySnapshot } from './useQuickReplyDraft';
 import { replyRecipients } from '../app/replyRecipients';
 import type { OpenComposerOptions } from './useComposerController';
+import { errorText } from '../app/errorText';
 
 type ComposeFromMessageOptions = {
   account: Account | null;
@@ -64,7 +65,7 @@ export default function useComposeFromMessage({
       try {
         fullMessage = await invoke<Message>(IPC.GetMessageDetail, { messageId: message.id });
       } catch (error) {
-        if (isCurrent()) setStatus(`无法读取邮件正文，请重新选择回复或转发：${String(error)}`);
+        if (isCurrent()) setStatus(`无法读取邮件正文，请重新选择回复或转发：${errorText(error)}`);
         return false;
       }
     }
@@ -77,7 +78,7 @@ export default function useComposeFromMessage({
       try {
         knownIdentities = await invoke<MailIdentity[]>(IPC.ListIdentities, { accountId: fullMessage.account_id });
       } catch (error) {
-        if (isCurrent()) setStatus(`无法读取此账号的发件身份，未打开回复全部草稿，请重试：${String(error)}`);
+        if (isCurrent()) setStatus(`无法读取此账号的发件身份，未打开回复全部草稿，请重试：${errorText(error)}`);
         return false;
       }
       if (!isCurrent()) return false;
@@ -149,7 +150,7 @@ export default function useComposeFromMessage({
     try {
       draftAttachments = await invoke<Attachment[]>(IPC.ListAttachments, { messageId: message.id });
     } catch (error) {
-      if (isCurrent()) setStatus(`无法读取草稿附件，请重新打开草稿：${String(error)}`);
+      if (isCurrent()) setStatus(`无法读取草稿附件，请重新打开草稿：${errorText(error)}`);
       return false;
     }
     if (!isCurrent()) return false;

@@ -3,6 +3,7 @@ import type { MessageSummary, RemoteActionReport, ThreadSummary } from '../app/t
 import type { LoadMetaResult } from './useAppMetaLoader';
 import { IPC } from '../ipc/commands';
 import { invoke } from '../tauriBridge';
+import { errorText } from '../app/errorText';
 
 type PermanentDeleteControllerOptions = {
   selected: MessageSummary | null;
@@ -57,7 +58,7 @@ export default function usePermanentDeleteController({
     if (generation !== refreshGeneration.current || currentContext.current !== mailboxContextKey) return undefined;
     const failedRefresh = results.find((result) => result.status === 'rejected');
     const error = failedRefresh?.status === 'rejected'
-      ? `列表刷新失败，请重试刷新：${String(failedRefresh.reason).replace(/^Error:\s*/i, '')}` : null;
+      ? `列表刷新失败，请重试刷新：${errorText(failedRefresh.reason)}` : null;
     refreshRetry.current = error ? { folderId: targetFolderId, outcome } : null;
     setDeleteRefreshError(error);
     return error;
@@ -116,7 +117,7 @@ export default function usePermanentDeleteController({
           clearSelectedDetailIf(message.id);
         } catch (error) {
           failed.push(message);
-          failures.push(String(error).replace(/^Error:\s*/i, ''));
+          failures.push(errorText(error));
         }
       }
       // Apply acknowledged outcomes before network/UI refresh work. A failed

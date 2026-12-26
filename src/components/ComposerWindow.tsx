@@ -43,6 +43,7 @@ import useComposerGeometry from '../hooks/useComposerGeometry';
 import { useWheelContainment } from '../hooks/useWheelContainment';
 import { startDraggingCurrentWindow } from '../tauriBridge';
 import { ComposerLoadingContext } from './composer/ComposerLoadingBoundary';
+import { errorText } from '../app/errorText';
 // Single entry: composer.css indexes every composer stylesheet in cascade order.
 import './composer/composer.css';
 
@@ -408,7 +409,7 @@ export default function ComposerWindow({
       saved = !result || result.status === 'saved';
       if (result && result.status !== 'saved') setSaveDraftFeedback({ message: result.message, error: false });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error).replace(/^Error:\s*/i, '');
+      const message = errorText(error);
       setSaveDraftFeedback({ message: `保存失败，内容已保留：${message}`, error: true });
     } finally {
       setSaveDraftPending(false);

@@ -21,3 +21,18 @@ export function buildTitlebarViewSummary(
   }
   return `${threadCount} 个会话`;
 }
+
+/**
+ * 列表头部的可见数量摘要：搜索结果优先，其次带「+」的分页提示，最后是已加载数量。
+ */
+export function formatVisibleListSummary(
+  messageCount: number,
+  resultCount: number | null,
+  hasMoreMessages: boolean,
+): string {
+  return resultCount !== null
+    ? `${resultCount} 封`
+    : hasMoreMessages
+      ? `${messageCount}+ 封`
+      : `${messageCount} 封`;
+}

@@ -16,6 +16,7 @@ import type { LoadMetaResult } from './useAppMetaLoader';
 import { invoke } from '../tauriBridge';
 import { crossAccountBlockReason, runMessageBatch } from './messageActionUtils';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type MessageUndoActionOptions = {
   folders: Folder[];
@@ -101,7 +102,7 @@ export default function useMessageUndoActions({
               ...action.snapshots.slice(index + 1),
             ];
             const canRetry = isCurrent() && retryUndoAction(action, remaining);
-            let status = `撤销「${action.title}」未完成${canRetry ? '，可再次点击撤销' : ''}：${String(error)}`;
+            let status = `撤销「${action.title}」未完成${canRetry ? '，可再次点击撤销' : ''}：${errorText(error)}`;
             if (index > 0 || stepIndex > 0) {
               try { await refreshAll(); } catch (refreshError) {
                 status += `，列表刷新失败：${String(refreshError)}`;
@@ -144,7 +145,7 @@ export default function useMessageUndoActions({
         }
         setStatus(`已撤销：${action.title}`);
       } catch (error) {
-        if (isCurrent()) setStatus(`已撤销「${action.title}」，列表刷新失败：${String(error)}`);
+        if (isCurrent()) setStatus(`已撤销「${action.title}」，列表刷新失败：${errorText(error)}`);
       }
     }
 

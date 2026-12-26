@@ -29,6 +29,7 @@ import { IPC } from '../ipc/commands';
 import { replyRecipients } from '../app/replyRecipients';
 import { recipientSendBlockReason } from '../components/composer/recipientAddresses';
 import type { QuickReplySnapshot } from './useQuickReplyDraft';
+import { errorText, stripErrorPrefixes } from '../app/errorText';
 
 const DIRECT_SEND_PROGRESS_POLL_INTERVAL_MS = 1000;
 
@@ -189,7 +190,7 @@ export default function useComposerSend({
         throw new Error('服务器未返回已保存的草稿编号，回复内容仍保留，请确认后重试');
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorText(error);
       setStatus(`保存失败，邮件内容已保留：${message}`);
       throw error;
     }
@@ -201,7 +202,7 @@ export default function useComposerSend({
       await refreshAll();
       setStatus(completedStatus);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorText(error);
       setStatus(`草稿已保存，但刷新邮件列表失败：${message}`);
     }
     return { status: 'saved' };
@@ -301,7 +302,7 @@ export default function useComposerSend({
       reportSendProgressMessage(null);
       return;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error).replace(/^Error:\s*/i, '');
+      const errorMessage = errorText(error);
       stopPolling();
       if (acceptedMessageId !== null) {
         reportSendProgress(null);
@@ -448,7 +449,7 @@ export default function useComposerSend({
     updateQuickReplyIssue(snapshot.key);
     const reportIssue = (errorMessage: string, phase: 'send' | 'queue') => {
       const uncertain = phase === 'send' && errorMessage.includes('[SEND_OUTCOME_UNKNOWN]');
-      const reason = errorMessage.replace(/^Error:\s*/i, '').trim();
+      const reason = stripErrorPrefixes(errorMessage).trim();
       const issue: ComposerSendIssue = uncertain
         ? { kind: 'uncertain', message: '发送结果未确认，正文已保留。请先核对已发送文件夹，再在发件箱确认结果。' }
         : { kind: 'failed', message: `快速回复${phase === 'queue' ? '排队' : '发送'}失败，正文已保留，可重试。${reason}` };
@@ -538,7 +539,7 @@ export default function useComposerSend({
         targetRole: 'current',
       });
     } catch (error) {
-      const errorMessage = String(error);
+      const errorMessage = errorText(error);
       // Queue creation failed, so the user's text must remain editable.
       reportIssue(errorMessage, 'queue');
       composerFlowWarn('sendQuickReply queue failed', {
@@ -576,7 +577,7 @@ export default function useComposerSend({
     try {
       await focusMailboxRole('outbox', input.account_id || account?.id || null, completedStatus);
     } catch (error) {
-      setStatus(`${completedStatus}；列表刷新失败，请勿重复提交：${String(error)}`);
+      setStatus(`${completedStatus}；列表刷新失败，请勿重复提交：${errorText(error)}`);
     }
     composerFlowLog('queueDraft done', {
       outboxId: item.id,
@@ -635,7 +636,7 @@ export default function useComposerSend({
       return { executed: true, value: await submit() };
     } catch (error) {
       if (kind === 'send' || kind === 'queue') {
-        const detail = error instanceof Error ? error.message : String(error).replace(/^Error:\s*/i, '');
+        const detail = errorText(error);
         const message = `提交失败，正文和附件已保留：${detail}`;
         setSendIssue({ kind: 'failed', message });
         setStatus(message);

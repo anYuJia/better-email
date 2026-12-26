@@ -32,6 +32,7 @@ import useAccountProvisioning from './useAccountProvisioning';
 import useAccountSaveVerify from './useAccountSaveVerify';
 import useAccountSyncOperations from './useAccountSyncOperations';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type LoadMetaResult = {
   folderId: number | null;
@@ -280,7 +281,7 @@ export default function useAccountConnectionController({
       setStatus(feedback.message);
       return report;
     } catch (error) {
-      const message = `测试连接失败：${String(error)}`;
+      const message = `测试连接失败：${errorText(error)}`;
       if (requestId === connectionTestRequestRef.current) {
         setConnectionTestFeedback({ tone: 'error', message });
         setStatus(message);

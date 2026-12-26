@@ -8,6 +8,7 @@ import type {
 import { loadEffectiveAiServiceConfig, normalizeAiTimeoutSeconds } from './aiServiceConfig';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from './errorText';
 
 const MAX_INPUT_CHARS = 40_000;
 const MAX_AI_CHUNK_CHARS = 20_000;
@@ -285,7 +286,7 @@ export async function testAiConnection(config: AiServiceConfig): Promise<AiTestC
   } catch (error) {
     const message = typeof error === 'object' && error !== null && 'kind' in error
       ? aiErrorMessage(error as AiRequestError)
-      : String(error);
+      : errorText(error);
     return { ok: false, message: `测试连接失败：${message}`, latencyMs: 0 };
   }
 }

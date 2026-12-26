@@ -4,6 +4,7 @@ import { getCurrentWindow, invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { importNativeDroppedAttachmentPaths } from '../app/nativeDroppedAttachments';
 import { attachmentImportBlockReason, attachmentImportCancelled, normalizePendingAttachments, readAttachmentFile, type AttachmentImportItem } from '../app/attachmentImports';
+import { errorText } from '../app/errorText';
 
 type ComposerAttachmentsOptions = {
   isComposerOpen: boolean;
@@ -173,7 +174,7 @@ export default function useComposerAttachments(options: ComposerAttachmentsOptio
       return attachments;
     } catch (error) {
       if (current()) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorText(error);
         update(work.id, { status: 'failed', progress: null, error: message });
         optionsRef.current.setStatus(`附件准备失败：${message}。可重试或移除失败项。`);
       }
@@ -241,7 +242,7 @@ export default function useComposerAttachments(options: ComposerAttachmentsOptio
       if (active) unlisten = next;
       else next();
     }).catch(error => {
-      if (active) optionsRef.current.setStatus(`附件拖拽不可用：${String(error)}`);
+      if (active) optionsRef.current.setStatus(`附件拖拽不可用：${errorText(error)}`);
     });
     return () => { active = false; unlisten?.(); };
   }, [options.isComposerOpen, canStartImport, register, run]);

@@ -13,6 +13,7 @@ import { invoke } from '../tauriBridge';
 import { remoteImageTrustInput } from '../mailUtils';
 import { flowInfo, flowWarn } from '../app/logger';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 function appFlowLog(event: string, details: Record<string, unknown> = {}) {
   flowInfo('app-flow', event, details);
@@ -124,7 +125,7 @@ export default function useReaderActions({
         if (isCurrentMessage(updated)) setAttachments(refreshedAttachments);
       } catch (attachmentError) {
         attachmentRefreshFailed = true;
-        const attachmentMessage = String(attachmentError).replace(/^Error:\s*/i, '');
+        const attachmentMessage = errorText(attachmentError);
         if (isCurrentMessage(updated)) setStatus(`正文已加载，但附件列表刷新失败：${attachmentMessage}`);
       }
       appFlowLog('manualFetchBody done', {
@@ -137,7 +138,7 @@ export default function useReaderActions({
         setStatus('已获取服务器上的正文并保存到本地');
       }
     } catch (error) {
-      const message = String(error).replace(/^Error:\s*/i, '');
+      const message = errorText(error);
       bodyFetchFailedRef.current.add(selected.id);
       onBodyFetchError(selected.id, message);
       appFlowWarn('manualFetchBody failed', {
@@ -224,9 +225,9 @@ export default function useReaderActions({
       // 返回下载接口写入的新附件：local_path 等字段以服务端结果为准。
       return result.attachment;
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorText(error);
       if (!attachment.is_inline) {
-        setStatus(`附件下载失败：${message.replace(/^Error:\s*/i, '')}`);
+        setStatus(`附件下载失败：${message}`);
       }
       throw error;
     }
@@ -241,7 +242,7 @@ export default function useReaderActions({
       const message = await invoke<string>(IPC.OpenAttachment, { attachmentId: attachment.id });
       setStatus(message);
     } catch (error) {
-      setStatus(`附件打开失败：${String(error).replace(/^Error:\s*/i, '')}`);
+      setStatus(`附件打开失败：${errorText(error)}`);
       await refreshMessageAttachments(attachment.message_id);
     }
   }
@@ -266,7 +267,7 @@ export default function useReaderActions({
       const message = await invoke<string>(IPC.SaveAttachmentAs, { attachmentId: attachment.id });
       setStatus(message);
     } catch (error) {
-      setStatus(`附件另存失败：${String(error).replace(/^Error:\s*/i, '')}`);
+      setStatus(`附件另存失败：${errorText(error)}`);
       await refreshMessageAttachments(attachment.message_id);
     }
   }
@@ -277,7 +278,7 @@ export default function useReaderActions({
       const message = await invoke<string>(IPC.ExportMessageAsEml, { messageId: selected.id });
       setStatus(message);
     } catch (error) {
-      const msg = String(error).replace(/^Error:\s*/i, '');
+      const msg = errorText(error);
       if (msg.includes('取消')) {
         setStatus(msg);
       } else {

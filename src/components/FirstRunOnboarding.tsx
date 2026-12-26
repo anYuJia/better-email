@@ -25,6 +25,7 @@ import {
 import { ONBOARDING_SEND_DELAY_TITLE } from './settings/settingsVocabulary';
 import ContactImportDialog from './settings/ContactImportDialog';
 import useContactImportManager from '../hooks/useContactImportManager';
+import { errorText } from '../app/errorText';
 import './first-run-onboarding.css';
 
 const undoDelayItems = sendUndoDelayOptions.map((option) => ({
@@ -274,9 +275,7 @@ export default function FirstRunOnboarding({
  // 保存成功：本地开关状态与已持久化值保持一致（重试成功后恢复新值）。
       applyOptimistic();
     } catch (error) {
-      const message = (error instanceof Error ? error.message : String(error))
-        .replace(/^Error:\s*/i, '')
-        .trim() || '保存设置失败，请重试。';
+      const message = errorText(error).trim() || '保存设置失败，请重试。';
       setSaveError(message);
       setFailedSave({ patch, applyOptimistic });
       rollback();
@@ -346,9 +345,7 @@ export default function FirstRunOnboarding({
     try {
       await finish();
     } catch (error) {
-      const message = (error instanceof Error ? error.message : String(error))
-        .replace(/^Error:\s*/i, '')
-        .trim() || '保存首次引导设置失败，请重试。';
+      const message = errorText(error).trim() || '保存首次引导设置失败，请重试。';
       setCompletionError(message);
       setFailedCompletion(() => finish);
       onStatus(`首次引导保存失败：${message}`);

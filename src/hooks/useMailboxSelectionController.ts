@@ -29,6 +29,7 @@ import type {
   ThreadSummary,
 } from '../app/types';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 export type MessageDetailLoadState =
   | { status: 'idle' }
@@ -171,7 +172,7 @@ export default function useMailboxSelectionController({
         logError('Failed to load message detail:', error);
         setDetailLoadState({
           status: 'error', messageId: readerSelectedId,
-          error: error instanceof Error ? error.message : String(error),
+          error: errorText(error),
         });
       });
     return () => {

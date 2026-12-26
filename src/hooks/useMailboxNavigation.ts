@@ -15,6 +15,7 @@ import { flowInfo, flowWarn } from '../app/logger';
 import { invoke } from '../tauriBridge';
 import type { MailboxDataController } from './useMailboxData';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 export type ThreadLoadState = { threadKey: string; status: 'loading' | 'error' } | null;
 type ThreadIntent = { thread: ThreadSummary; scopeKey: string; generation: number; ready: boolean };
@@ -125,7 +126,7 @@ export default function useMailboxNavigation({
   const openSettingsHome = useCallback(() => {
     setActiveSettingsSection(DEFAULT_SETTINGS_SECTION);
     setSettingsOpen(true);
-    loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(String(error)));
+    loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(errorText(error)));
   }, [folderId, accountScope, loadMeta, setActiveSettingsSection, setSettingsOpen, setStatus]);
 
   const focusMailboxRole = useCallback(async (role: FolderRole, targetAccountId: number | null, statusMessage: string) => {

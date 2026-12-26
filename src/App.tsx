@@ -1,9 +1,8 @@
 import { useAccountLoginRepair } from './components/AccountLoginRecovery';
 import PaneResizer from './components/PaneResizer';
 import SettingsLoadingSurface from './components/settings/SettingsLoadingSurface';
-import { LazySettingsOverlay as SettingsOverlay, preloadSettingsOverlay } from './components/settings/lazySettingsOverlay';
+import { LazySettingsOverlay as SettingsOverlay } from './components/settings/lazySettingsOverlay';
 import useOnboardingAccount, { usePendingOnboardingAccount } from './hooks/useOnboardingAccount';
-import useMobileVisualViewport from './hooks/useMobileVisualViewport';
 import useMailFeedback from './hooks/useMailFeedback';
 import useStatusFeedback from './hooks/useStatusFeedback';
 import React, {
@@ -16,13 +15,12 @@ import React, {
 } from 'react';
 import Sidebar from './components/Sidebar';
 import AppTitlebar from './components/AppTitlebar';
-import MessageListPane, { type MessageContextAction, type BulkMessageAction } from './components/MessageListPane';
+import MessageListPane from './components/MessageListPane';
 import ReaderPane from './components/ReaderPane';
 import MobileInboxHeader from './components/mobile/MobileInboxHeader';
 import MobileBottomNav from './components/mobile/MobileBottomNav';
 import MobileMailboxSheet from './components/mobile/MobileMailboxSheet';
 import MobileScreenSurface from './components/mobile/MobileScreenSurface';
-import { backFromMobileDestination } from './app/mobileOverlayHistory';
 import useMobileNavigation from './hooks/useMobileNavigation';
 import useExitPresence from './hooks/useExitPresence';
 import MobileSettingsRoot from './components/mobile/MobileSettingsRoot';
@@ -32,7 +30,6 @@ import type { SettingsSectionId } from './components/settings/SettingsFrame';
 import type { SettingsSearchEntry } from './components/settings/settingsNavigation';
 import type { PendingSendUndo } from './components/UndoSnackbarStack';
 import useAppLayout from './hooks/useAppLayout';
-import { logError } from './app/logger';
 import useAppShortcuts from './hooks/useAppShortcuts';
 import useAccountConnectionController from './hooks/useAccountConnectionController';
 import useBackgroundTaskCoordinator from './hooks/useBackgroundTaskCoordinator';
@@ -47,9 +44,10 @@ import useClearMobileThreadOnExit from './hooks/useClearMobileThreadOnExit';
 import useReaderActions from './hooks/useReaderActions';
 import useAppGlobalEffects from './hooks/useAppGlobalEffects';
 import useAppMetaLoader from './hooks/useAppMetaLoader';
-import useNativePlatform from './hooks/useNativePlatform';
 import useUnreadFocusSync from './hooks/useUnreadFocusSync';
 import useComposerController, { type OpenComposerOptions } from './hooks/useComposerController';
+import useAppTrayListeners from './hooks/useAppTrayListeners';
+import useSettingsSurfaceNavigation from './hooks/useSettingsSurfaceNavigation';
 import useCredentialManagement from './hooks/useCredentialManagement';
 import useMessageToastQueue from './hooks/useMessageToastQueue';
 import useFolderManagement from './hooks/useFolderManagement';
@@ -76,7 +74,8 @@ import useThemeMode from './hooks/useThemeMode';
 import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import useSidebarActions from './hooks/useSidebarActions';
 import useReaderActionHandlers from './hooks/useReaderActionHandlers';
-import useNativeSurfacePrewarm from './hooks/useNativeSurfacePrewarm';
+import useAppPlatformModes from './hooks/useAppPlatformModes';
+import useAppActionAdapters from './hooks/useAppActionAdapters';
 import MessageListNotice from './components/MessageListNotice';
 import useFirstMessageRowPaint from './hooks/useFirstMessageRowPaint';
 import useAccountScopedSettings from './hooks/useAccountScopedSettings';
@@ -86,14 +85,8 @@ import {
   type NotificationPolicy,
 } from './mailUtils';
 import {
-  COMPOSER_CLOSED_EVENT,
-  COMPOSER_CONTACTS_SETTINGS_EVENT,
-  SETTINGS_CLOSED_EVENT,
   invoke,
-  listen,
-  mockMode,
   openComposerWindow,
-  openSettingsWindow,
 } from './tauriBridge';
 import type {
   AccountScope,
@@ -133,8 +126,9 @@ import type {
 } from './app/appConfig';
 import { buildMailboxContextKey } from './app/mailboxContext';
 import { snapshotMessageSummaries as snapshotMessages } from './app/messageActionState';
-import { buildTitlebarViewSummary } from './app/titlebarSummary';
-import { openUnreadInbox } from './app/trayActions';
+import { buildTitlebarViewSummary, formatVisibleListSummary } from './app/titlebarSummary';
+import { buildComposerPrefillDraft, hasComposerPrefill, type ComposerPrefillFields } from './app/composerPrefill';
+import { resolveSenderSecurityFlags } from './app/senderSecurityPolicy';
 import {
   ComposerWindow,
   SnoozePicker,
@@ -142,7 +136,7 @@ import {
 import DeferredSurface from './components/DeferredSurface';
 import useSettingsAccountSelection from './hooks/useSettingsAccountSelection';
 import useStandaloneSettingsLifecycle from './hooks/useStandaloneSettingsLifecycle';
-const NARROW_SHELL_MEDIA_QUERY = '(max-width: 1040px)';
+import useNarrowShellNavigation from './hooks/useNarrowShellNavigation';
 
 import {
   buildMailboxListStateKey,
@@ -151,6 +145,7 @@ import {
 } from './app/mailboxListState';
 import { accountScopeStorageKey } from './app/storageConfig';
 import { IPC } from './ipc/commands';
+import { errorText } from './app/errorText';
 
 type AppProps = {
   standaloneSettingsWindow?: boolean;
@@ -225,11 +220,16 @@ function MailboxApp({
   const [threadMessages, setThreadMessages] = useState<MessageSummary[]>([]);
   const [isSettingsOpen, setSettingsOpen] = useState(standaloneSettingsWindow);
   const [isShortcutsOpen, setShortcutsOpen] = useState(false);
-  const [narrowView, setNarrowView] = useState<'sidebar' | 'list' | 'reader'>('list');
-  const { nativePlatform, nativePlatformResolved } = useNativePlatform();
-  const [isViewportMobile, setIsViewportMobile] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches,
-  );
+  const {
+    nativePlatform,
+    nativePlatformResolved,
+    isMobileApp,
+    useNativeComposerWindow,
+    useNativeSettingsWindow,
+    handleComposeIntent,
+    handleSettingsIntent,
+    handleSettingsPressIntent,
+  } = useAppPlatformModes({ standaloneSettingsWindow });
   const themeMode = useThemeMode();
   useAutoHideScrollbars();
   const [activeSettingsSection, setActiveSettingsSection] = useState<SettingsSectionId>(requestedSettingsSection);
@@ -250,32 +250,6 @@ function MailboxApp({
   // 登录遮罩或首次引导期间，应用整体进入门禁状态：
   // 快捷键、托盘命令、写邮件、切换账号、设置都不能穿透。
   const isModalGateActive = isAccountLoginActive || Boolean(pendingOnboardingAccount);
-  const isMobileApp = nativePlatform === 'android'
-    || nativePlatform === 'ios'
-    || (nativePlatform === 'web' && isViewportMobile);
-  useMobileVisualViewport(isMobileApp);
-  const useNativeComposerWindow = !mockMode && nativePlatform === 'desktop';
-  const useNativeSettingsWindow = !mockMode
-    && nativePlatform === 'desktop'
-    && !standaloneSettingsWindow;
-
-  const {
-    onComposeIntent: handleComposeIntent,
-    onSettingsIntent: handleSettingsIntent,
-    onSettingsPressIntent: handleSettingsPressIntent,
-  } = useNativeSurfacePrewarm({
-    useNativeComposerWindow,
-    useNativeSettingsWindow,
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const media = window.matchMedia('(max-width: 720px)');
-    const update = () => setIsViewportMobile(media.matches);
-    update();
-    media.addEventListener?.('change', update);
-    return () => media.removeEventListener?.('change', update);
-  }, []);
 
   const { mobileScreen, setMobileScreen, mobileSearchOpen, navigateMobileScreen, backMobileScreen, openMobileSearch, closeMobileSearch } = useMobileNavigation({
     isMobileApp, isSettingsOpen, activeSettingsSection, setActiveSettingsSection, setSettingsOpen,
@@ -649,7 +623,7 @@ function MailboxApp({
     setStatus,
     onAccountCreated: (created) => {
       enqueueAccountInitialSync(created.id).catch((error) => {
-        setStatus(`首次同步入队失败：${String(error)}，可在侧边栏手动同步`);
+        setStatus(`首次同步入队失败：${errorText(error)}，可在侧边栏手动同步`);
       });
     },
     loadMeta,
@@ -710,73 +684,27 @@ function MailboxApp({
   }, [invalidateThreadRequest, showThreadsMode]);
   useEffect(() => invalidateThreadRequest(), [listMode, invalidateThreadRequest]);
 
-  const openDesktopSettingsWindow = useCallback((section: SettingsSectionId = 'general') => {
-    setStatus('正在打开设置窗口…');
-    void openSettingsWindow({ section, accountScope })
-      .then(() => setStatus('设置窗口已就绪'))
-      .catch((error) => setStatus(`无法打开独立设置窗口：${String(error)}`));
-  }, [accountScope]);
-
-  const openMobileSettings = useCallback(() => {
-    if (!useNativeSettingsWindow) preloadSettingsOverlay();
-    if (isMobileApp) {
-      navigateMobileScreen('settings');
-      return;
-    }
-    if (useNativeSettingsWindow) {
-      openDesktopSettingsWindow('general');
-      return;
-    }
-    openSettingsHome();
-  }, [isMobileApp, navigateMobileScreen, openDesktopSettingsWindow, openSettingsHome, useNativeSettingsWindow]);
-
-  const openMobileSettingsSection = useCallback((section: SettingsSectionId) => {
-    setInitialSettingsSearchTarget(null);
-    if (!useNativeSettingsWindow) preloadSettingsOverlay(section);
-    if (useNativeSettingsWindow) {
-      openDesktopSettingsWindow(section);
-      return;
-    }
-    if (isMobileApp && window.history.state?.betterEmailSettingsSection !== section) {
-      const currentState = window.history.state ?? {};
-      const enteringFromSettingsPage = typeof currentState.betterEmailSettingsSection === 'string';
-      if (enteringFromSettingsPage) {
-        window.history.replaceState(
-          { ...currentState, betterEmailSettingsDirection: 'backward' },
-          '',
-        );
-      }
-      const { betterEmailSearch: _search, ...baseState } = window.history.state ?? {};
-      window.history.pushState(
-        {
-          ...baseState,
-          betterEmailScreen: 'settings',
-          betterEmailSettingsSection: section,
-          betterEmailSettingsDirection: enteringFromSettingsPage ? 'forward' : 'none',
-        },
-        '',
-      );
-    }
-    setActiveSettingsSection(section);
-    setSettingsOpen(true);
-    if (!isSettingsOpen) loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(String(error)));
-  }, [accountScope, folderId, isMobileApp, isSettingsOpen, loadMeta, openDesktopSettingsWindow, setStatus, setInitialSettingsSearchTarget, useNativeSettingsWindow]);
-
-  const openMobileSettingsSearchResult = useCallback((section: SettingsSectionId, target?: SettingsSearchEntry) => {
-    openMobileSettingsSection(section);
-    setInitialSettingsSearchTarget(target ?? null);
-  }, [openMobileSettingsSection]);
-
-  const closeSettingsSurface = useCallback(() => {
-    setInitialSettingsSearchTarget(null);
-    resetSaveAndVerifyReport();
-    if (isMobileApp && window.history.state?.betterEmailSettingsSection) {
-      backFromMobileDestination();
-      return;
-    }
-    setSettingsOpen(false);
-    if (isMobileApp) setMobileScreen('settings');
-  }, [isMobileApp, resetSaveAndVerifyReport]);
+  const {
+    openMobileSettings,
+    openMobileSettingsSection,
+    openMobileSettingsSearchResult,
+    closeSettingsSurface,
+  } = useSettingsSurfaceNavigation({
+    accountScope,
+    setStatus,
+    useNativeSettingsWindow,
+    isMobileApp,
+    navigateMobileScreen,
+    openSettingsHome,
+    setInitialSettingsSearchTarget,
+    setActiveSettingsSection,
+    setSettingsOpen,
+    isSettingsOpen,
+    folderId,
+    loadMeta,
+    resetSaveAndVerifyReport,
+    setMobileScreen,
+  });
 
   useStandaloneSettingsLifecycle({
     standalone: standaloneSettingsWindow,
@@ -817,11 +745,7 @@ function MailboxApp({
   useUnreadFocusSync(refreshUnreadIndicators, accountScope, !standaloneSettingsWindow);
 
   const messageListSummary = `${threads.length} 个会话`;
-  const visibleListSummary = messageResultCount !== null
-    ? `${messageResultCount} 封`
-    : hasMoreMessages
-      ? `${messages.length}+ 封`
-      : `${messages.length} 封`;
+  const visibleListSummary = formatVisibleListSummary(messages.length, messageResultCount, hasMoreMessages);
   const titlebarViewSummary = buildTitlebarViewSummary(
     listMode,
     stats,
@@ -837,25 +761,22 @@ function MailboxApp({
     saveMailboxListState(visibleMailboxListKey, { scrollTop });
   }, [visibleMailboxListKey]);
   const activeThreadSelected = readerSelectedDetail;
-  const selectedHasRemoteImageWarning = Boolean(
-    readerSelectedDetail?.security_warnings.some((warning) => warning.includes('远程图片')),
-  ) && !selectedSenderTrusted;
   const selectedAccount = useMemo(
     () => accounts.find((item) => item.id === readerSelectedDetail?.account_id) ?? null,
     [accounts, readerSelectedDetail?.account_id],
   );
-  const selectedSenderIsExternal = useMemo(() => {
-    const accountDomain = (selectedAccount?.email.split('@')[1] ?? '').trim().toLowerCase();
-    const senderDomainValue = selectedSenderDomain.trim().toLowerCase();
-    return Boolean(accountDomain && senderDomainValue && senderDomainValue !== accountDomain);
-  }, [selectedAccount?.email, selectedSenderDomain]);
-  const selectedExternalBlocked = Boolean(
-    selectedAccount?.block_external_mailboxes && selectedSenderIsExternal,
-  );
-  const selectedWarnExternalSender = Boolean(
-    selectedAccount?.warn_external_senders && selectedSenderIsExternal && !selectedExternalBlocked,
-  );
-  const selectedInterceptsHttps = selectedAccount?.intercept_https_links !== false;
+  const {
+    hasRemoteImageWarning: selectedHasRemoteImageWarning,
+    senderIsExternal: selectedSenderIsExternal,
+    externalBlocked: selectedExternalBlocked,
+    warnExternalSender: selectedWarnExternalSender,
+    interceptsHttps: selectedInterceptsHttps,
+  } = resolveSenderSecurityFlags({
+    account: selectedAccount,
+    senderDomain: selectedSenderDomain,
+    senderTrusted: selectedSenderTrusted,
+    securityWarnings: readerSelectedDetail?.security_warnings,
+  });
 
   const {
     fetchSelectedBody,
@@ -894,8 +815,8 @@ function MailboxApp({
 
   useEffect(() => {
     if (!isSettingsOpen || activeSettingsSection !== 'backup') return;
-    refreshStorageUsage(false).catch((error) => setStatus(String(error)));
-    refreshAppSettings().catch((error) => setStatus(String(error)));
+    refreshStorageUsage(false).catch((error) => setStatus(errorText(error)));
+    refreshAppSettings().catch((error) => setStatus(errorText(error)));
   }, [isSettingsOpen, activeSettingsSection]);
 
   const {
@@ -930,7 +851,7 @@ function MailboxApp({
     })
       .then(() => setStatus('写信窗口已就绪'))
       .catch((error) => {
-        setStatus(`无法打开独立写信窗口：${String(error)}`);
+        setStatus(`无法打开独立写信窗口：${errorText(error)}`);
       });
   }, []);
 
@@ -1021,98 +942,32 @@ function MailboxApp({
   });
   const composerPresent = useExitPresence(isComposerOpen);
 
-  useEffect(() => {
-    if (standaloneSettingsWindow) return undefined;
-    let active = true;
-    const unlisteners: Array<() => void> = [];
-
-    async function registerTrayListeners() {
-      try {
-        const unlistenCompose = await listen('tray://compose', () => {
-          if (!active || isModalGateActive) return;
-          setRichComposer(true);
-          openComposer(emptyDraft);
-          setStatus('已打开新邮件');
-        });
-        unlisteners.push(unlistenCompose);
-
-        const unlistenComposerClosed = await listen(COMPOSER_CLOSED_EVENT, () => {
-          if (!active) return;
-          refreshAll().catch((error) => setStatus(String(error)));
-        });
-        unlisteners.push(unlistenComposerClosed);
-
-        const unlistenComposerContactsSettings = await listen(COMPOSER_CONTACTS_SETTINGS_EVENT, () => {
-          if (!active || isModalGateActive) return;
-          openMobileSettingsSection('contacts');
-        });
-        unlisteners.push(unlistenComposerContactsSettings);
-
-        const unlistenSettingsClosed = await listen(SETTINGS_CLOSED_EVENT, () => {
-          if (!active) return;
-          void (async () => {
-            const latestAccounts = await invoke<Account[]>(IPC.ListAccounts);
-            const nextScope = accountScope === 'all' || latestAccounts.some((item) => item.id === accountScope)
-              ? accountScope
-              : latestAccounts.find((item) => item.is_default)?.id ?? latestAccounts[0]?.id ?? 'all';
-            if (nextScope !== accountScope) setAccountScope(nextScope);
-            mailboxRefreshRef.current += 1;
-            const refreshId = mailboxRefreshRef.current;
-            const meta = await loadMeta(null, nextScope, { mode: 'full' });
-            await loadMessages(
-              meta.folderId,
-              appliedQuery,
-              filter,
-              nextScope,
-              refreshId,
-            );
-            if (active) setStatus('设置已更新');
-          })().catch((error) => {
-            if (active) setStatus(`设置已保存，但主界面刷新失败：${String(error)}`);
-          });
-        });
-        unlisteners.push(unlistenSettingsClosed);
-
-        const unlistenSync = await listen('tray://sync', () => {
-          if (!active || isModalGateActive) return;
-          enqueueManualSync().catch((error) => setStatus(String(error)));
-        });
-        unlisteners.push(unlistenSync);
-
-        const unlistenUnread = await listen('tray://open-unread', () => {
-          if (!active || isModalGateActive) return;
-          // 统一导航入口：清空搜索词、恢复 folder 范围、清空线程/选择状态，
-          // 再切到收件箱未读视图，确保真正加载收件箱未读结果而非残留搜索。
-          openUnreadInbox({
-            folders,
-            resetSearch,
-            setFilter,
-            setFolderId,
-            setActiveThread,
-            setThreadMessages,
-            setSelectedId,
-            setSelectedMessageIds,
-          });
-        });
-        unlisteners.push(unlistenUnread);
-
-        const unlistenSettings = await listen('tray://settings', () => {
-          if (!active || isModalGateActive) return;
-          openMobileSettings();
-        });
-        unlisteners.push(unlistenSettings);
-      } catch (error) {
-        logError('Failed to register tray listeners:', error);
-      }
-    }
-
-    void registerTrayListeners();
-
-    return () => {
-      active = false;
-      unlisteners.forEach((unlisten) => unlisten());
-    };
-  }, [accountScope, appliedQuery, enqueueManualSync, filter, folders, isModalGateActive, loadMessages, loadMeta, openComposer, openMobileSettings, openMobileSettingsSection, refreshAll, resetSearch, setActiveThread, setFilter, setFolderId, setRichComposer, setSelectedId, setSelectedMessageIds, setStatus, setThreadMessages, standaloneSettingsWindow]);
+  useAppTrayListeners({
+    standaloneSettingsWindow,
+    isModalGateActive,
+    setRichComposer,
+    openComposer,
+    setStatus,
+    refreshAll,
+    openMobileSettingsSection,
+    accountScope,
+    setAccountScope,
+    mailboxRefreshRef,
+    loadMeta,
+    loadMessages,
+    appliedQuery,
+    filter,
+    enqueueManualSync,
+    folders,
+    resetSearch,
+    setFilter,
+    setFolderId,
+    setActiveThread,
+    setThreadMessages,
+    setSelectedId,
+    setSelectedMessageIds,
+    openMobileSettings,
+  });
 
   const {
     toggleGroup,
@@ -1490,68 +1345,44 @@ function MailboxApp({
     completedOnboardingAccountIdsRef,
   });
 
-  const handleMoveBulkToFolder = useCallback((folder: Folder) => {
-    moveSelectedMessagesToFolder(folder).catch((error) => setStatus(String(error)));
-  }, [moveSelectedMessagesToFolder, setStatus]);
+  const {
+    handleMoveBulkToFolder,
+    handleRunBulkAction,
+    handleToggleBulkLabel,
+    handleRunMessageAction,
+    handleMoveMessageToFolder,
+    handleToggleMessageLabel,
+    handleRunThreadAction,
+    handleMoveThreadToFolder,
+    handleToggleThreadLabel,
+    handleToggleThreadMute,
+    handleLoadMore,
+    handleOpenHttpsLink,
+    handleRetryMailboxAction,
+    handleRetryDeleteRefreshAction,
+  } = useAppActionAdapters({
+    moveSelectedMessagesToFolder,
+    runBulkAction,
+    toggleBulkLabel,
+    runMessageAction,
+    moveMessageToFolder,
+    toggleMessageLabel,
+    runThreadAction,
+    moveThreadToFolder,
+    toggleThreadLabel,
+    toggleThreadMuted,
+    loadMoreMessages,
+    retryMailbox,
+    retryDeleteRefresh,
+    setStatus,
+  });
 
-  const handleRunBulkAction = useCallback((action: BulkMessageAction) => {
-    runBulkAction(action).catch((error) => setStatus(String(error)));
-  }, [runBulkAction, setStatus]);
-
-  const handleToggleBulkLabel = useCallback((label: Label) => {
-    toggleBulkLabel(label).catch((error) => setStatus(String(error)));
-  }, [toggleBulkLabel, setStatus]);
-
-  const handleRunMessageAction = useCallback((message: MessageSummary, action: MessageContextAction) => {
-    runMessageAction(message, action).catch((error) => setStatus(String(error)));
-  }, [runMessageAction, setStatus]);
-
-  const handleMoveMessageToFolder = useCallback((message: MessageSummary, folder: Folder) => {
-    moveMessageToFolder(message, folder).catch((error) => setStatus(String(error)));
-  }, [moveMessageToFolder, setStatus]);
-
-  const handleToggleMessageLabel = useCallback((message: MessageSummary, label: Label) => {
-    toggleMessageLabel(message, label).catch((error) => setStatus(String(error)));
-  }, [toggleMessageLabel, setStatus]);
-
-  const handleRunThreadAction = useCallback((thread: ThreadSummary, items: MessageSummary[], action: BulkMessageAction) => {
-    runThreadAction(thread, items, action).catch((error) => setStatus(String(error)));
-  }, [runThreadAction, setStatus]);
-
-  const handleMoveThreadToFolder = useCallback((thread: ThreadSummary, items: MessageSummary[], folder: Folder) => {
-    moveThreadToFolder(thread, items, folder).catch((error) => setStatus(String(error)));
-  }, [moveThreadToFolder, setStatus]);
-
-  const handleToggleThreadLabel = useCallback((thread: ThreadSummary, items: MessageSummary[], label: Label) => {
-    toggleThreadLabel(thread, items, label).catch((error) => setStatus(String(error)));
-  }, [toggleThreadLabel, setStatus]);
-
-  const handleToggleThreadMute = useCallback((thread: ThreadSummary, items: MessageSummary[]) => {
-    toggleThreadMuted(thread, items).catch((error) => setStatus(String(error)));
-  }, [toggleThreadMuted, setStatus]);
-
-  const handleLoadMore = useCallback(() => {
-    return loadMoreMessages().catch((error) => {
-      setStatus(String(error));
-      return [];
-    });
-  }, [loadMoreMessages, setStatus]);
-
-  const handleOpenHttpsLink = useCallback((href: string) => {
-    invoke(IPC.OpenUrl, { url: href }).catch((error) => setStatus(String(error)));
-  }, [setStatus]);
-
-  const handleComposeNew = useCallback((fields: { to?: string; cc?: string; bcc?: string; subject?: string; body?: string } | undefined) => {
-    const hasPrefill = Boolean(fields && Object.values(fields).some((value) => value?.trim()));
-    openComposer({
-      ...emptyDraft,
-      account_id: account?.id ?? accounts[0]?.id ?? 0,
-      to: fields?.to || '',
-      cc: fields?.cc || '',
-      bcc: fields?.bcc || '',
-      subject: fields?.subject || '',
-      body: fields?.body || '',
-    }, { replaceExisting: hasPrefill });
+  const handleComposeNew = useCallback((fields: ComposerPrefillFields | undefined) => {
+    const hasPrefill = hasComposerPrefill(fields);
+    openComposer(
+      buildComposerPrefillDraft(emptyDraft, account?.id ?? accounts[0]?.id ?? 0, fields),
+      { replaceExisting: hasPrefill },
+    );
     setStatus('已打开新邮件');
   }, [account, accounts, openComposer, setStatus]);
 
@@ -1564,7 +1395,7 @@ function MailboxApp({
     }
     saveDraft()
       .then((result) => { if (result.status === 'saved') openContactsSettings(); })
-      .catch((error) => setStatus(String(error)));
+      .catch((error) => setStatus(errorText(error)));
   }, [attachmentImports, getDraftSnapshot, forceCloseComposer, openMobileSettingsSection, saveDraft, setStatus]);
 
   const {
@@ -1589,30 +1420,19 @@ function MailboxApp({
     setStatus,
   });
 
-  const focusNarrowNavigationControl = useCallback((selector: string) => {
-    if (!window.matchMedia(NARROW_SHELL_MEDIA_QUERY).matches) return;
-    window.requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>(selector)?.focus();
-    });
-  }, []);
-
-  const showNarrowSidebar = useCallback(() => {
-    if (isMobileApp) {
-      navigateMobileScreen('mailbox');
-      return;
-    }
-    setNarrowView('sidebar');
-    focusNarrowNavigationControl('[data-narrow-sidebar-close]');
-  }, [focusNarrowNavigationControl, isMobileApp, navigateMobileScreen]);
-
-  const showNarrowList = useCallback(() => {
-    if (isMobileApp) {
-      backMobileScreen();
-      return;
-    }
-    setNarrowView('list');
-    focusNarrowNavigationControl('[data-narrow-sidebar-open]');
-  }, [backMobileScreen, focusNarrowNavigationControl, isMobileApp]);
+  const {
+    narrowView,
+    showNarrowSidebar,
+    showNarrowList,
+    showMessageInNarrowReader,
+    showThreadInNarrowReader,
+  } = useNarrowShellNavigation({
+    isMobileApp,
+    navigateMobileScreen,
+    backMobileScreen,
+    selectMessageForReading,
+    openThread,
+  });
 
   const {
     handleSettingsAccountScopeChange,
@@ -1633,30 +1453,10 @@ function MailboxApp({
     showNarrowList,
   });
 
-  const showMessageInNarrowReader = useCallback((messageId: number) => {
-    if (isMobileApp) navigateMobileScreen('reader');
-    setNarrowView('reader');
-    selectMessageForReading(messageId);
-    focusNarrowNavigationControl('[data-narrow-reader-back]');
-  }, [focusNarrowNavigationControl, isMobileApp, navigateMobileScreen, selectMessageForReading]);
-
-  const showThreadInNarrowReader = useCallback((thread: ThreadSummary) => {
-    if (isMobileApp) navigateMobileScreen('reader');
-    setNarrowView('reader');
-    focusNarrowNavigationControl('[data-narrow-reader-back]');
-    return openThread(thread);
-  }, [focusNarrowNavigationControl, isMobileApp, navigateMobileScreen, openThread]);
-
   const { repairCredentials, repairError } = useAccountLoginRepair({
     accounts, accountScope, nativeSettings: useNativeSettingsWindow,
     changeAccountScope, selectSettingsAccount, openSection: openMobileSettingsSection,
   });
-  const handleRetryMailboxAction = useCallback(() => {
-    void retryMailbox().catch(() => undefined);
-  }, [retryMailbox]);
-  const handleRetryDeleteRefreshAction = useCallback(() => {
-    void retryDeleteRefresh();
-  }, [retryDeleteRefresh]);
   const handleComposeFromList = useCallback(() => handleComposeNew(undefined), [handleComposeNew]);
   const handleReaderAiError = useCallback((message: string) => showMessageToast(message, 'error'), [showMessageToast]);
   const {
@@ -2071,7 +1871,7 @@ function MailboxApp({
               onSaveTemplate={saveDraftAsTemplate}
               onInsertSignature={insertSignatureIntoDraft}
               onPickAttachments={() => {
-                pickDraftAttachments().catch((error) => setStatus(String(error)));
+                pickDraftAttachments().catch((error) => setStatus(errorText(error)));
               }}
               onRemoveAttachment={removeDraftAttachment}
               onAttachmentDrop={handleComposerAttachmentDrop}
@@ -2082,8 +1882,8 @@ function MailboxApp({
               buildInlineImageAttachments={buildInlineImageAttachments}
               onInlineImagesAdded={addInlineImages}
               onSaveDraft={saveDraft}
-              onQueueDraft={() => { queueDraft().catch((error) => setStatus(String(error))); }}
-              onSendDraft={() => { requestSend().catch((error) => setStatus(String(error))); }}
+              onQueueDraft={() => { queueDraft().catch((error) => setStatus(errorText(error))); }}
+              onSendDraft={() => { requestSend().catch((error) => setStatus(errorText(error))); }}
               onSendRiskConfirm={confirmSendRisk}
               onSendRiskCancel={() => setSendRiskConfirm(null)}
               sendRiskConfirm={sendRiskConfirm}
@@ -2193,7 +1993,7 @@ function MailboxApp({
             }}
             onSave={() => {
               if (accountScope === 'all') {
-                accountScopedPreferences.save().catch((error) => setStatus(String(error)));
+                accountScopedPreferences.save().catch((error) => setStatus(errorText(error)));
                 return;
               }
               if (!accountForm) {
@@ -2206,16 +2006,16 @@ function MailboxApp({
                     renderSelectedWithRemoteImagePolicy(selected.id).catch(() => undefined);
                   }
                 })
-                .catch((error) => setStatus(String(error)));
+                .catch((error) => setStatus(errorText(error)));
             }}
             onDiscardUnifiedSettings={accountScopedPreferences.discardChanges}
             onSaveAndVerify={accountForm ? () => {
-              saveAndVerify().catch((error) => setStatus(String(error)));
+              saveAndVerify().catch((error) => setStatus(errorText(error)));
             } : undefined}
             onAccountFormChange={setAccountForm}
             onAccountValueChange={accountScopedPreferences.updateSetting}
             onAccountScopeChange={handleSettingsAccountScopeChange}
-            onSetDefaultAccount={(accountId) => { setDefaultAccount(accountId).catch((error) => setStatus(String(error))); }}
+            onSetDefaultAccount={(accountId) => { setDefaultAccount(accountId).catch((error) => setStatus(errorText(error))); }}
             onNewAccountFormChange={setNewAccountForm}
             onApplyProviderPreset={applyProviderPreset}
             onApplyNewAccountPreset={applyNewAccountPreset}
@@ -2223,7 +2023,7 @@ function MailboxApp({
               try {
                 await createNewAccount(secret, onProgress);
               } catch (error) {
-                setStatus(String(error));
+                setStatus(errorText(error));
                 throw error;
               }
             }}
@@ -2245,16 +2045,16 @@ function MailboxApp({
             onOauthRedirectUriChange={setOauthRedirectUri}
             onOauthCallbackStateChange={setOauthCallbackState}
             onOauthCallbackCodeChange={setOauthCallbackCode}
-            onStartOAuth2Pkce={() => { startOAuth2Pkce().catch((error) => setStatus(String(error))); }}
-            onRefreshOAuth2Token={() => { refreshOAuth2Token().catch((error) => setStatus(String(error))); }}
-            onCompleteOAuth2Callback={() => { completeOAuth2Callback().catch((error) => setStatus(String(error))); }}
-            onWaitForOAuth2Callback={() => { waitForOAuth2Callback().catch((error) => setStatus(String(error))); }}
-            onExchangeOAuth2Token={(sessionId) => { exchangeOAuth2Token(sessionId).catch((error) => setStatus(String(error))); }}
+            onStartOAuth2Pkce={() => { startOAuth2Pkce().catch((error) => setStatus(errorText(error))); }}
+            onRefreshOAuth2Token={() => { refreshOAuth2Token().catch((error) => setStatus(errorText(error))); }}
+            onCompleteOAuth2Callback={() => { completeOAuth2Callback().catch((error) => setStatus(errorText(error))); }}
+            onWaitForOAuth2Callback={() => { waitForOAuth2Callback().catch((error) => setStatus(errorText(error))); }}
+            onExchangeOAuth2Token={(sessionId) => { exchangeOAuth2Token(sessionId).catch((error) => setStatus(errorText(error))); }}
             onCredentialSecretChange={setCredentialSecret}
-            onVerifyCredential={() => { verifyAccountCredentials().catch((error) => setStatus(String(error))); }}
-            onDeleteCredential={() => { deleteCredential().catch((error) => setStatus(String(error))); }}
+            onVerifyCredential={() => { verifyAccountCredentials().catch((error) => setStatus(errorText(error))); }}
+            onDeleteCredential={() => { deleteCredential().catch((error) => setStatus(errorText(error))); }}
             onStoreAndVerifyCredential={() => {
-              storeAndVerifyCredential().catch((error) => setStatus(String(error)));
+              storeAndVerifyCredential().catch((error) => setStatus(errorText(error)));
             }}
             onNotificationPolicyChange={setNotificationPolicy}
             onSendUndoDelayChange={setSendUndoDelaySeconds}
@@ -2263,18 +2063,18 @@ function MailboxApp({
             onEditIdentity={editIdentity}
             onDeleteIdentity={deleteIdentity}
             onSaveIdentity={() => saveIdentity()}
-            onImportBackup={() => { importLocalBackup().catch((error) => setStatus(String(error))); }}
-            onExportBackup={() => { exportLocalBackup().catch((error) => setStatus(String(error))); }}
+            onImportBackup={() => { importLocalBackup().catch((error) => setStatus(errorText(error))); }}
+            onExportBackup={() => { exportLocalBackup().catch((error) => setStatus(errorText(error))); }}
             onClearAttachmentCache={() => clearAttachmentCache()}
             onPickDownloadDir={() => pickDownloadDir()}
             onResetDownloadDir={() => resetDownloadDir()}
             onMapImapMailbox={(mailbox, targetFolderId) => {
-              mapImapMailbox(mailbox, targetFolderId).catch((error) => setStatus(String(error)));
+              mapImapMailbox(mailbox, targetFolderId).catch((error) => setStatus(errorText(error)));
             }}
             onCreateAndMapImapMailbox={(mailbox) => {
-              createAndMapImapMailbox(mailbox).catch((error) => setStatus(String(error)));
+              createAndMapImapMailbox(mailbox).catch((error) => setStatus(errorText(error)));
             }}
-            onEnqueueBackgroundTask={(kind, source) => { enqueueBackgroundTask(kind, source).catch((error) => setStatus(String(error))); }}
+            onEnqueueBackgroundTask={(kind, source) => { enqueueBackgroundTask(kind, source).catch((error) => setStatus(errorText(error))); }}
             onContactFormChange={setContactForm}
             onContactFormAliasesChange={setContactFormAliases}
             filteredContacts={filteredContacts}
@@ -2287,16 +2087,16 @@ function MailboxApp({
               try {
                 await saveContactOverride(contact);
               } catch (error) {
-                setStatus(String(error));
+                setStatus(errorText(error));
                 throw error;
               }
             }}
             onCancelEdit={() => setEditingContactId(null)}
             onComposeToContact={composeToContact}
             onStartEditContact={startEditContact}
-            onToggleContactVip={(contact) => { toggleContactVip(contact).catch((error) => setStatus(String(error))); }}
+            onToggleContactVip={(contact) => { toggleContactVip(contact).catch((error) => setStatus(errorText(error))); }}
             onDeleteContact={(contact) => { setContactToDeleteFromHook(contact); }}
-            onExportContacts={() => { exportContactsVcard().catch((error) => setStatus(String(error))); }}
+            onExportContacts={() => { exportContactsVcard().catch((error) => setStatus(errorText(error))); }}
             onRefreshContacts={refreshManagedContacts}
             onStatus={setStatus}
             onRuleFormChange={setRuleForm}
@@ -2305,7 +2105,7 @@ function MailboxApp({
             onRuleLabelActionChange={updateRuleLabelAction}
             onToggleRuleAction={toggleRuleAction}
             onSaveRule={saveRule}
-            onToggleRule={(rule) => { toggleRule(rule).catch((error) => setStatus(String(error))); }}
+            onToggleRule={(rule) => { toggleRule(rule).catch((error) => setStatus(errorText(error))); }}
             onEditRule={editRule}
             onRemoveRule={(rule) => { removeRule(rule); }}
             />

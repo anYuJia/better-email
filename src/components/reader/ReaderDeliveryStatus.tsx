@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { OutboxItem } from '../../app/types';
 import { canCancelOutboxItem, outboxStatusLabel, outboxTimingLabel } from '../../app/uiConfig';
 import ConfirmDialog from '../ConfirmDialog';
+import { errorText } from '../../app/errorText';
 
 type Props = {
   item: OutboxItem;
@@ -46,7 +47,7 @@ export default function ReaderDeliveryStatus({ item, onResolve, onCancel, onRepa
             setCancelling(true);
             setActionError('');
             try { await onCancel(item); }
-            catch (error) { setActionError(`无法退回草稿：${error instanceof Error ? error.message : String(error)}`); }
+            catch (error) { setActionError(`无法退回草稿：${errorText(error)}`); }
             finally { setCancelling(false); }
           }}>{cancelling ? '正在退回…' : '退回草稿'}</Button>}
         </div>

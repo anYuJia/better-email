@@ -6,6 +6,7 @@ import type {
 } from '../app/types';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 export type MessageActionContext = 'bulk' | 'thread';
 
@@ -30,7 +31,7 @@ export async function reportAfterMessageRefresh(
     if (!isCurrent || isCurrent()) setStatus(success);
   } catch (error) {
     if (!isCurrent || isCurrent()) {
-      setStatus(`${success}，列表刷新失败：${String(error)}`);
+      setStatus(`${success}，列表刷新失败：${errorText(error)}`);
     }
   }
 }
@@ -59,7 +60,7 @@ export async function runMessageBatch({
       await apply(snapshot.id);
       completed.push(snapshot);
     } catch (error) {
-      status = `${title}已完成 ${completed.length}/${snapshots.length} 封：${String(error)}`;
+      status = `${title}已完成 ${completed.length}/${snapshots.length} 封：${errorText(error)}`;
       break;
     }
   }

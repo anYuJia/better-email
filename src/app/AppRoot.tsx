@@ -3,6 +3,7 @@ import DeferredSurface from '../components/DeferredSurface';
 import { emptyDraft } from './appConfig';
 import { logError } from './logger';
 import { importNativeDroppedAttachmentPaths } from './nativeDroppedAttachments';
+import { errorText } from './errorText';
 import {
   getCurrentWindow,
   isStandaloneComposerWindow,
@@ -47,7 +48,7 @@ function useBackendStartupStatus(): StartupStatus {
         if (next.state === 'starting') timer = window.setTimeout(poll, STARTUP_POLL_INTERVAL_MS);
       } catch (error) {
         if (!active) return;
-        setStatus({ state: 'failed', elapsedMs: 0, error: String(error) });
+        setStatus({ state: 'failed', elapsedMs: 0, error: errorText(error) });
       }
     };
     void poll();
@@ -96,7 +97,7 @@ function MainShellReadySignal({ standaloneWindow }: { standaloneWindow: boolean 
 
 function StartupFailure({ message }: { message: string }) {
   return (
-    <div role="alert" style={{ minHeight: '100%', display: 'grid', placeItems: 'center', padding: 32, boxSizing: 'border-box', background: 'var(--color-bg, #f7f8f7)', color: 'var(--color-text, #202622)', textAlign: 'center' }}>
+    <div role="alert" style={{ minHeight: '100%', display: 'grid', placeItems: 'center', padding: 32, boxSizing: 'border-box', background: 'var(--color-canvas, #f8f9fb)', color: 'var(--color-text-primary, #1a1e24)', textAlign: 'center' }}>
       <div style={{ maxWidth: 520 }}>
         <strong style={{ display: 'block', marginBottom: 8 }}>Better Email 启动失败</strong>
         <span style={{ opacity: 0.7, fontSize: 13 }}>{message}</span>

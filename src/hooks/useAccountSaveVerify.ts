@@ -17,6 +17,7 @@ import type {
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { markAccountMetadataMutated } from '../app/accountMetaFreshness';
+import { errorText } from '../app/errorText';
 
 type AccountSaveVerifyOptions = {
   accountForm: Account | null;
@@ -116,7 +117,7 @@ export default function useAccountSaveVerify({
       return updated;
     } catch (error) {
       if (saveAndVerifyRunId.current !== runId) return null;
-      setStatus(`账号设置保存失败：${String(error)}`);
+      setStatus(`账号设置保存失败：${errorText(error)}`);
       throw error;
     } finally {
       if (operationRef.current === operation) { operationRef.current = null; setAccountSettingsSaving(false); }
@@ -261,7 +262,7 @@ export default function useAccountSaveVerify({
       setStatus(report.summary);
       return report;
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorText(error);
       publish(activeStage, 'error', '操作失败', message);
       if (saveAndVerifyRunId.current === runId) setStatus(`保存并验证失败：${message}`);
       return report;

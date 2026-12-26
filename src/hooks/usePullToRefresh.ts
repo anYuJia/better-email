@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TouchEvent, RefObject } from 'react';
+import { errorText } from '../app/errorText';
 
 export default function usePullToRefresh(
   target: RefObject<HTMLDivElement>,
@@ -40,7 +41,7 @@ export default function usePullToRefresh(
     try {
       await onRefresh();
     } catch (error) {
-      if (current === request.current) setRefreshError(error instanceof Error ? error.message : String(error));
+      if (current === request.current) setRefreshError(errorText(error));
     } finally {
       if (current === request.current) {
         refreshing.current = false;

@@ -16,7 +16,7 @@
   overflow-x: visible;
   padding: 4px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-panel, 9px);
+  border-radius: var(--ui-radius-panel);
   color: var(--ui-text);
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-popover);
@@ -37,7 +37,7 @@
   min-width: 0;
   padding: 4px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-panel, 9px);
+  border-radius: var(--ui-radius-panel);
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-popover);
 }
@@ -84,7 +84,7 @@
   gap: 8px;
   padding: 0 var(--ui-menu-item-padding-inline);
   border: 0;
-  border-radius: var(--ui-radius-control, 6px);
+  border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
@@ -195,7 +195,7 @@
   background: transparent;
   box-shadow: var(--ui-box-shadow-none);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: var(--ui-font-size-2xs);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -234,7 +234,7 @@
   overflow: auto;
   padding: 4px;
   border: 1px solid var(--ui-border);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-panel);
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-popover);
   z-index: 1;

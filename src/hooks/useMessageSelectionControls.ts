@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { MessageSummary } from '../app/types';
 import { messageDateGroup, messageMatchesLocalDateTimeRange, type LocalDateTimeRange } from '../mailUtils';
+import { errorText } from '../app/errorText';
 
 type SelectionSetter = Dispatch<SetStateAction<number[]>>;
 type LoadAllMessages = () => Promise<MessageSummary[]>;
@@ -142,7 +143,7 @@ export default function useMessageSelectionControls(
       setStatus(`已选择 ${selectedIds.length} 封邮件`);
       return selectedIds.length;
     } catch (error) {
-      if (requestId === selectAllRequestRef.current) setStatus(String(error));
+      if (requestId === selectAllRequestRef.current) setStatus(errorText(error));
       return null;
     } finally {
       if (requestId === selectAllRequestRef.current) setSelectingAll?.(false);
@@ -178,7 +179,7 @@ export default function useMessageSelectionControls(
         return checked ? [...new Set([...withoutGroup, ...selectedGroupIds])] : withoutGroup;
       });
     } catch (error) {
-      if (requestId === groupRequestRef.current) setStatus(String(error));
+      if (requestId === groupRequestRef.current) setStatus(errorText(error));
     } finally {
       if (requestId === groupRequestRef.current) {
         groupBusyRef.current = false;
@@ -210,7 +211,7 @@ export default function useMessageSelectionControls(
       setSelectedMessageIds(matchingIds);
       setStatus(`已按日期范围选择 ${matchingIds.length} 封邮件：${range.startDate} ${range.startTime} 至 ${range.endDate} ${range.endTime}`);
     } catch (error) {
-      if (requestId === dateRangeRequestRef.current) setStatus(String(error));
+      if (requestId === dateRangeRequestRef.current) setStatus(errorText(error));
     } finally {
       if (requestId === dateRangeRequestRef.current) {
         dateRangeBusyRef.current = false;

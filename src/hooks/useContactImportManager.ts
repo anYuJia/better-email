@@ -7,6 +7,7 @@ import type {
 } from '../app/types/contact';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 export type ImportSelectionMap = Record<string, 'create' | 'merge' | 'skip'>;
 
@@ -20,10 +21,7 @@ export function formatContactImportError(
   error: unknown,
   fallback = '无法读取联系人文件，请检查文件格式和编码后重试。',
 ): string {
-  const message = (error instanceof Error ? error.message : String(error ?? ''))
-    .replace(/^Error(?:\([^)]*\))?:\s*/i, '')
-    .replace(/^error:\s*/i, '')
-    .trim();
+  const message = errorText(error).trim();
   if (/不是有效的\s*UTF-?8|invalid\s+UTF-?8/i.test(message)) {
     return '文件编码无法识别。请确认选择的是 vCard 或 CSV，并使用 UTF-8（推荐）或 GB18030 编码保存后再导入。';
   }

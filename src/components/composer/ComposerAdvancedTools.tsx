@@ -22,6 +22,7 @@ import type {
 import { useWheelContainment } from '../../hooks/useWheelContainment';
 import usePopoverPresence from '../../hooks/usePopoverPresence';
 import { CustomSelect } from '../settings/accounts/CustomSelect';
+import { errorText } from '../../app/errorText';
 
 export type ComposerPopoverMode = 'templates' | 'more' | null;
 
@@ -372,7 +373,7 @@ export default function ComposerAdvancedTools({
                       setSaveDialogOpen(false);
                       onClose();
                     } catch (error) {
-                      const message = error instanceof Error ? error.message : String(error).replace(/^Error:\s*/i, '');
+                      const message = errorText(error);
                       setTemplateSaveError(`模板未保存：${message}`);
                       templateNameRef.current?.focus({ preventScroll: true });
                     }

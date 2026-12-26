@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from './ui/select';
+import { errorText } from '../app/errorText';
 import './account-login-dialog.css';
 
 type AccountLoginDialogProps = {
@@ -31,9 +32,7 @@ type AccountLoginDialogProps = {
 };
 
 function errorMessage(error: unknown) {
-  return (error instanceof Error ? error.message : String(error))
-    .replace(/^Error:\s*/i, '')
-    .trim() || '登录失败，请检查邮箱和授权码。';
+  return errorText(error).trim() || '登录失败，请检查邮箱和授权码。';
 }
 
 const incomingProtocolOptions = [

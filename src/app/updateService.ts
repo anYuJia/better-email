@@ -4,6 +4,7 @@ import {
   type Update,
 } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
+import { errorText } from './errorText';
 
 export type AppUpdate = Update;
 
@@ -23,9 +24,7 @@ export function isTauriRuntime() {
 }
 
 export function getUpdateErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message.trim()) return error.message.trim();
-  const message = String(error).trim();
-  return message || '未知错误';
+  return errorText(error).trim() || '未知错误';
 }
 
 /**

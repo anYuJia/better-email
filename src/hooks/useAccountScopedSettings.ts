@@ -13,6 +13,7 @@ import {
   type AccountSettingUpdateResult,
   MIXED_ACCOUNT_SETTING_VALUE,
 } from '../app/accountScopedSettings';
+import { errorText } from '../app/errorText';
 
 type UseAccountScopedSettingsOptions = {
   accountScope: AccountScope;
@@ -24,7 +25,7 @@ type UseAccountScopedSettingsOptions = {
 };
 
 function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
+  return errorText(error);
 }
 
 export default function useAccountScopedSettings({

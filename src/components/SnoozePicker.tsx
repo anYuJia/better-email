@@ -15,6 +15,7 @@ import {
   parseFutureDateTimeLocal,
   toDateTimeLocalValue,
 } from '../app/snooze';
+import { errorText } from '../app/errorText';
 import './snooze-picker.css';
 
 type SnoozePickerProps = {
@@ -158,7 +159,7 @@ export default function SnoozePicker({
       const message = await onConfirm(date.toISOString());
       if (message) setError(message);
     } catch (cause) {
-      setError(`稍后处理失败，请重试：${cause instanceof Error ? cause.message : String(cause)}`);
+      setError(`稍后处理失败，请重试：${errorText(cause)}`);
     } finally {
       setSubmitting(false);
     }

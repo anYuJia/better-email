@@ -11,6 +11,7 @@ import type {
 import { formatBytes } from '../mailUtils';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type StorageManagementOptions = {
   selected: MessageSummary | null;
@@ -61,7 +62,7 @@ export default function useStorageManagement({
         setStatus(`本地存储已刷新：共 ${formatBytes(usage.total_managed_bytes)}`);
       }
     } catch (error) {
-      setStatus(`读取本地存储失败：${String(error).replace(/^Error:\s*/i, '')}`);
+      setStatus(`读取本地存储失败：${errorText(error)}`);
       throw error;
     } finally {
       setStorageBusy(false);
@@ -98,7 +99,7 @@ export default function useStorageManagement({
       setAppSettings(report);
       setDownloadDirError(null);
     } catch (error) {
-      setStatus(`读取默认下载位置失败：${String(error).replace(/^Error:\s*/i, '')}`);
+      setStatus(`读取默认下载位置失败：${errorText(error)}`);
       throw error;
     }
   }
@@ -117,7 +118,7 @@ export default function useStorageManagement({
       setStatus('默认附件下载位置已更新');
       return result;
     } catch (error) {
-      const message = String(error).replace(/^Error:\s*/i, '');
+      const message = errorText(error);
       setDownloadDirError(message);
       setStatus(`设置默认下载位置失败：${message}`);
       throw error;
@@ -136,7 +137,7 @@ export default function useStorageManagement({
       setStatus('已恢复默认下载位置');
       return report;
     } catch (error) {
-      const message = String(error).replace(/^Error:\s*/i, '');
+      const message = errorText(error);
       setDownloadDirError(message);
       setStatus(`恢复默认下载位置失败：${message}`);
       throw error;

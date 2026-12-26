@@ -194,7 +194,10 @@ describe('message list summary single-line rendering', () => {
     expect(getComputedStyle(selection).top).toBe('50%');
     expect(getComputedStyle(selection).width).toBe('36px');
     expect(getComputedStyle(selection).height).toBe('36px');
-    expect(getComputedStyle(checkbox).borderRadius).toBe('4px');
+    // jsdom keeps custom-property references unresolved; pin the token the
+    // checkbox consumes and its 4px value from the design tokens.
+    expect(getComputedStyle(checkbox).borderRadius).toBe('var(--ui-radius-xs)');
+    expect(readFileSync(join(root, 'design-tokens.css'), 'utf8')).toMatch(/--ui-radius-xs:\s*4px;/);
     fireEvent.click(checkbox);
     expect(onToggleMessageSelection).toHaveBeenCalledWith(1, false);
 

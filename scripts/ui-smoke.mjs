@@ -10,6 +10,7 @@ import { runQualityMatrix } from './ui-quality-matrix.mjs';
 import { runMotionQuality } from './ui-motion-quality.mjs';
 import { runAttachmentQuality } from './ui-attachment-quality.mjs';
 import { runWorkflowQuality } from './ui-workflow-quality.mjs';
+import { runMobileComposerBackQuality } from './ui-mobile-composer-back.mjs';
 import { testInitialHeaderLayout } from './ui-header-layout.mjs';
 import { testMcpGuideLayouts } from './ui-mcp-settings.mjs';
 import { runEvidenceCapture } from './ui-evidence-capture.mjs';
@@ -1629,6 +1630,11 @@ async function main() {
     }
     if (process.env.BETTER_EMAIL_UI_WORKFLOW === '1') {
       await runWorkflowQuality(cdp, { evalInPage, setUiViewport, waitForExpression, captureScreenshot, clickButton, fillInput, closeComposer, url, captureDir });
+      console.log('[ui-smoke] ALL_ASSERTIONS_PASSED');
+      return;
+    }
+    if (process.env.BETTER_EMAIL_UI_MOBILE_BACK === '1') {
+      await runMobileComposerBackQuality(cdp, { evalInPage, setUiViewport, waitForExpression, captureScreenshot, clickButton, fillInput, url, captureDir });
       console.log('[ui-smoke] ALL_ASSERTIONS_PASSED');
       return;
     }

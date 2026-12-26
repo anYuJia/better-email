@@ -47,6 +47,12 @@ import { ComposerLoadingContext } from './composer/ComposerLoadingBoundary';
 import './composer/composer.css';
 
 const COMPOSER_CONTACTS_SPLIT_MIN_WIDTH = 900;
+// Compact/touch-density composer layout starts *below* 640px so the native
+// composer window's default 680×580 (spec §17: 640–720 wide) keeps desktop
+// density. Must stay in sync with `@media (max-width: 639px)` in the composer
+// stylesheets (composer-responsive/-polish/-states, contact-scan).
+const COMPOSER_COMPACT_MAX_WIDTH = 639;
+const COMPOSER_COMPACT_MEDIA_QUERY = `(max-width: ${COMPOSER_COMPACT_MAX_WIDTH}px)`;
 
 function formatClock(value: string) {
   const date = new Date(value);
@@ -228,7 +234,7 @@ export default function ComposerWindow({
   const contactsBackdropRef = useRef<HTMLDivElement | null>(null);
   const [compactContacts, setCompactContacts] = useState(() =>
     !standaloneWindow || window.innerWidth < COMPOSER_CONTACTS_SPLIT_MIN_WIDTH);
-  const [compactRecipients, setCompactRecipients] = useState(() => window.innerWidth <= 720);
+  const [compactRecipients, setCompactRecipients] = useState(() => window.innerWidth <= COMPOSER_COMPACT_MAX_WIDTH);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const requestCloseForOverlayRef = useRef<() => void>(() => onClose());
   const scheduleAnchorRef = useRef<HTMLButtonElement | null>(null);
@@ -247,12 +253,12 @@ export default function ComposerWindow({
     if (typeof window === 'undefined') return false;
     try {
       const stored = localStorage.getItem('better-email-composer-contacts-open');
-      if (stored !== null) return stored === 'true' && window.innerWidth > 720;
+      if (stored !== null) return stored === 'true' && window.innerWidth > COMPOSER_COMPACT_MAX_WIDTH;
     } catch {}
     return false;
   });
   const [isNarrowComposerViewport, setIsNarrowComposerViewport] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth <= 720,
+    () => typeof window !== 'undefined' && window.innerWidth <= COMPOSER_COMPACT_MAX_WIDTH,
   );
   const isMobileComposerViewport = mobile || isNarrowComposerViewport;
   const floating = !standaloneWindow && !isMobileComposerViewport;
@@ -510,7 +516,7 @@ export default function ComposerWindow({
     const panel = panelRef.current;
     if (!panel || minimized) return undefined;
     const measure = () => {
-      setCompactRecipients(window.innerWidth <= 720);
+      setCompactRecipients(window.innerWidth <= COMPOSER_COMPACT_MAX_WIDTH);
       const width = panel.clientWidth || panel.getBoundingClientRect().width
         || (standaloneWindow ? window.innerWidth : Math.min(760, window.innerWidth - 32));
       setCompactContacts(width < COMPOSER_CONTACTS_SPLIT_MIN_WIDTH);
@@ -542,7 +548,7 @@ export default function ComposerWindow({
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    const mobileMedia = window.matchMedia('(max-width: 720px)');
+    const mobileMedia = window.matchMedia(COMPOSER_COMPACT_MEDIA_QUERY);
     const updateViewportMode = () => {
       setIsNarrowComposerViewport(mobileMedia.matches);
     };

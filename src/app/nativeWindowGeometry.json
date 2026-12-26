@@ -1,0 +1,18 @@
+{
+  "chrome": {
+    "trafficLightX": 16,
+    "trafficLightY": 18
+  },
+  "composer": {
+    "width": 680,
+    "height": 580,
+    "minWidth": 640,
+    "minHeight": 520
+  },
+  "settings": {
+    "width": 980,
+    "height": 680,
+    "minWidth": 780,
+    "minHeight": 540
+  }
+}

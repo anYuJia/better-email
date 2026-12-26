@@ -2,6 +2,8 @@ mod ai;
 mod commands;
 mod credentials;
 mod db;
+#[cfg(desktop)]
+mod desktop_shell;
 mod http;
 mod imap_probe;
 mod imap_transport;
@@ -418,8 +420,13 @@ mod shell_contract_tests {
     //! DesktopWindowChrome, nativeComposerGeometry) depends on these values and
     //! permissions staying aligned with docs/design/UI_UX_SPEC.md.
 
+    use super::{platform_for_target, DECORATIONLESS_PLATFORMS};
+
     const CAPABILITIES: &str = include_str!("../capabilities/default.json");
     const TAURI_CONF: &str = include_str!("../tauri.conf.json");
+    /// Single source for the standalone window defaults and the macOS
+    /// traffic-light inset; `tauriBridge.prod.ts` reads the same file.
+    const NATIVE_WINDOW_GEOMETRY: &str = include_str!("../../src/app/nativeWindowGeometry.json");
 
     fn string_list(value: &serde_json::Value, key: &str) -> Vec<String> {
         value[key]
@@ -453,6 +460,9 @@ mod shell_contract_tests {
             "core:window:allow-set-focus",
             "core:window:allow-set-position",
             "core:webview:allow-create-webview-window",
+            // In-app UI zoom (⌘/Ctrl + − / 0 / +) may also be driven from the
+            // frontend through the webview zoom API.
+            "core:webview:allow-set-webview-zoom",
         ] {
             assert!(permissions.iter().any(|p| p == required), "missing capability {required}");
         }
@@ -486,6 +496,114 @@ mod shell_contract_tests {
         assert_eq!(main["backgroundColor"], "#f7f8f7");
         // Main window stays hidden until the frontend reveals it.
         assert_eq!(main["visible"], false);
+    }
+
+    #[test]
+    fn standalone_window_geometry_matches_spec_and_single_source() {
+        let geometry: serde_json::Value =
+            serde_json::from_str(NATIVE_WINDOW_GEOMETRY).expect("nativeWindowGeometry.json parses");
+        let conf: serde_json::Value =
+            serde_json::from_str(TAURI_CONF).expect("tauri.conf.json parses");
+
+        // tauri.conf.json declares main + splashscreen; their macOS
+        // traffic-light inset must equal the shared source the frontend hands
+        // to the composer/settings WebviewWindows.
+        let chrome = &geometry["chrome"];
+        for label in ["main", "splashscreen"] {
+            let window = conf["app"]["windows"]
+                .as_array()
+                .expect("app.windows array")
+                .iter()
+                .find(|window| window["label"] == label)
+                .unwrap_or_else(|| panic!("missing {label} window config"));
+            assert_eq!(
+                window["trafficLightPosition"]["x"].as_f64(),
+                chrome["trafficLightX"].as_f64(),
+                "{label} traffic-light x drift from nativeWindowGeometry.json"
+            );
+            assert_eq!(
+                window["trafficLightPosition"]["y"].as_f64(),
+                chrome["trafficLightY"].as_f64(),
+                "{label} traffic-light y drift from nativeWindowGeometry.json"
+            );
+        }
+
+        // UI_UX_SPEC §17: desktop composer ~640–720px wide, ~520–640px high.
+        // Default and minimum both live inside that range.
+        let composer = &geometry["composer"];
+        for (key, low, high) in [
+            ("width", 640.0, 720.0),
+            ("height", 520.0, 640.0),
+            ("minWidth", 640.0, 720.0),
+            ("minHeight", 520.0, 640.0),
+        ] {
+            let value = composer[key].as_f64().expect("numeric composer geometry");
+            assert!(
+                (low..=high).contains(&value),
+                "composer {key}={value} outside spec §17 range {low}..={high}"
+            );
+        }
+        assert!(composer["minWidth"].as_f64().unwrap() <= composer["width"].as_f64().unwrap());
+        assert!(composer["minHeight"].as_f64().unwrap() <= composer["height"].as_f64().unwrap());
+
+        // Settings keeps its roomy workspace; minimums stay under defaults.
+        let settings = &geometry["settings"];
+        assert_eq!(settings["width"].as_f64(), Some(980.0));
+        assert_eq!(settings["height"].as_f64(), Some(680.0));
+        assert_eq!(settings["minWidth"].as_f64(), Some(780.0));
+        assert_eq!(settings["minHeight"].as_f64(), Some(540.0));
+    }
+
+    #[test]
+    fn desktop_menu_and_zoom_wiring_stays_connected() {
+        let source = include_str!("lib.rs");
+        // Tauri's English default macOS menu must stay disabled in favour of
+        // the localized Chinese menu. Every call site must pass `false`.
+        // Built with concat! so this test's own needle never matches itself.
+        const CALL: &str = concat!(".enable_macos_default_menu", "(");
+        let mut rest = source;
+        let mut call_sites = 0;
+        while let Some(position) = rest.find(CALL) {
+            let after = &rest[position + CALL.len()..];
+            assert!(
+                after.starts_with("false)"),
+                "enable_macos_default_menu must only be called with false"
+            );
+            call_sites += 1;
+            rest = after;
+        }
+        assert!(call_sites >= 1, "enable_macos_default_menu(false) call missing");
+        assert!(source.contains(concat!(".menu(|app| desktop_shell::", "build_app_menu(app))")));
+        assert!(source.contains(concat!("desktop_shell::handle_menu_event", "(app, &event)")));
+        // Zoom persists across restarts: page loads re-apply the saved level.
+        assert!(source.contains(concat!("desktop_shell::apply_persisted_zoom_on_page_load", "(webview)")));
+        // Windows/Linux keyboard fallback is injected only off macOS.
+        assert!(source.contains(concat!(
+            "append_invoke_initialization_script(desktop_shell::",
+            "ZOOM_SHORTCUT_SCRIPT)"
+        )));
+    }
+
+    #[test]
+    fn linux_is_defensively_native_chrome_not_a_custom_titlebar_platform() {
+        // No Linux desktop bundle exists: release.yml builds macOS + Windows
+        // only and there is no tauri.linux.conf.json. Linux therefore must
+        // never enter the self-drawn titlebar path (that would double the
+        // titlebar, because Rust only strips decorations on Windows and the
+        // frontend renders window controls only for Windows).
+        assert_eq!(platform_for_target("linux"), "web");
+        assert!(!DECORATIONLESS_PLATFORMS.contains(&"linux"));
+        assert_eq!(platform_for_target("macos"), "macos");
+        assert_eq!(platform_for_target("windows"), "windows");
+        assert_eq!(platform_for_target("android"), "android");
+        assert!(DECORATIONLESS_PLATFORMS.contains(&"windows"));
+        assert!(!std::path::Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tauri.linux.conf.json"
+        ))
+        .exists());
+        let chrome_source = include_str!("../../src/components/DesktopWindowChrome.tsx");
+        assert!(chrome_source.contains("if (platform !== 'windows') return null;"));
     }
 }
 
@@ -610,49 +728,88 @@ fn set_tray_unread_count(_unread_count: u64) -> Result<(), String> {
     Ok(())
 }
 
+/// Platforms on which the frontend draws the window controls itself, so Rust
+/// removes the native frame (`window_chrome_ready`).
+///
+/// Only Windows is on this list. Windows is a shipped bundle target
+/// (`tauri.windows.conf.json` → msi) and `DesktopWindowControls` renders
+/// minimize/maximize/close there. Linux is **not** a packaged desktop target:
+/// `.github/workflows/release.yml` builds only `macos-latest` and
+/// `windows-latest`, and `tauri.conf.json` ships no deb/appimage/AppImage
+/// bundle. The frontend also has no window-control buttons for `linux`, so
+/// stripping the GTK frame there would leave an unclosable window — and
+/// leaving it decorated while the frontend rendered a self-drawn titlebar
+/// would produce a double titlebar. The safe defense is therefore to never
+/// report `linux` as a custom-chrome desktop platform: `platform_for_target`
+/// maps it to plain `"web"` chrome, the frontend skips the drag region and
+/// the platform-specific standalone padding, and GTK keeps its native frame.
+const DECORATIONLESS_PLATFORMS: &[&str] = &["windows"];
+
+/// Compile-time mapping from `std::env::consts::OS` to the platform string the
+/// frontend understands (`macos` / `windows` / `android` / `web`). Unknown and
+/// unpackaged desktop targets (Linux) fall back to `web`, i.e. native chrome.
+fn platform_for_target(target_os: &str) -> &'static str {
+    match target_os {
+        "macos" => "macos",
+        "windows" => "windows",
+        "android" => "android",
+        _ => "web",
+    }
+}
+
 /// Return the native platform to the frontend without relying on browser
 /// user-agent heuristics. This is intentionally compile-time selected so the
-/// Windows titlebar path cannot accidentally be rendered on macOS.
+/// Windows titlebar path cannot accidentally be rendered on macOS, and so
+/// unpackaged platforms (Linux) never enter a custom-chrome path.
 #[tauri::command]
 fn get_platform() -> String {
-    #[cfg(target_os = "macos")]
-    {
-        return "macos".to_string();
-    }
-    #[cfg(target_os = "windows")]
-    {
-        return "windows".to_string();
-    }
-    #[cfg(target_os = "linux")]
-    {
-        return "linux".to_string();
-    }
-    #[cfg(target_os = "android")]
-    {
-        return "android".to_string();
-    }
-    #[allow(unreachable_code)]
-    "web".to_string()
+    platform_for_target(std::env::consts::OS).to_string()
 }
 
 /// Hide the native window chrome only on Windows, where the application owns
-/// the titlebar controls. macOS keeps native decorations so its traffic lights
-/// and native window behaviour remain intact; Linux keeps its default chrome.
+/// the titlebar controls and renders them (`DesktopWindowControls`). macOS
+/// keeps native decorations so its traffic lights and native window behaviour
+/// remain intact. Linux keeps its default GTK frame: there is no Linux desktop
+/// bundle target and the frontend has no Linux window controls — see
+/// `DECORATIONLESS_PLATFORMS` / `platform_for_target` (Linux reports `web`).
 /// Called once the webview is ready.
 ///
 /// The command acts on the window that invoked it: the main window, and the
-/// standalone composer / settings windows all render their own titlebar row,
-/// so each one must drop its native frame on Windows before it is revealed.
+/// standalone composer / settings windows all render a titlebar row, so each
+/// one must drop its native frame on Windows before it is revealed.
 #[tauri::command]
 fn window_chrome_ready(window: tauri::WebviewWindow) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
+        debug_assert!(DECORATIONLESS_PLATFORMS.contains(&std::env::consts::OS));
         window
             .set_decorations(false)
             .map_err(|error| format!("无法隐藏系统标题栏：{error}"))?;
     }
     #[cfg(not(target_os = "windows"))]
-    let _ = &window;
+    {
+        let _ = &window;
+        debug_assert!(!DECORATIONLESS_PLATFORMS.contains(&std::env::consts::OS));
+    }
+    Ok(())
+}
+
+/// In-app UI zoom shortcut reported by the Windows/Linux keyboard fallback
+/// script (`desktop_shell::ZOOM_SHORTCUT_SCRIPT`). On macOS the menu
+/// accelerators handle ⌘= / ⌘− / ⌘0 directly without reaching this command.
+#[cfg(desktop)]
+#[tauri::command]
+fn ui_zoom_shortcut(action: String, app: tauri::AppHandle) -> Result<(), String> {
+    let action = desktop_shell::ZoomAction::parse(&action)
+        .ok_or_else(|| format!("未知的缩放动作：{action}"))?;
+    desktop_shell::apply_zoom_action(&app, action);
+    Ok(())
+}
+
+#[cfg(not(desktop))]
+#[tauri::command]
+fn ui_zoom_shortcut(_action: String) -> Result<(), String> {
+    // 移动端没有独立缩放层；保留同名命令以兼容统一的 invoke 处理器。
     Ok(())
 }
 
@@ -1022,11 +1179,17 @@ pub fn run() {
     let setup_startup = startup.clone();
     let page_load_startup = startup.clone();
     let exit_startup = startup.clone();
-    tauri::Builder::default()
-        .manage(startup.clone())
-        // Keep the native macOS application/Edit menu so WebKit receives the
-        // standard Undo/Redo/Cut/Copy/Paste/Select All command chain and shortcuts.
-        .enable_macos_default_menu(true)
+    let builder = tauri::Builder::default().manage(startup.clone());
+    // App-wide UI zoom level (⌘/Ctrl + − / 0 / +). State is loaded lazily from
+    // the app data dir so windows restored before setup still see it.
+    #[cfg(desktop)]
+    let builder = builder.manage(desktop_shell::UiZoomState::new());
+    let builder = builder
+        // Tauri's English default macOS menu (Edit / Window / empty Help,
+        // About showing the raw bundle name) is replaced by the localized
+        // menu built in desktop_shell; predefined items keep the native
+        // undo:/copy:/paste:/quit command chain and shortcuts.
+        .enable_macos_default_menu(false)
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -1034,7 +1197,23 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_page_load(move |webview, payload| {
             record_page_load(&page_load_startup, webview.label(), payload.event());
-        })
+            // Restore the persisted zoom level for the main window at boot and
+            // for the standalone composer / settings windows created later.
+            #[cfg(desktop)]
+            desktop_shell::apply_persisted_zoom_on_page_load(webview);
+            #[cfg(not(desktop))]
+            let _ = webview;
+        });
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .menu(|app| desktop_shell::build_app_menu(app))
+        .on_menu_event(|app, event| desktop_shell::handle_menu_event(app, &event));
+    // Windows has no native menu bar (the window is frameless and renders its
+    // own titlebar), so Ctrl + = / − / 0 is caught by a tiny injected listener
+    // that calls the `ui_zoom_shortcut` command.
+    #[cfg(all(desktop, not(target_os = "macos")))]
+    let builder = builder.append_invoke_initialization_script(desktop_shell::ZOOM_SHORTCUT_SCRIPT);
+    builder
         .setup(move |app| {
             setup_startup.record("rust_setup");
             app.manage(PendingComposerRequestState {
@@ -1130,6 +1309,7 @@ pub fn run() {
             reveal_main_window,
             hide_splashscreen,
             window_chrome_ready,
+            ui_zoom_shortcut,
             set_pending_composer_request,
             take_pending_composer_request,
             commands::list_accounts,

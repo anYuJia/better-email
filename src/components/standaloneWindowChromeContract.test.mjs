@@ -37,7 +37,7 @@ describe('standalone desktop window chrome contract', () => {
     expect(bridge).not.toMatch(/titleBarStyle:\s*'visible'/);
     expect(bridge.match(/titleBarStyle:\s*'overlay'/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(bridge.match(/hiddenTitle:\s*true/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
-    expect(bridge.match(/trafficLightPosition:\s*new LogicalPosition\(16,\s*18\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(bridge.match(/trafficLightPosition:\s*new LogicalPosition\(NATIVE_WINDOW_GEOMETRY\.chrome\.trafficLightX,\s*NATIVE_WINDOW_GEOMETRY\.chrome\.trafficLightY\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
 
     expect(composerCss).toContain("body[data-composer-window-platform='macos']");
     expect(composerCss).toContain('padding-left: 88px');

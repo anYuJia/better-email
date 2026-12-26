@@ -18,7 +18,7 @@ import {
 } from './app/settingsWindow';
 import type { AccountScope } from './app/types';
 import { IPC } from './ipc/commands';
-import { nativeComposerPlacement, rememberNativeComposerGeometry } from './app/nativeComposerGeometry';
+import { NATIVE_WINDOW_GEOMETRY, nativeComposerPlacement, rememberNativeComposerGeometry } from './app/nativeComposerGeometry';
 
 type InvokeArgs = Record<string, unknown> | undefined;
 type TauriCore = typeof import('@tauri-apps/api/core');
@@ -216,7 +216,9 @@ async function ensureComposerWindow(): Promise<void> {
     const { availableMonitors, primaryMonitor } = await loadWindow();
     const placement = await Promise.all([availableMonitors(), primaryMonitor()])
       .then(([monitors, primary]) => nativeComposerPlacement(monitors, primary))
-      .catch(() => ({ width: 960, height: 700, minWidth: 760, minHeight: 560 }));
+      .catch(() => ({ ...NATIVE_WINDOW_GEOMETRY.composer }));
+    // Window size / traffic-light inset come from src/app/nativeWindowGeometry.json
+    // (single source shared with tauri.conf.json by the shell contract tests).
     const child = new WebviewWindow(COMPOSER_WINDOW_LABEL, {
       url: composeUrl.toString(),
       title: '写邮件',
@@ -224,7 +226,7 @@ async function ensureComposerWindow(): Promise<void> {
       resizable: true,
       decorations: true,
       titleBarStyle: 'overlay',
-      trafficLightPosition: new LogicalPosition(16, 18),
+      trafficLightPosition: new LogicalPosition(NATIVE_WINDOW_GEOMETRY.chrome.trafficLightX, NATIVE_WINDOW_GEOMETRY.chrome.trafficLightY),
       hiddenTitle: true,
       focus: false,
       visible: false,
@@ -316,15 +318,12 @@ async function ensureSettingsWindow(request: SettingsWindowRequest): Promise<voi
     const child = new WebviewWindow(SETTINGS_WINDOW_LABEL, {
       url: settingsUrl.toString(),
       title: '设置',
-      width: 980,
-      height: 680,
-      minWidth: 780,
-      minHeight: 540,
+      ...NATIVE_WINDOW_GEOMETRY.settings,
       center: true,
       resizable: true,
       decorations: true,
       titleBarStyle: 'overlay',
-      trafficLightPosition: new LogicalPosition(16, 18),
+      trafficLightPosition: new LogicalPosition(NATIVE_WINDOW_GEOMETRY.chrome.trafficLightX, NATIVE_WINDOW_GEOMETRY.chrome.trafficLightY),
       hiddenTitle: true,
       focus: false,
       visible: false,

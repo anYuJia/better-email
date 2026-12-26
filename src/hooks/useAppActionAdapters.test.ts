@@ -82,8 +82,8 @@ describe('useAppActionAdapters', () => {
     result.current.handleToggleThreadMute(thread, [message]);
     await flush();
 
-    expect(options.setStatus).toHaveBeenCalledWith('Error: bulk failed');
-    expect(options.setStatus).toHaveBeenCalledWith('Error: mute failed');
+    expect(options.setStatus).toHaveBeenCalledWith('bulk failed');
+    expect(options.setStatus).toHaveBeenCalledWith('mute failed');
   });
 
   it('returns an empty page and reports the error when loading more fails', async () => {
@@ -95,7 +95,7 @@ describe('useAppActionAdapters', () => {
     let page: unknown;
     await act(async () => { page = await result.current.handleLoadMore(); });
     expect(page).toEqual([]);
-    expect(options.setStatus).toHaveBeenCalledWith('Error: page failed');
+    expect(options.setStatus).toHaveBeenCalledWith('page failed');
   });
 
   it('returns the loaded page when loading more succeeds', async () => {
@@ -116,7 +116,7 @@ describe('useAppActionAdapters', () => {
     vi.mocked(invoke).mockRejectedValueOnce(new Error('denied'));
     result.current.handleOpenHttpsLink('https://blocked.example');
     await flush();
-    expect(options.setStatus).toHaveBeenCalledWith('Error: denied');
+    expect(options.setStatus).toHaveBeenCalledWith('denied');
   });
 
   it('triggers mailbox and delete-refresh retries without surfacing rejections', async () => {

@@ -143,7 +143,7 @@ export default function EmailShadowView({
         img {
           max-width: 100%;
           height: auto;
-          border-radius: 8px;
+          border-radius: var(--ui-radius-control);
         }
         img[data-better-email-inline-cid] {
           display: none;
@@ -151,7 +151,7 @@ export default function EmailShadowView({
         img:not([data-better-email-inline-cid]) {
           cursor: zoom-in;
           transition: var(--ui-transition-box-shadow-opacity-fast);
-          border-radius: 8px;
+          border-radius: var(--ui-radius-control);
         }
         img:not([data-better-email-inline-cid]):hover {
           box-shadow: var(--ui-shadow-popover);
@@ -160,7 +160,7 @@ export default function EmailShadowView({
           margin: 14px 0 0;
           padding: 10px 12px;
           border-left: 3px solid var(--ui-border-strong);
-          border-radius: 0 7px 7px 0;
+          border-radius: 0 var(--ui-radius-control) var(--ui-radius-control) 0;
           color: var(--ui-text-secondary);
           background: var(--ui-surface-muted);
         }

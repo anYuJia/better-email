@@ -6,6 +6,7 @@ import { preloadSettingsOverlay } from '../components/settings/lazySettingsOverl
 import { backFromMobileDestination } from '../app/mobileOverlayHistory';
 import { openSettingsWindow } from '../tauriBridge';
 import type { LoadMetaResult } from './useAppMetaLoader';
+import { errorText } from '../app/errorText';
 
 type MobileScreen = 'mail' | 'reader' | 'mailbox' | 'settings';
 
@@ -54,7 +55,7 @@ export default function useSettingsSurfaceNavigation({
     setStatus('正在打开设置窗口…');
     void openSettingsWindow({ section, accountScope })
       .then(() => setStatus('设置窗口已就绪'))
-      .catch((error) => setStatus(`无法打开独立设置窗口：${String(error)}`));
+      .catch((error) => setStatus(`无法打开独立设置窗口：${errorText(error)}`));
   }, [accountScope]);
 
   const openMobileSettings = useCallback(() => {
@@ -99,7 +100,7 @@ export default function useSettingsSurfaceNavigation({
     }
     setActiveSettingsSection(section);
     setSettingsOpen(true);
-    if (!isSettingsOpen) loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(String(error)));
+    if (!isSettingsOpen) loadMeta(folderId, accountScope, { mode: 'full' }).catch((error) => setStatus(errorText(error)));
   }, [accountScope, folderId, isMobileApp, isSettingsOpen, loadMeta, openDesktopSettingsWindow, setStatus, setInitialSettingsSearchTarget, useNativeSettingsWindow]);
 
   const openMobileSettingsSearchResult = useCallback((section: SettingsSectionId, target?: SettingsSearchEntry) => {

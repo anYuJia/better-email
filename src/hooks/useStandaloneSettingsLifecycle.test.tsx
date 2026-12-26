@@ -38,7 +38,7 @@ describe('standalone settings lifecycle', () => {
       accountScope: 'all', loadMeta: vi.fn().mockResolvedValue({ folderId: null, folders: [] }),
       setSection: vi.fn(), setStatus,
     }));
-    await waitFor(() => expect(setStatus).toHaveBeenCalledWith('无法关闭设置窗口：Error: close failed'));
+    await waitFor(() => expect(setStatus).toHaveBeenCalledWith('无法关闭设置窗口：close failed'));
     expect(native.emit).toHaveBeenCalledWith('settings-closed');
     expect(native.emit.mock.invocationCallOrder[0]).toBeLessThan(native.close.mock.invocationCallOrder[0]);
     await act(async () => {});

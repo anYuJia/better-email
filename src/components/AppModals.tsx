@@ -29,6 +29,7 @@ import type { PendingSendUndo } from './UndoSnackbarStack';
 import type { ConfirmEmptyTrashState } from '../hooks/useTrashController';
 import type { SendUndoDelaySeconds } from '../app/appConfig';
 import type { NativePlatform } from '../hooks/useNativePlatform';
+import { errorText } from '../app/errorText';
 
 export type AppModalsProps = {
   isAccountLoginActive: boolean;
@@ -154,7 +155,7 @@ export default function AppModals({
           <UndoSnackbarStack
             undoAction={undoAction}
             onUndoAction={() => {
-              onUndoAction().catch((error) => onStatus(String(error)));
+              onUndoAction().catch((error) => onStatus(errorText(error)));
             }}
             onDismissAction={onDismissUndoAction}
           />
@@ -166,7 +167,7 @@ export default function AppModals({
             toasts={messageToasts}
             pendingSendUndo={pendingSendUndo}
             onUndoSend={() => {
-              onUndoSend().catch((error) => onStatus(String(error)));
+              onUndoSend().catch((error) => onStatus(errorText(error)));
             }}
             onDismissSend={onDismissSendUndo}
           />

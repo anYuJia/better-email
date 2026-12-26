@@ -14,6 +14,7 @@ import {
   saveManualUnreadMessageIds,
 } from './readerSelectionState';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type ReaderReadStateOptions = {
   activeThread: ThreadSummary | null;
@@ -121,7 +122,7 @@ export default function useReaderReadState({
       .catch((error) => {
         readerFlowWarn('markReadAfterReading failed', {
           messageId: selectedMessageId,
-          error: String(error).replace(/^Error:\s*/i, ''),
+          error: errorText(error),
         });
       })
       .finally(() => {

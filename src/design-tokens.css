@@ -101,19 +101,20 @@
   --color-skeleton-sweep: oklch(1 0 0 / 0.6);
   --color-skeleton-sweep-edge: oklch(1 0 0 / 0);
 
-  /* Initials-avatar tones — quiet neutral identity cues. */
-  --color-avatar-tone-0-fg: var(--color-text-secondary);
-  --color-avatar-tone-0-bg: var(--color-surface-muted);
-  --color-avatar-tone-1-fg: var(--color-text-secondary);
-  --color-avatar-tone-1-bg: var(--color-surface-muted);
-  --color-avatar-tone-2-fg: var(--color-text-secondary);
-  --color-avatar-tone-2-bg: var(--color-surface-muted);
-  --color-avatar-tone-3-fg: var(--color-text-secondary);
-  --color-avatar-tone-3-bg: var(--color-surface-muted);
-  --color-avatar-tone-4-fg: var(--color-text-secondary);
-  --color-avatar-tone-4-bg: var(--color-surface-muted);
-  --color-avatar-tone-5-fg: var(--color-text-secondary);
-  --color-avatar-tone-5-bg: var(--color-surface-muted);
+  /* Initials-avatar tones — six quiet hues mirroring the dark roster. Low
+     chroma keeps the identity cue restrained; each fg/bg pair stays AA. */
+  --color-avatar-tone-0-fg: oklch(0.455 0.060 250);
+  --color-avatar-tone-0-bg: oklch(0.957 0.013 250);
+  --color-avatar-tone-1-fg: oklch(0.455 0.058 305);
+  --color-avatar-tone-1-bg: oklch(0.957 0.013 305);
+  --color-avatar-tone-2-fg: oklch(0.450 0.055 152);
+  --color-avatar-tone-2-bg: oklch(0.955 0.014 152);
+  --color-avatar-tone-3-fg: oklch(0.455 0.055 var(--primitive-hue-warning));
+  --color-avatar-tone-3-bg: oklch(0.960 0.018 var(--primitive-hue-warning));
+  --color-avatar-tone-4-fg: oklch(0.455 0.052 225);
+  --color-avatar-tone-4-bg: oklch(0.956 0.012 225);
+  --color-avatar-tone-5-fg: oklch(0.460 0.060 15);
+  --color-avatar-tone-5-bg: oklch(0.957 0.013 15);
 
   /* ---------------------------------------------------------------------
    * 3 · Typography
@@ -473,8 +474,8 @@
   --color-skeleton-sweep: oklch(0.78 0.014 var(--primitive-hue-neutral) / 0.16);
   --color-skeleton-sweep-edge: oklch(0.78 0.014 var(--primitive-hue-neutral) / 0);
 
-  /* Dark roster gets distinct muted hues for list scannability (light stays
-     neutral). */
+  /* Same six muted hues as light mode, re-lit for the dark list so identity
+     cues stay scannable without shouting. */
   --color-avatar-tone-0-fg: oklch(0.80 0.045 250);
   --color-avatar-tone-0-bg: oklch(0.315 0.028 250);
   --color-avatar-tone-1-fg: oklch(0.80 0.040 305);

@@ -146,7 +146,7 @@ describe('useAppTrayListeners', () => {
     fire('settings-closed');
     await flush();
 
-    expect(options.setStatus).toHaveBeenCalledWith('设置已保存，但主界面刷新失败：Error: boom');
+    expect(options.setStatus).toHaveBeenCalledWith('设置已保存，但主界面刷新失败：boom');
   });
 
   it('routes tray open-unread through the unified inbox navigation', async () => {
@@ -174,7 +174,7 @@ describe('useAppTrayListeners', () => {
     fire('tray://sync');
     await flush();
     expect(options.enqueueManualSync).toHaveBeenCalled();
-    expect(options.setStatus).toHaveBeenCalledWith('Error: offline');
+    expect(options.setStatus).toHaveBeenCalledWith('offline');
   });
 
   it('opens the contacts settings section and the mobile settings entry', async () => {

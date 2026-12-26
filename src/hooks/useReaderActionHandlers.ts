@@ -1,6 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import type { Folder, Label, MessageSummary, ThreadSummary } from '../app/types';
 import type { BulkMessageAction } from '../app/messageActionState';
+import { errorText } from '../app/errorText';
 
 type Options = {
   activeThread: ThreadSummary | null;
@@ -29,7 +30,7 @@ export default function useReaderActionHandlers({
   setStatus,
 }: Options) {
   const report = useCallback((promise: Promise<unknown>) => {
-    promise.catch((error) => setStatus(String(error)));
+    promise.catch((error) => setStatus(errorText(error)));
   }, [setStatus]);
   const handleRunActiveThreadAction = useCallback((action: BulkMessageAction) => {
     if (activeThread) report(runThreadAction(activeThread, threadMessages, action));

@@ -3,6 +3,7 @@ import type { Folder, Label, MessageSummary, ThreadSummary } from '../app/types'
 import type { BulkMessageAction, MessageContextAction } from '../components/MessageListPane';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 export type UseAppActionAdaptersOptions = {
   moveSelectedMessagesToFolder: (folder: Folder) => Promise<unknown>;
@@ -42,54 +43,54 @@ export default function useAppActionAdapters({
   setStatus,
 }: UseAppActionAdaptersOptions) {
   const handleMoveBulkToFolder = useCallback((folder: Folder) => {
-    moveSelectedMessagesToFolder(folder).catch((error) => setStatus(String(error)));
+    moveSelectedMessagesToFolder(folder).catch((error) => setStatus(errorText(error)));
   }, [moveSelectedMessagesToFolder, setStatus]);
 
   const handleRunBulkAction = useCallback((action: BulkMessageAction) => {
-    runBulkAction(action).catch((error) => setStatus(String(error)));
+    runBulkAction(action).catch((error) => setStatus(errorText(error)));
   }, [runBulkAction, setStatus]);
 
   const handleToggleBulkLabel = useCallback((label: Label) => {
-    toggleBulkLabel(label).catch((error) => setStatus(String(error)));
+    toggleBulkLabel(label).catch((error) => setStatus(errorText(error)));
   }, [toggleBulkLabel, setStatus]);
 
   const handleRunMessageAction = useCallback((message: MessageSummary, action: MessageContextAction) => {
-    runMessageAction(message, action).catch((error) => setStatus(String(error)));
+    runMessageAction(message, action).catch((error) => setStatus(errorText(error)));
   }, [runMessageAction, setStatus]);
 
   const handleMoveMessageToFolder = useCallback((message: MessageSummary, folder: Folder) => {
-    moveMessageToFolder(message, folder).catch((error) => setStatus(String(error)));
+    moveMessageToFolder(message, folder).catch((error) => setStatus(errorText(error)));
   }, [moveMessageToFolder, setStatus]);
 
   const handleToggleMessageLabel = useCallback((message: MessageSummary, label: Label) => {
-    toggleMessageLabel(message, label).catch((error) => setStatus(String(error)));
+    toggleMessageLabel(message, label).catch((error) => setStatus(errorText(error)));
   }, [toggleMessageLabel, setStatus]);
 
   const handleRunThreadAction = useCallback((thread: ThreadSummary, items: MessageSummary[], action: BulkMessageAction) => {
-    runThreadAction(thread, items, action).catch((error) => setStatus(String(error)));
+    runThreadAction(thread, items, action).catch((error) => setStatus(errorText(error)));
   }, [runThreadAction, setStatus]);
 
   const handleMoveThreadToFolder = useCallback((thread: ThreadSummary, items: MessageSummary[], folder: Folder) => {
-    moveThreadToFolder(thread, items, folder).catch((error) => setStatus(String(error)));
+    moveThreadToFolder(thread, items, folder).catch((error) => setStatus(errorText(error)));
   }, [moveThreadToFolder, setStatus]);
 
   const handleToggleThreadLabel = useCallback((thread: ThreadSummary, items: MessageSummary[], label: Label) => {
-    toggleThreadLabel(thread, items, label).catch((error) => setStatus(String(error)));
+    toggleThreadLabel(thread, items, label).catch((error) => setStatus(errorText(error)));
   }, [toggleThreadLabel, setStatus]);
 
   const handleToggleThreadMute = useCallback((thread: ThreadSummary, items: MessageSummary[]) => {
-    toggleThreadMuted(thread, items).catch((error) => setStatus(String(error)));
+    toggleThreadMuted(thread, items).catch((error) => setStatus(errorText(error)));
   }, [toggleThreadMuted, setStatus]);
 
   const handleLoadMore = useCallback(() => {
     return loadMoreMessages().catch((error) => {
-      setStatus(String(error));
+      setStatus(errorText(error));
       return [];
     });
   }, [loadMoreMessages, setStatus]);
 
   const handleOpenHttpsLink = useCallback((href: string) => {
-    invoke(IPC.OpenUrl, { url: href }).catch((error) => setStatus(String(error)));
+    invoke(IPC.OpenUrl, { url: href }).catch((error) => setStatus(errorText(error)));
   }, [setStatus]);
 
   const handleRetryMailboxAction = useCallback(() => {

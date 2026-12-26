@@ -32,6 +32,7 @@ import type {
   ThreadSummary,
 } from '../app/types';
 import type { MailboxThreadLoader } from './useMailboxData';
+import { errorText } from '../app/errorText';
 
 export type MailboxSearchLoaders = {
   loadMessagesWithVisibleFallback: (
@@ -145,7 +146,7 @@ export default function useMailboxSearchController({
     try {
       await load(refreshId);
     } catch (error) {
-      if (mailboxRefreshRef.current === refreshId) setStatus(String(error));
+      if (mailboxRefreshRef.current === refreshId) setStatus(errorText(error));
       return;
     }
     // Data loaders already reject stale row commits; announcements and focus
@@ -458,7 +459,7 @@ export default function useMailboxSearchController({
       accountScope,
       mailboxRefreshRef.current,
       searchScope,
-    ).catch((error) => setStatus(String(error)));
+    ).catch((error) => setStatus(errorText(error)));
   }, [
     loadersRef,
     folderId,

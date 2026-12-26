@@ -3,6 +3,7 @@ import { logError } from '../app/logger';
 import type { RecentContactSyncReport } from '../app/types';
 import { IPC } from '../ipc/commands';
 import { invoke } from '../tauriBridge';
+import { errorText } from '../app/errorText';
 
 type RecentContactSyncOptions = {
   accountsLength: number;
@@ -44,7 +45,7 @@ export default function useRecentContactSync({
       showToast?.(`最近联系人同步成功：新增 ${report.created} 位`);
     } catch (error) {
       logError(error);
-      setStatus(`最近联系人同步失败：${String(error)}`);
+      setStatus(`最近联系人同步失败：${errorText(error)}`);
     } finally {
       scanBusyRef.current = false;
       setScanBusy(false);
@@ -75,7 +76,7 @@ export default function useRecentContactSync({
           if (active) await refreshContacts();
         } catch (error) {
           logError(error);
-          if (active) setStatus(`首次联系人同步失败：${String(error)}`);
+          if (active) setStatus(`首次联系人同步失败：${errorText(error)}`);
         } finally {
           scanBusyRef.current = false;
           setScanBusy(false);
@@ -83,7 +84,7 @@ export default function useRecentContactSync({
       })
       .catch((error) => {
         logError(error);
-        if (active) setStatus(`无法检查首次联系人同步状态：${String(error)}`);
+        if (active) setStatus(`无法检查首次联系人同步状态：${errorText(error)}`);
       });
     return () => { active = false; };
   }, [accountId, accountsLength, gateActive, initialAccountListLoaded, onboardingActive, refreshContacts, setStatus]);

@@ -143,7 +143,7 @@
   width: max-content;
   padding: 6px;
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-panel, 9px);
+  border-radius: var(--ui-radius-panel);
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-popover);
   backdrop-filter: none;
@@ -158,7 +158,7 @@
 .account-switcher-menu button {
   min-height: var(--ui-menu-item-height, 34px);
   padding: 5px 10px;
-  border-radius: var(--ui-radius-control, 6px);
+  border-radius: var(--ui-radius-control);
   background: transparent;
   transition: background var(--ui-motion-fast) ease;
 }

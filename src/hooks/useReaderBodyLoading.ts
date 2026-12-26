@@ -20,6 +20,7 @@ import { IPC } from '../ipc/commands';
 import { CREDENTIALS_CHANGED_EVENT } from '../app/credentialEvents';
 import { listen } from '../tauriBridge';
 import { needsRemoteMessageBody, readerBodyErrorKind, readableBodyError } from './readerBodyState';
+import { errorText } from '../app/errorText';
 
 type ReaderBodyLoadingOptions = {
   readerSelectedDetail: Message | null;
@@ -137,7 +138,7 @@ export default function useReaderBodyLoading({
         })
         .catch((error) => {
           if (cancelled) return;
-          setStatus(String(error));
+          setStatus(errorText(error));
           if (attachmentsOwnerRef.current === selectedMessageId) {
             setAttachmentsLoaded(true);
           }
@@ -186,7 +187,7 @@ export default function useReaderBodyLoading({
           });
         })
         .catch((error) => {
-          if (!cancelled) setStatus(String(error));
+          if (!cancelled) setStatus(errorText(error));
         });
     };
     let cancelScheduledWork: () => void = () => undefined;
@@ -249,7 +250,7 @@ export default function useReaderBodyLoading({
             return updated;
           }, (error) => {
             bodyFetchFailedRef.current.add(selectedMessageId);
-            bodyFetchErrorsRef.current.set(selectedMessageId, String(error).replace(/^Error:\s*/i, ''));
+            bodyFetchErrorsRef.current.set(selectedMessageId, errorText(error));
             throw error;
           })
           .finally(() => {
@@ -285,13 +286,13 @@ export default function useReaderBodyLoading({
           }, (error) => {
             if (!cancelled) {
               setAttachmentsLoaded(true);
-              setStatus(`正文已加载，但附件列表刷新失败：${String(error).replace(/^Error:\s*/i, '')}`);
+              setStatus(`正文已加载，但附件列表刷新失败：${errorText(error)}`);
             }
             return [];
           });
         })
         .catch((error) => {
-          const message = String(error).replace(/^Error:\s*/i, '');
+          const message = errorText(error);
           if (cancelled) return;
           markBodyFetchFailed(selectedMessageId, message);
           readerFlowWarn('autoFetchBody failed', {

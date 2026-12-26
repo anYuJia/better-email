@@ -10,6 +10,7 @@ import type {
 import { formatDate } from '../mailUtils';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 export type SnoozeTarget = {
   messages: MessageSummary[];
@@ -85,7 +86,7 @@ export default function useSnoozeController({
     try {
       await invoke<Message[]>(IPC.SnoozeMessages, { messageIds, snoozedUntil });
     } catch (error) {
-      return `稍后处理失败，请重试：${error instanceof Error ? error.message : String(error)}`;
+      return `稍后处理失败，请重试：${errorText(error)}`;
     }
 
     // 后端已成功：立即登记撤销并清空选择，绝不因本地刷新失败而丢失撤销入口。
@@ -116,7 +117,7 @@ export default function useSnoozeController({
           : `已将 ${count} 封邮件设为稍后处理，将在 ${formatDate(snoozedUntil)} 提醒`,
       );
     } catch (error) {
-      setStatus(`已设为稍后处理，但本地列表刷新失败：${String(error)}`);
+      setStatus(`已设为稍后处理，但本地列表刷新失败：${errorText(error)}`);
     }
   }
 

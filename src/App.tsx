@@ -145,6 +145,7 @@ import {
 } from './app/mailboxListState';
 import { accountScopeStorageKey } from './app/storageConfig';
 import { IPC } from './ipc/commands';
+import { errorText } from './app/errorText';
 
 type AppProps = {
   standaloneSettingsWindow?: boolean;
@@ -622,7 +623,7 @@ function MailboxApp({
     setStatus,
     onAccountCreated: (created) => {
       enqueueAccountInitialSync(created.id).catch((error) => {
-        setStatus(`首次同步入队失败：${String(error)}，可在侧边栏手动同步`);
+        setStatus(`首次同步入队失败：${errorText(error)}，可在侧边栏手动同步`);
       });
     },
     loadMeta,
@@ -814,8 +815,8 @@ function MailboxApp({
 
   useEffect(() => {
     if (!isSettingsOpen || activeSettingsSection !== 'backup') return;
-    refreshStorageUsage(false).catch((error) => setStatus(String(error)));
-    refreshAppSettings().catch((error) => setStatus(String(error)));
+    refreshStorageUsage(false).catch((error) => setStatus(errorText(error)));
+    refreshAppSettings().catch((error) => setStatus(errorText(error)));
   }, [isSettingsOpen, activeSettingsSection]);
 
   const {
@@ -850,7 +851,7 @@ function MailboxApp({
     })
       .then(() => setStatus('写信窗口已就绪'))
       .catch((error) => {
-        setStatus(`无法打开独立写信窗口：${String(error)}`);
+        setStatus(`无法打开独立写信窗口：${errorText(error)}`);
       });
   }, []);
 
@@ -1394,7 +1395,7 @@ function MailboxApp({
     }
     saveDraft()
       .then((result) => { if (result.status === 'saved') openContactsSettings(); })
-      .catch((error) => setStatus(String(error)));
+      .catch((error) => setStatus(errorText(error)));
   }, [attachmentImports, getDraftSnapshot, forceCloseComposer, openMobileSettingsSection, saveDraft, setStatus]);
 
   const {
@@ -1870,7 +1871,7 @@ function MailboxApp({
               onSaveTemplate={saveDraftAsTemplate}
               onInsertSignature={insertSignatureIntoDraft}
               onPickAttachments={() => {
-                pickDraftAttachments().catch((error) => setStatus(String(error)));
+                pickDraftAttachments().catch((error) => setStatus(errorText(error)));
               }}
               onRemoveAttachment={removeDraftAttachment}
               onAttachmentDrop={handleComposerAttachmentDrop}
@@ -1881,8 +1882,8 @@ function MailboxApp({
               buildInlineImageAttachments={buildInlineImageAttachments}
               onInlineImagesAdded={addInlineImages}
               onSaveDraft={saveDraft}
-              onQueueDraft={() => { queueDraft().catch((error) => setStatus(String(error))); }}
-              onSendDraft={() => { requestSend().catch((error) => setStatus(String(error))); }}
+              onQueueDraft={() => { queueDraft().catch((error) => setStatus(errorText(error))); }}
+              onSendDraft={() => { requestSend().catch((error) => setStatus(errorText(error))); }}
               onSendRiskConfirm={confirmSendRisk}
               onSendRiskCancel={() => setSendRiskConfirm(null)}
               sendRiskConfirm={sendRiskConfirm}
@@ -1992,7 +1993,7 @@ function MailboxApp({
             }}
             onSave={() => {
               if (accountScope === 'all') {
-                accountScopedPreferences.save().catch((error) => setStatus(String(error)));
+                accountScopedPreferences.save().catch((error) => setStatus(errorText(error)));
                 return;
               }
               if (!accountForm) {
@@ -2005,16 +2006,16 @@ function MailboxApp({
                     renderSelectedWithRemoteImagePolicy(selected.id).catch(() => undefined);
                   }
                 })
-                .catch((error) => setStatus(String(error)));
+                .catch((error) => setStatus(errorText(error)));
             }}
             onDiscardUnifiedSettings={accountScopedPreferences.discardChanges}
             onSaveAndVerify={accountForm ? () => {
-              saveAndVerify().catch((error) => setStatus(String(error)));
+              saveAndVerify().catch((error) => setStatus(errorText(error)));
             } : undefined}
             onAccountFormChange={setAccountForm}
             onAccountValueChange={accountScopedPreferences.updateSetting}
             onAccountScopeChange={handleSettingsAccountScopeChange}
-            onSetDefaultAccount={(accountId) => { setDefaultAccount(accountId).catch((error) => setStatus(String(error))); }}
+            onSetDefaultAccount={(accountId) => { setDefaultAccount(accountId).catch((error) => setStatus(errorText(error))); }}
             onNewAccountFormChange={setNewAccountForm}
             onApplyProviderPreset={applyProviderPreset}
             onApplyNewAccountPreset={applyNewAccountPreset}
@@ -2022,7 +2023,7 @@ function MailboxApp({
               try {
                 await createNewAccount(secret, onProgress);
               } catch (error) {
-                setStatus(String(error));
+                setStatus(errorText(error));
                 throw error;
               }
             }}
@@ -2044,16 +2045,16 @@ function MailboxApp({
             onOauthRedirectUriChange={setOauthRedirectUri}
             onOauthCallbackStateChange={setOauthCallbackState}
             onOauthCallbackCodeChange={setOauthCallbackCode}
-            onStartOAuth2Pkce={() => { startOAuth2Pkce().catch((error) => setStatus(String(error))); }}
-            onRefreshOAuth2Token={() => { refreshOAuth2Token().catch((error) => setStatus(String(error))); }}
-            onCompleteOAuth2Callback={() => { completeOAuth2Callback().catch((error) => setStatus(String(error))); }}
-            onWaitForOAuth2Callback={() => { waitForOAuth2Callback().catch((error) => setStatus(String(error))); }}
-            onExchangeOAuth2Token={(sessionId) => { exchangeOAuth2Token(sessionId).catch((error) => setStatus(String(error))); }}
+            onStartOAuth2Pkce={() => { startOAuth2Pkce().catch((error) => setStatus(errorText(error))); }}
+            onRefreshOAuth2Token={() => { refreshOAuth2Token().catch((error) => setStatus(errorText(error))); }}
+            onCompleteOAuth2Callback={() => { completeOAuth2Callback().catch((error) => setStatus(errorText(error))); }}
+            onWaitForOAuth2Callback={() => { waitForOAuth2Callback().catch((error) => setStatus(errorText(error))); }}
+            onExchangeOAuth2Token={(sessionId) => { exchangeOAuth2Token(sessionId).catch((error) => setStatus(errorText(error))); }}
             onCredentialSecretChange={setCredentialSecret}
-            onVerifyCredential={() => { verifyAccountCredentials().catch((error) => setStatus(String(error))); }}
-            onDeleteCredential={() => { deleteCredential().catch((error) => setStatus(String(error))); }}
+            onVerifyCredential={() => { verifyAccountCredentials().catch((error) => setStatus(errorText(error))); }}
+            onDeleteCredential={() => { deleteCredential().catch((error) => setStatus(errorText(error))); }}
             onStoreAndVerifyCredential={() => {
-              storeAndVerifyCredential().catch((error) => setStatus(String(error)));
+              storeAndVerifyCredential().catch((error) => setStatus(errorText(error)));
             }}
             onNotificationPolicyChange={setNotificationPolicy}
             onSendUndoDelayChange={setSendUndoDelaySeconds}
@@ -2062,18 +2063,18 @@ function MailboxApp({
             onEditIdentity={editIdentity}
             onDeleteIdentity={deleteIdentity}
             onSaveIdentity={() => saveIdentity()}
-            onImportBackup={() => { importLocalBackup().catch((error) => setStatus(String(error))); }}
-            onExportBackup={() => { exportLocalBackup().catch((error) => setStatus(String(error))); }}
+            onImportBackup={() => { importLocalBackup().catch((error) => setStatus(errorText(error))); }}
+            onExportBackup={() => { exportLocalBackup().catch((error) => setStatus(errorText(error))); }}
             onClearAttachmentCache={() => clearAttachmentCache()}
             onPickDownloadDir={() => pickDownloadDir()}
             onResetDownloadDir={() => resetDownloadDir()}
             onMapImapMailbox={(mailbox, targetFolderId) => {
-              mapImapMailbox(mailbox, targetFolderId).catch((error) => setStatus(String(error)));
+              mapImapMailbox(mailbox, targetFolderId).catch((error) => setStatus(errorText(error)));
             }}
             onCreateAndMapImapMailbox={(mailbox) => {
-              createAndMapImapMailbox(mailbox).catch((error) => setStatus(String(error)));
+              createAndMapImapMailbox(mailbox).catch((error) => setStatus(errorText(error)));
             }}
-            onEnqueueBackgroundTask={(kind, source) => { enqueueBackgroundTask(kind, source).catch((error) => setStatus(String(error))); }}
+            onEnqueueBackgroundTask={(kind, source) => { enqueueBackgroundTask(kind, source).catch((error) => setStatus(errorText(error))); }}
             onContactFormChange={setContactForm}
             onContactFormAliasesChange={setContactFormAliases}
             filteredContacts={filteredContacts}
@@ -2086,16 +2087,16 @@ function MailboxApp({
               try {
                 await saveContactOverride(contact);
               } catch (error) {
-                setStatus(String(error));
+                setStatus(errorText(error));
                 throw error;
               }
             }}
             onCancelEdit={() => setEditingContactId(null)}
             onComposeToContact={composeToContact}
             onStartEditContact={startEditContact}
-            onToggleContactVip={(contact) => { toggleContactVip(contact).catch((error) => setStatus(String(error))); }}
+            onToggleContactVip={(contact) => { toggleContactVip(contact).catch((error) => setStatus(errorText(error))); }}
             onDeleteContact={(contact) => { setContactToDeleteFromHook(contact); }}
-            onExportContacts={() => { exportContactsVcard().catch((error) => setStatus(String(error))); }}
+            onExportContacts={() => { exportContactsVcard().catch((error) => setStatus(errorText(error))); }}
             onRefreshContacts={refreshManagedContacts}
             onStatus={setStatus}
             onRuleFormChange={setRuleForm}
@@ -2104,7 +2105,7 @@ function MailboxApp({
             onRuleLabelActionChange={updateRuleLabelAction}
             onToggleRuleAction={toggleRuleAction}
             onSaveRule={saveRule}
-            onToggleRule={(rule) => { toggleRule(rule).catch((error) => setStatus(String(error))); }}
+            onToggleRule={(rule) => { toggleRule(rule).catch((error) => setStatus(errorText(error))); }}
             onEditRule={editRule}
             onRemoveRule={(rule) => { removeRule(rule); }}
             />

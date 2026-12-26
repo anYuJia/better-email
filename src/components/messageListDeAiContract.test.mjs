@@ -49,6 +49,19 @@ function extractDecl(block, prop) {
   return m ? parseInt(m[1], 10) : null;
 }
 
+/** Resolve a border-radius declaration to pixels, following a --ui-radius-* token. */
+function extractRadius(block) {
+  const value = block.match(/(?:^|;)\s*border-radius\s*:\s*([^;]+)/)?.[1] ?? '';
+  const token = value.match(/var\(--(ui-radius-[\w-]+)\)/);
+  if (token) {
+    const tokenValue = readCss('src/design-tokens.css')
+      .match(new RegExp(`--${token[1]}:\\s*([0-9.]+)px`))?.[1];
+    return tokenValue ? Number(tokenValue) : null;
+  }
+  const literal = value.match(/([0-9.]+)px/);
+  return literal ? Number(literal[1]) : null;
+}
+
 /** Extract the TS constant value. */
 function extractTsConst(ts, name) {
   const m = ts.match(new RegExp(`export\\s+const\\s+${name}\\s*=\\s*(\\d+)`));
@@ -434,7 +447,7 @@ describe('message list de-AI contract — toolbar is a tool bar, not a SaaS head
     const blocks = extractBlock(messageListCss, '.search-box');
     expect(blocks.length).toBeGreaterThan(0);
     const h = extractDecl(blocks[0], 'height');
-    const r = extractDecl(blocks[0], 'border-radius');
+    const r = extractRadius(blocks[0]);
     expect(h).not.toBeNull();
     expect(h).toBeGreaterThanOrEqual(36);
     expect(h).toBeLessThanOrEqual(40);

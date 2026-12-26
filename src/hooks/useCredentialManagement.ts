@@ -3,6 +3,7 @@ import type { Account, CredentialStatus, CredentialVerificationReport } from '..
 import { notifyCredentialsChanged } from '../app/credentialEvents';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type CredentialManagementOptions = {
   account: Account | null;
@@ -72,7 +73,7 @@ export default function useCredentialManagement({
         return result;
       } catch (error) {
         if (!isCurrent()) return null;
-        setStatus(`凭据操作失败：${String(error)}`);
+        setStatus(`凭据操作失败：${errorText(error)}`);
         throw error;
       } finally {
         if (isCurrent()) {

@@ -24,6 +24,7 @@ import {
 } from './messageActionUtils';
 import { movableFoldersForBulk } from '../app/appConfig';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type BulkMessageActionOptions = {
   viewKey?: string;
@@ -111,7 +112,7 @@ export default function useBulkMessageActions({
             undoSnapshots.push(...snapshots);
           } catch (error) {
             failed.push(message);
-            firstError ||= (error instanceof Error ? error.message : String(error)).replace(/^Error:\s*/i, '').trim();
+            firstError ||= errorText(error).trim();
           }
         }
         const appliedCount = appliedIds.size;
@@ -141,7 +142,7 @@ export default function useBulkMessageActions({
           viewKey, message: summary, refreshFailed,
           retry: failed.length > 0 ? () => applyCollectionMutation({
             ...operation, source: failed, targets: failed, reloadTargets: true,
-          }).catch((error: unknown) => setStatus(String(error))) : undefined,
+          }).catch((error: unknown) => setStatus(errorText(error))) : undefined,
         });
         setStatus(summary);
       } finally {

@@ -23,6 +23,7 @@ import { IPC } from '../ipc/commands';
 import type { LoadMetaResult } from './useAppMetaLoader';
 import type { MailboxDataController } from './useMailboxData';
 import type { OpenComposerOptions } from './useComposerController';
+import { errorText } from '../app/errorText';
 
 export type UseAppTrayListenersOptions = {
   standaloneSettingsWindow: boolean;
@@ -102,7 +103,7 @@ export default function useAppTrayListeners({
 
         const unlistenComposerClosed = await listen(COMPOSER_CLOSED_EVENT, () => {
           if (!active) return;
-          refreshAll().catch((error) => setStatus(String(error)));
+          refreshAll().catch((error) => setStatus(errorText(error)));
         });
         unlisteners.push(unlistenComposerClosed);
 
@@ -132,14 +133,14 @@ export default function useAppTrayListeners({
             );
             if (active) setStatus('设置已更新');
           })().catch((error) => {
-            if (active) setStatus(`设置已保存，但主界面刷新失败：${String(error)}`);
+            if (active) setStatus(`设置已保存，但主界面刷新失败：${errorText(error)}`);
           });
         });
         unlisteners.push(unlistenSettingsClosed);
 
         const unlistenSync = await listen('tray://sync', () => {
           if (!active || isModalGateActive) return;
-          enqueueManualSync().catch((error) => setStatus(String(error)));
+          enqueueManualSync().catch((error) => setStatus(errorText(error)));
         });
         unlisteners.push(unlistenSync);
 

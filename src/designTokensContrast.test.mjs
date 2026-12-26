@@ -13,6 +13,10 @@ const hues = {
   neutral: Number(variable(rootBlock, 'primitive-hue-neutral')),
   paper: Number(variable(rootBlock, 'primitive-hue-paper')),
   accent: Number(variable(rootBlock, 'primitive-hue-accent')),
+  success: Number(variable(rootBlock, 'primitive-hue-success')),
+  info: Number(variable(rootBlock, 'primitive-hue-info')),
+  warning: Number(variable(rootBlock, 'primitive-hue-warning')),
+  danger: Number(variable(rootBlock, 'primitive-hue-danger')),
 };
 
 function parseOklch(block, name) {
@@ -20,6 +24,19 @@ function parseOklch(block, name) {
   const match = value.match(/oklch\(([\d.]+)\s+([\d.]+)\s+var\(--primitive-hue-(\w+)\)\)/);
   if (!match) throw new Error(`Cannot parse --${name}: ${value}`);
   return [Number(match[1]), Number(match[2]), hues[match[3]]];
+}
+
+/** Resolves an oklch() role, following a plain var(--token) alias and either a
+ *  hue token reference or a literal hue angle. */
+function parseColor(block, name, depth = 0) {
+  const value = variable(block, name);
+  const alias = value.match(/^var\(--([\w-]+)\)$/);
+  if (alias && depth < 4) return parseColor(block, alias[1], depth + 1);
+  const tokenHue = value.match(/oklch\(([\d.]+)\s+([\d.]+)\s+var\(--primitive-hue-(\w+)\)\)/);
+  if (tokenHue) return [Number(tokenHue[1]), Number(tokenHue[2]), hues[tokenHue[3]]];
+  const literalHue = value.match(/oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/);
+  if (literalHue) return [Number(literalHue[1]), Number(literalHue[2]), Number(literalHue[3])];
+  throw new Error(`Cannot parse --${name}: ${value}`);
 }
 
 function luminance([lightness, chroma, hue]) {
@@ -74,4 +91,39 @@ describe('accent text contrast', () => {
       expect(ratio, `${theme}: accent text on --color-surface-selected`).toBeGreaterThanOrEqual(4.5);
     });
   }
+});
+
+describe('initials-avatar tones', () => {
+  const themes = [['light', rootBlock], ['dark', darkBlock]];
+
+  it('keeps every fg/bg pair AA-readable in both themes', () => {
+    for (const [theme, block] of themes) {
+      for (let tone = 0; tone < 6; tone += 1) {
+        const fg = parseColor(block, `color-avatar-tone-${tone}-fg`);
+        const bg = parseColor(block, `color-avatar-tone-${tone}-bg`);
+        const ratio = contrast(fg, bg);
+        expect(ratio, `${theme}: avatar tone ${tone} initials on their circle`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('is symmetric across themes: the same six hues in light and dark', () => {
+    const hueSets = themes.map(([theme, block]) => {
+      const toneHues = Array.from({ length: 6 }, (_, tone) => parseColor(block, `color-avatar-tone-${tone}-fg`)[2]);
+      expect(new Set(toneHues).size, `${theme}: six distinct avatar hues`).toBe(6);
+      return toneHues;
+    });
+    expect(hueSets[0]).toEqual(hueSets[1]);
+  });
+
+  it('stays restrained in light mode: low chroma identity cues, not saturated badges', () => {
+    for (let tone = 0; tone < 6; tone += 1) {
+      const [fgLightness, fgChroma] = parseColor(rootBlock, `color-avatar-tone-${tone}-fg`);
+      const [bgLightness, bgChroma] = parseColor(rootBlock, `color-avatar-tone-${tone}-bg`);
+      expect(fgLightness).toBeLessThanOrEqual(0.47);
+      expect(bgLightness).toBeGreaterThanOrEqual(0.94);
+      expect(fgChroma, 'fg chroma').toBeLessThanOrEqual(0.07);
+      expect(bgChroma, 'bg chroma').toBeLessThanOrEqual(0.03);
+    }
+  });
 });

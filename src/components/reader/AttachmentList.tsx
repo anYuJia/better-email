@@ -18,6 +18,7 @@ import type { Attachment } from '../../app/types';
 import { formatBytes } from '../../mailUtils';
 import { attachmentKind, attachmentTypeDescription } from './attachmentUtils';
 import type { AttachmentContextMenu } from './useImagePreview';
+import { errorText } from '../../app/errorText';
 
 const fileIcons = { document: FileText, image: FileImage, archive: FileArchive,
   spreadsheet: FileSpreadsheet, presentation: FileChartColumn, audio: FileAudio, video: FileVideo, file: File };
@@ -101,7 +102,7 @@ export default function AttachmentList({
       else await onOpen(attachment);
     } catch (error) {
       if (mounted.current) setLocalErrors((current) => ({
-        ...current, [attachment.id]: String(error).replace(/^Error:\s*/i, '') || '附件操作失败，请重试。',
+        ...current, [attachment.id]: errorText(error) || '附件操作失败，请重试。',
       }));
     } finally {
       activeActions.current.delete(attachment.id);
@@ -118,7 +119,7 @@ export default function AttachmentList({
     try {
       await onDownloadAll();
     } catch (error) {
-      if (mounted.current) setBatchError(String(error).replace(/^Error:\s*/i, '') || '附件下载失败，请重试。');
+      if (mounted.current) setBatchError(errorText(error) || '附件下载失败，请重试。');
     } finally {
       batchActive.current = false;
       if (mounted.current) setBatchPending(false);

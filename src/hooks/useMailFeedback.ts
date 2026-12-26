@@ -2,6 +2,7 @@ import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import type { OutboxItem } from '../app/types';
 import { invoke } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
+import { errorText } from '../app/errorText';
 
 type Options = {
   enqueueManualSyncAndWait: () => Promise<unknown>;
@@ -15,7 +16,7 @@ export default function useMailFeedback({ enqueueManualSyncAndWait, refreshAll, 
     try {
       await enqueueManualSyncAndWait();
     } catch (error) {
-      setStatus(`刷新未完成：${String(error)}`);
+      setStatus(`刷新未完成：${errorText(error)}`);
       throw error;
     }
   }, [enqueueManualSyncAndWait, setStatus]);
@@ -26,7 +27,7 @@ export default function useMailFeedback({ enqueueManualSyncAndWait, refreshAll, 
     try {
       await refreshAll();
     } catch (error) {
-      setStatus(`结果已保存，但列表刷新失败：${String(error)}`);
+      setStatus(`结果已保存，但列表刷新失败：${errorText(error)}`);
       return;
     }
     setStatus(delivered ? '已确认发送，仅补存已发送副本，不会重发' : '已退回草稿，不会自动重发');

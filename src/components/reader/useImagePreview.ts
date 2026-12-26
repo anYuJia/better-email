@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from
 import { invoke } from '../../tauriBridge';
 import type { Message, Attachment } from '../../app/types';
 import { IPC } from '../../ipc/commands';
+import { errorText } from '../../app/errorText';
 
 export type PreviewImage = { src: string; alt: string; attachmentId: number | null };
 export type AttachmentContextMenu = { attachment: Attachment; x: number; y: number; trigger?: HTMLElement } | null;
@@ -307,9 +308,7 @@ export default function useImagePreview(
       }
       downloadImage(image);
     } catch (error) {
-      const message = (error instanceof Error ? error.message : String(error))
-        .replace(/^Error:\s*/i, '')
-        .trim();
+      const message = errorText(error).trim();
       // 用户取消系统「另存为」对话框不是失败：保持当前预览不变，不进入错误态。
       if (/已取消|cancelled|canceled/i.test(message)) return;
       return message || '请检查保存位置后重试。';

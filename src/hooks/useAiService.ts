@@ -13,6 +13,7 @@ import {
   saveAiSettingsToBackend,
 } from '../app/aiServiceConfig';
 import { testAiConnection } from '../app/aiService';
+import { errorText } from '../app/errorText';
 
 export type AiServiceNotificationTone = 'success' | 'error' | 'info';
 
@@ -153,7 +154,7 @@ export default function useAiService({ setStatus, onNotify, serviceType }: UseAi
         if (!cancelled) setSecretsLoaded(true);
       })
       .catch((error) => {
-        if (!cancelled) setLoadError(`读取设置失败：${String(error).replace(/^Error:\s*/i, '')}`);
+        if (!cancelled) setLoadError(`读取设置失败：${errorText(error)}`);
       });
     return () => {
       cancelled = true;
@@ -269,7 +270,7 @@ export default function useAiService({ setStatus, onNotify, serviceType }: UseAi
       return message;
     } catch (error) {
       // 后端拒绝（例如端点变化时空 key 不得沿用旧 key）必须可见，不能让用户以为已保存。
-      const message = String(error).replace(/^Error:\s*/i, '');
+      const message = errorText(error);
       if (activeRef.current && generationRef.current === generation) {
         setSaveError(message);
         notify(message, 'error');

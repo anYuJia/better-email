@@ -43,6 +43,7 @@ import {
   decideComposerBootOpen,
   shouldRevealComposerWindow,
 } from '../app/composerWindowOpenPolicy';
+import { errorText, stripErrorPrefixes } from '../app/errorText';
 
 function normalizeComposerRequest(value: unknown): ComposerWindowRequest | null {
   if (!value || typeof value !== 'object') return null;
@@ -166,7 +167,7 @@ export default function StandaloneComposerApp() {
       await refreshContacts();
       setStatus(`最近联系人同步完成：发现 ${report.discovered_contacts} 位，新增 ${report.created} 位`);
     } catch (error) {
-      setStatus(`最近联系人同步失败：${String(error)}`);
+      setStatus(`最近联系人同步失败：${errorText(error)}`);
     } finally {
       contactScanBusyRef.current = false;
       setContactScanBusy(false);
@@ -191,7 +192,7 @@ export default function StandaloneComposerApp() {
     if (lastVisualStatusRef.current === status) return;
     lastVisualStatusRef.current = status;
     if (!/(?:^Error:|失败|错误|出错|无法|不能|被拒绝|超时|请先|尚未配置|不存在)/i.test(status)) return;
-    showMessageToast(status.replace(/^Error:\s*/i, ''), 'error');
+    showMessageToast(stripErrorPrefixes(status), 'error');
   }, [showMessageToast, status]);
 
   const finishNativeClose = useCallback(async () => {
@@ -201,7 +202,7 @@ export default function StandaloneComposerApp() {
       await closeCurrentWindow();
     } catch (error) {
       closingRef.current = false;
-      setStatus(`无法关闭写信窗口：${String(error)}`);
+      setStatus(`无法关闭写信窗口：${errorText(error)}`);
       return;
     }
     await emitToMain(COMPOSER_CLOSED_EVENT).catch(() => undefined);
@@ -331,13 +332,13 @@ export default function StandaloneComposerApp() {
           if (!bootedRef.current) return;
           void consumePendingComposerRequest({ showWhenMissing: true })
             .catch((error) => {
-              if (active) setStatus(`读取写信请求失败：${String(error)}`);
+              if (active) setStatus(`读取写信请求失败：${errorText(error)}`);
             });
         });
         if (active) unlisten = nextUnlisten;
         else nextUnlisten();
       } catch (error) {
-        if (active) setStatus(`独立写信窗口通信失败：${String(error)}`);
+        if (active) setStatus(`独立写信窗口通信失败：${errorText(error)}`);
       }
     };
     void register();
@@ -359,7 +360,7 @@ export default function StandaloneComposerApp() {
         if (active) unlisten = nextUnlisten;
         else nextUnlisten();
       } catch (error) {
-        if (active) setStatus(`写信窗口就绪通信失败：${String(error)}`);
+        if (active) setStatus(`写信窗口就绪通信失败：${errorText(error)}`);
       }
     };
     void register();
@@ -374,7 +375,7 @@ export default function StandaloneComposerApp() {
       openRequestedBeforeBootRef.current = true;
       if (!bootedRef.current) return;
       void consumePendingComposerRequest()
-        .catch((error) => setStatus(`恢复写信窗口失败：${String(error)}`));
+        .catch((error) => setStatus(`恢复写信窗口失败：${errorText(error)}`));
     };
     window.addEventListener('focus', handleWindowFocus);
     return () => window.removeEventListener('focus', handleWindowFocus);
@@ -421,11 +422,11 @@ export default function StandaloneComposerApp() {
           void consumePendingComposerRequest({
             restoreWhenMissing: true,
             showWhenMissing: true,
-          }).catch((error) => setStatus(`恢复写信窗口失败：${String(error)}`));
+          }).catch((error) => setStatus(`恢复写信窗口失败：${errorText(error)}`));
         }
       } catch (error) {
         if (!active) return;
-        setLoadError(String(error));
+        setLoadError(errorText(error));
       }
     };
     void boot();
@@ -454,7 +455,7 @@ export default function StandaloneComposerApp() {
           nextUnlisten();
         }
       } catch (error) {
-        if (active) setStatus(`窗口关闭监听失败：${String(error)}`);
+        if (active) setStatus(`窗口关闭监听失败：${errorText(error)}`);
       }
     };
     void register();
@@ -467,7 +468,7 @@ export default function StandaloneComposerApp() {
   useEffect(() => {
     if (!frontendReady) return;
     void emitToMain(COMPOSER_READY_EVENT).catch((error) => {
-      setStatus(`写信窗口就绪通知失败：${String(error)}`);
+      setStatus(`写信窗口就绪通知失败：${errorText(error)}`);
     });
   }, [frontendReady]);
 
@@ -488,7 +489,7 @@ export default function StandaloneComposerApp() {
     // responsible for making the window visible. React has already committed
     // the composer UI before this effect runs, so reveal it directly.
     void showCurrentWindow().catch((error) => {
-      if (active) setStatus(`无法显示写信窗口：${String(error)}`);
+      if (active) setStatus(`无法显示写信窗口：${errorText(error)}`);
     });
     return () => {
       active = false;
@@ -511,7 +512,7 @@ export default function StandaloneComposerApp() {
         }
         await emitToMain(COMPOSER_CONTACTS_SETTINGS_EVENT);
       } catch (error) {
-        setStatus(String(error));
+        setStatus(errorText(error));
       }
     })();
   }, [attachmentImports, getDraftSnapshot, forceCloseComposer, saveDraft, setStatus]);
@@ -572,7 +573,7 @@ export default function StandaloneComposerApp() {
           onSaveTemplate={saveDraftAsTemplate}
           onInsertSignature={insertSignatureIntoDraft}
           onPickAttachments={() => {
-            pickDraftAttachments().catch((error) => setStatus(String(error)));
+            pickDraftAttachments().catch((error) => setStatus(errorText(error)));
           }}
           onRemoveAttachment={removeDraftAttachment}
           onAttachmentDrop={handleComposerAttachmentDrop}
@@ -583,8 +584,8 @@ export default function StandaloneComposerApp() {
           buildInlineImageAttachments={buildInlineImageAttachments}
           onInlineImagesAdded={addInlineImages}
           onSaveDraft={saveDraft}
-          onQueueDraft={() => { queueDraft().catch((error) => setStatus(String(error))); }}
-          onSendDraft={() => { requestSend().catch((error) => setStatus(String(error))); }}
+          onQueueDraft={() => { queueDraft().catch((error) => setStatus(errorText(error))); }}
+          onSendDraft={() => { requestSend().catch((error) => setStatus(errorText(error))); }}
           onSendRiskConfirm={confirmSendRisk}
           onSendRiskCancel={() => setSendRiskConfirm(null)}
           sendRiskConfirm={sendRiskConfirm}
@@ -622,7 +623,7 @@ export default function StandaloneComposerApp() {
           toasts={messageToasts}
           pendingSendUndo={pendingSendUndo}
           onUndoSend={() => {
-            undoPendingSend().catch((error) => setStatus(String(error)));
+            undoPendingSend().catch((error) => setStatus(errorText(error)));
           }}
           onDismissSend={() => setPendingSendUndo(null)}
         />

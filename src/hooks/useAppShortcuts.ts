@@ -8,6 +8,7 @@ import {
   messagesForCollectionAction,
   type BulkMessageAction,
 } from '../app/messageActionState';
+import { errorText } from '../app/errorText';
 
 type ComposeMode = 'reply' | 'replyAll' | 'forward';
 
@@ -109,7 +110,7 @@ export default function useAppShortcuts(options: UseAppShortcutsOptions) {
 
     function runSafely(action: Promise<void>) {
       const { setStatus } = optionsRef.current;
-      action.catch((error) => setStatus(String(error)));
+      action.catch((error) => setStatus(errorText(error)));
     }
 
     async function runThreadShortcut(thread: ThreadSummary, key: string, shift: boolean) {

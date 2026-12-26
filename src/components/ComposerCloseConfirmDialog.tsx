@@ -8,6 +8,7 @@ import useModalAccessibility from '../hooks/useModalAccessibility';
 import { registerMobileOverlay } from '../app/mobileOverlayHistory';
 import { useComposerStash } from '../app/composerStash';
 import type { ComposerSaveResult } from '../app/types';
+import { errorText } from '../app/errorText';
 
 type ComposerCloseConfirmDialogProps = {
   onClose: () => void;
@@ -64,8 +65,7 @@ export default function ComposerCloseConfirmDialog({
       }
       setOpen(false);
     } catch (saveError) {
-      const message = saveError instanceof Error ? saveError.message : String(saveError);
-      setError(`保存到草稿箱失败：${message || '未知错误'}`);
+      setError(`保存到草稿箱失败：${errorText(saveError) || '未知错误'}`);
     } finally {
       setPending(false);
     }

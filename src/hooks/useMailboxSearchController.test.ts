@@ -274,7 +274,7 @@ describe('useMailboxSearchController', () => {
     const { result, loadMessagesWithVisibleFallback, setStatus } = renderController();
     loadMessagesWithVisibleFallback.mockRejectedValueOnce(new Error('收件箱读取失败'));
     await act(async () => { result.current.handleSearchScopeChange('account'); });
-    expect(setStatus).toHaveBeenCalledWith('Error: 收件箱读取失败');
+    expect(setStatus).toHaveBeenCalledWith('收件箱读取失败');
   });
 
   it('applySearchShortcut appends a colon shortcut and focuses the input', async () => {

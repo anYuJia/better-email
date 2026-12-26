@@ -1,5 +1,6 @@
 import type { Message } from '../app/types';
 import { isMessageBodyCorrupted } from '../mailUtils';
+import { stripErrorPrefixes } from '../app/errorText';
 
 export function needsRemoteMessageBody(message: Message) {
   return message.remote_uid > 0 && message.remote_body_fetched !== true
@@ -12,5 +13,5 @@ export function readerBodyErrorKind(error: string): 'credentials' | 'network' {
 }
 
 export function readableBodyError(error: string) {
-  return error.replace(/^Error:\s*/i, '').replace(/\[credentials_required\]\s*/g, '');
+  return stripErrorPrefixes(error).replace(/\[credentials_required\]\s*/g, '');
 }

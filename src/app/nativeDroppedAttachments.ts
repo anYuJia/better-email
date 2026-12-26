@@ -2,6 +2,7 @@ import type { OutboundAttachmentInput } from './types';
 import { invoke, localFileAssetUrl } from '../tauriBridge';
 import { IPC } from '../ipc/commands';
 import { validateAttachmentImportFile } from './attachmentImports';
+import { errorText } from './errorText';
 
 export type NativeDroppedAttachmentImportResult = {
   attachments: OutboundAttachmentInput[];
@@ -68,7 +69,7 @@ export async function importNativeDroppedAttachmentPaths(
       });
     } catch (error) {
       failed += 1;
-      firstError ??= String(error);
+      firstError ??= errorText(error);
     } finally {
       onProgress?.(index + 1, uniquePaths.length);
     }

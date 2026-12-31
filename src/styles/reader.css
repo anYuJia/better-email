@@ -189,6 +189,11 @@
     background: var(--ui-surface-muted);
   }
 
+  .app-shell .reader-details-toggle:active {
+    color: var(--ui-text);
+    background: var(--ui-control-pressed);
+  }
+
   .app-shell .reader-details-toggle > svg {
     flex: 0 0 auto;
     transition: var(--ui-transition-transform-fast);
@@ -219,6 +224,15 @@
 
   .app-shell .reader-subject-toggle {
     min-height: 40px;
+  }
+}
+
+/* Pointer devices using the compact window still get a quiet hover cue;
+ * touch devices keep the press-only feedback above. */
+@media (max-width: 720px) and (hover: hover) and (pointer: fine) {
+  .app-shell .reader-details-toggle:hover:not(:active):not([aria-expanded="true"]) {
+    color: var(--ui-text);
+    background: var(--quiet-row-hover);
   }
 }
 
@@ -653,6 +667,11 @@
   text-underline-offset: 2px;
 }
 
+.app-shell .reader-sender-email:active {
+  color: var(--ui-text-accent);
+  opacity: 0.72;
+}
+
 .recipient-details-dialog {
   width: min(520px, 100%);
 }
@@ -887,6 +906,11 @@
   color: var(--ui-text);
   border-color: transparent;
   background: var(--quiet-row-hover);
+}
+
+.label-tools .label-menu summary:active {
+  color: var(--ui-text);
+  background: var(--ui-control-pressed);
 }
 
 .reader-context-row .reader-translate-action.active {
@@ -1499,6 +1523,11 @@
   background: var(--quiet-row-hover);
 }
 
+.attachment-section-header > button:active:not(:disabled) {
+  color: var(--ui-text);
+  background: var(--ui-control-pressed);
+}
+
 .attachment-section-header > button:disabled {
   color: var(--ui-text-tertiary);
   cursor: progress;
@@ -1646,6 +1675,12 @@
 .attachments .attachment-actions button:hover:not(:disabled) {
   color: var(--ui-text);
   background: var(--quiet-row-hover);
+}
+
+.attachments .attachment-actions button:active:not(:disabled),
+.attachment-actions button:active:not(:disabled) {
+  color: var(--ui-text);
+  background: var(--ui-control-pressed);
 }
 
 .attachment-actions .attachment-preview-button {
@@ -1908,6 +1943,10 @@
   transition: var(--ui-transition-color-fast);
 }
 .reader-security-disclosure:hover { color: var(--ui-text); }
+.reader-security-disclosure:active {
+  color: var(--ui-text);
+  opacity: 0.72;
+}
 .reader-security-disclosure[aria-expanded="true"] svg { transform: rotate(180deg); }
 .reader-security-disclosure > svg { transition: var(--ui-transition-transform-fast); }
 .reader-security-disclosure:focus-visible {
@@ -1960,6 +1999,11 @@
 .reader-warning-more[open] > summary {
   color: var(--ui-text);
   background: var(--quiet-row-hover);
+}
+
+.reader-warning-more > summary:active {
+  color: var(--ui-text);
+  background: var(--ui-control-pressed);
 }
 
 .reader-warning-more > div {

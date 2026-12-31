@@ -79,7 +79,7 @@ export const bulkEditableAccountSettingsSections = new Set<SettingsSectionId>(['
 const sectionPresentation: Record<SettingsSectionId, Pick<SettingsNavigationItem, 'label' | 'description'>> = {
   general: {
     label: '通用',
-    description: '管理界面、发送、通知与全局偏好。',
+    description: '界面、发送与通知偏好。',
   },
   accounts: {
     label: '账号信息',
@@ -245,7 +245,7 @@ export const settingsNavigationGroups: SettingsNavigationGroup[] = [
       {
         id: 'general',
         label: '通用',
-        description: '界面外观、发送偏好与通知。',
+        description: '界面、发送与通知偏好。',
         keywords: ['通用', '外观', '主题', '发送', '通知', 'general', 'appearance'],
         icon: Settings2,
       },

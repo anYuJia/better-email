@@ -819,7 +819,7 @@
   border-radius: 50%;
   color: var(--st-text-secondary);
   background: var(--st-surface-muted);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
   flex: 0 0 32px;
 }

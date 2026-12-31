@@ -56,6 +56,12 @@ describe('MobileSettingsRoot', () => {
 
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '打开账号设置' }).disabled).toBe(false);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: /效率工具/ }).disabled).toBe(true);
+    const summary = screen.getByRole<HTMLButtonElement>('button', { name: '打开账号设置' });
+    expect(summary.textContent).toContain('所有邮箱账号');
+    expect(summary.textContent).toContain('添加或管理邮箱账号');
+    const avatar = summary.querySelector('.mobile-settings-account-avatar');
+    expect(avatar?.querySelector('svg')).not.toBeNull();
+    expect(avatar?.textContent).toBe('');
     const disabledRows = Array.from(document.querySelectorAll<HTMLButtonElement>('.mobile-settings-row:disabled'));
     expect(disabledRows.length).toBeGreaterThan(0);
   });
@@ -122,7 +128,31 @@ describe('MobileSettingsRoot', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: '打开账号设置' }).textContent).toContain('所有邮箱账号');
-    expect(screen.getByRole('button', { name: '打开账号设置' }).textContent).toContain('1 个邮箱账号');
+    const summary = screen.getByRole('button', { name: '打开账号设置' });
+    expect(summary.textContent).toContain('所有邮箱账号');
+    expect(summary.textContent).toContain('1 个账号');
+    expect(summary.textContent).not.toContain('1 个邮箱账号');
+    const avatar = summary.querySelector('.mobile-settings-account-avatar');
+    expect(avatar?.querySelector('svg')).not.toBeNull();
+    expect(avatar?.textContent).toBe('');
+  });
+
+  it('uses the account initial and address when settings are scoped to one mailbox', () => {
+    render(
+      <MobileSettingsRoot
+        account={account}
+        accounts={[account]}
+        accountScope={account.id}
+        onBack={vi.fn()}
+        onOpenSection={vi.fn()}
+      />,
+    );
+
+    const summary = screen.getByRole('button', { name: '打开账号设置' });
+    expect(summary.textContent).toContain('移动邮箱');
+    expect(summary.textContent).toContain('mobile@example.com');
+    const avatar = summary.querySelector('.mobile-settings-account-avatar');
+    expect(avatar?.textContent).toBe('移');
+    expect(avatar?.querySelector('svg')).toBeNull();
   });
 });

@@ -29,14 +29,14 @@
 
 .contact-sync-loading-dialog strong {
   display: block;
-  font-size: 15px;
+  font-size: var(--ui-font-size-lg);
   font-weight: 600;
 }
 
 .contact-sync-loading-dialog p {
   margin: 6px 0 0;
   color: var(--ui-text-secondary);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   line-height: 1.55;
 }
 
@@ -52,7 +52,7 @@
 
 .contact-sync-dismiss-button {
   padding: 5px 12px;
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 500;
   color: var(--ui-text-secondary);
   background: transparent;

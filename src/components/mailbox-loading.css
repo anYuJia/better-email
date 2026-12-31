@@ -43,8 +43,8 @@
 .mailbox-load-state button { min-height: var(--ui-control-height); }
 @media (max-width: 720px) {
   .mailbox-load-row { min-height: 80px; padding-block: 8px; }
-  .mailbox-load-lines > span { font-size: 16px; }
-  .mailbox-load-lines > span:nth-child(2) { font-size: 15px; }
-  .mailbox-load-lines > span:nth-child(3) { font-size: 13px; }
+  .mailbox-load-lines > span { font-size: var(--ui-font-size-xl); }
+  .mailbox-load-lines > span:nth-child(2) { font-size: var(--ui-font-size-lg); }
+  .mailbox-load-lines > span:nth-child(3) { font-size: var(--ui-font-size-sm); }
   .mailbox-load-state button { min-height: var(--ui-control-height-touch); }
 }

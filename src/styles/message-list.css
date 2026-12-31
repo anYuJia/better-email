@@ -1708,6 +1708,13 @@
   box-shadow: var(--ui-box-shadow-none);
 }
 
+/* A pressed row deepens one step beyond hover without scaling the list.
+ * Durable current / multi-selected rows keep their own tint. */
+.message-card:has(> .message-card-main:active):not(.is-current):not(.is-selected),
+.thread-card:active:not(.is-current) {
+  background: var(--ui-control-pressed);
+}
+
 /* Same leading-indicator language as mail rows: the open thread carries a
  * 2px accent bar, so current vs hover never depends on tint alone. */
 .app-shell .thread-card.is-current::before {

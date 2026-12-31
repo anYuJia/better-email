@@ -480,3 +480,75 @@
   --ui-shadow-float: 0 3px 8px oklch(0.05 0.01 var(--primitive-hue-neutral) / 0.46), 0 22px 52px oklch(0.03 0.01 var(--primitive-hue-neutral) / 0.56);
   --ui-shadow-tooltip: 0 1px 2px oklch(0.05 0.01 var(--primitive-hue-neutral) / 0.52), 0 5px 14px oklch(0.04 0.01 var(--primitive-hue-neutral) / 0.58);
 }
+
+/* -------------------------------------------------------------------------
+ * 12 · Increased contrast preference (optional OS / browser setting)
+ *
+ * Responds to `prefers-contrast: more` without changing normal-mode colors,
+ * geometry, spacing or motion. The default palette already meets WCAG AA;
+ * this enhanced set aims for AAA body copy (7:1+), darker / brighter
+ * interactive borders (3:1+), stronger selection and pressed surfaces and a
+ * solid, thicker keyboard focus indicator. Only semantic roles are remapped.
+ * ---------------------------------------------------------------------- */
+@media (prefers-contrast: more) {
+  :root {
+    --color-surface-muted: oklch(0.94 0.003 var(--primitive-hue-neutral));
+    --color-surface-hover: oklch(0.925 0.004 var(--primitive-hue-neutral));
+    --color-surface-selected: oklch(0.92 0.032 var(--primitive-hue-accent));
+
+    --color-text-primary: oklch(0.18 0.014 var(--primitive-hue-neutral));
+    --color-text-secondary: oklch(0.34 0.014 var(--primitive-hue-neutral));
+    --color-text-tertiary: oklch(0.38 0.012 var(--primitive-hue-neutral));
+    --color-text-on-accent: oklch(0.995 0.002 var(--primitive-hue-accent));
+    --color-text-accent: oklch(0.34 0.15 var(--primitive-hue-accent));
+
+    --color-border-subtle: oklch(0.64 0.008 var(--primitive-hue-neutral));
+    --color-border-strong: oklch(0.52 0.010 var(--primitive-hue-neutral));
+    --color-focus: oklch(0.42 0.16 var(--primitive-hue-accent));
+
+    --color-accent: oklch(0.445 0.105 var(--primitive-hue-accent));
+    --color-accent-hover: oklch(0.41 0.105 var(--primitive-hue-accent));
+    --color-accent-pressed: oklch(0.375 0.10 var(--primitive-hue-accent));
+    --color-accent-soft: oklch(0.94 0.035 var(--primitive-hue-accent));
+    --color-success: oklch(0.4 0.14 var(--primitive-hue-success));
+    --color-warning: oklch(0.42 0.13 var(--primitive-hue-warning));
+    --color-danger: oklch(0.43 0.19 var(--primitive-hue-danger));
+    --color-danger-hover: oklch(0.39 0.19 var(--primitive-hue-danger));
+
+    --ui-focus-outline: 2px solid var(--color-focus);
+    --ui-focus-ring: 0 0 0 3px var(--color-focus);
+    --ui-image-outline: oklch(0 0 0 / 0.26);
+    --ui-scrollbar-thumb: oklch(0.55 0.012 var(--primitive-hue-neutral));
+    --ui-scrollbar-thumb-hover: oklch(0.43 0.014 var(--primitive-hue-neutral));
+  }
+
+  :root[data-theme="dark"] {
+    --color-surface-selected: oklch(0.30 0.045 var(--primitive-hue-accent));
+
+    --color-text-primary: oklch(0.97 0.006 var(--primitive-hue-neutral));
+    --color-text-secondary: oklch(0.89 0.010 var(--primitive-hue-neutral));
+    --color-text-tertiary: oklch(0.835 0.010 var(--primitive-hue-neutral));
+    --color-text-on-accent: oklch(0.995 0.004 var(--primitive-hue-accent));
+    --color-text-accent: oklch(0.84 0.14 var(--primitive-hue-accent));
+
+    --color-border-subtle: oklch(0.58 0.010 var(--primitive-hue-neutral));
+    --color-border-strong: oklch(0.70 0.010 var(--primitive-hue-neutral));
+    --color-focus: oklch(0.80 0.16 var(--primitive-hue-accent));
+
+    --color-accent: oklch(0.445 0.10 var(--primitive-hue-accent));
+    --color-accent-hover: oklch(0.42 0.10 var(--primitive-hue-accent));
+    --color-accent-pressed: oklch(0.395 0.10 var(--primitive-hue-accent));
+    --color-accent-soft: oklch(0.30 0.05 var(--primitive-hue-accent));
+    --color-success: oklch(0.82 0.12 var(--primitive-hue-success));
+    --color-warning: oklch(0.84 0.11 var(--primitive-hue-warning));
+    --color-danger: oklch(0.86 0.14 var(--primitive-hue-danger));
+    --color-danger-hover: oklch(0.90 0.13 var(--primitive-hue-danger));
+    --color-danger-soft: oklch(0.30 0.045 var(--primitive-hue-danger));
+
+    --ui-focus-outline: 2px solid var(--color-focus);
+    --ui-focus-ring: 0 0 0 3px var(--color-focus);
+    --ui-image-outline: oklch(1 0 0 / 0.30);
+    --ui-scrollbar-thumb: oklch(0.62 0.012 var(--primitive-hue-neutral));
+    --ui-scrollbar-thumb-hover: oklch(0.72 0.012 var(--primitive-hue-neutral));
+  }
+}

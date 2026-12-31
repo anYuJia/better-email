@@ -1353,3 +1353,128 @@ The original implementation screenshots and verification results referenced
 for this refinement are not present in the repository. New regression evidence
 should record its commit, viewport, platform, and test conditions; it does not
 replace product behavior or accessibility requirements.
+
+---
+
+# 47. Interaction feedback refinement — 2026-12-30
+
+An Apple HIG / fluid-interaction review of the installed build confirmed the
+existing surface, typography, focus and motion system. It found one systemic
+gap: several secondary controls had a resting or hover state but no distinct
+feedback while pressed. The refinement keeps every layout and hover treatment
+intact and adds only the missing tactile layer:
+
+* Pressed feedback is immediate on pointer-down. Quiet navigation rows,
+  disclosures, inline actions and attachment tools deepen by one semantic step
+  to `--ui-control-pressed`; rows and toolbar tools never scale or translate.
+  Existing 0.98 press scaling for primary and icon actions is unchanged.
+* Durable states always win over transient feedback. The current folder,
+  current mail or thread and multi-selected rows keep their selected tint while
+  being pressed; an expanded control keeps its accent surface until release.
+* On touch-sized settings surfaces the pressed row uses the accent-tinted
+  `--quiet-row-selected` / `--st-surface-pressed` family, matching the
+  dedicated settings navigation. The temporary mobile search control uses the
+  same pressed token as the rest of settings.
+* Hover additions are limited to fine pointers (`hover: hover` and
+  `pointer: fine`) so touch devices do not inherit sticky hover paint. Touch
+  feedback relies on `:active`, with `:focus-visible` kept for keyboards and
+  switch access.
+* A later consolidated layer must restore feedback when it resets a control's
+  background. `controlFeedbackContract.test.mjs` pins the pressed selectors,
+  token usage and the mobile cascade order.
+
+---
+
+# 48. Settings clarity refinement — 2026-12-30
+
+The General settings surface was reviewed against the installed Apple Writing
+and Settings guidance. The page already used clear noun labels and on-state
+descriptions; the remaining noise was at group and scope level.
+
+* Group headers name a section and stop there. Generic taglines such as
+  "保持界面在不同环境下清晰舒适" and "只保留真正需要打断你的提醒" are removed;
+  the control descriptions below them already explain selected / enabled
+  behavior precisely.
+* Global scope is stated once in plain language: `适用于所有账号`. The page
+  summary is the shorter `界面、发送与通知偏好。`, shared with the mobile
+  Settings root so the same destination reads the same on both platforms.
+* The mobile Settings account summary represents the all-account scope with
+  the Mailbox line icon rather than the first character of its label. Its
+  subtitle is `3 个账号` (matching the drawer); with no accounts it becomes the
+  next-step copy `添加或管理邮箱账号`. A single-account scope keeps the
+  account initial and email identity.
+
+---
+
+# 49. Desktop Settings title & increased-contrast support — 2026-12-31
+
+## Single visible Settings title
+
+The desktop Settings window already names itself in the application title bar.
+The sidebar no longer repeats a second large `设置` heading: its first visible
+content is the `偏好` group, aligned with the selected page title. The original
+`h1` remains in the DOM with `sr-only`, so assistive technology still receives
+one top-level `设置` heading inside the named `设置分类` navigation landmark.
+Standalone and mobile Settings headers are unchanged.
+
+## System increased contrast
+
+The normal palette remains the approved one. When the operating system or
+browser requests `prefers-contrast: more`, [design-tokens.css](../../src/design-tokens.css)
+remaps semantic roles only:
+
+* Body hierarchy targets enhanced contrast (7:1+): light mode darkens primary,
+  secondary, tertiary, accent and semantic text; dark mode lifts the
+  corresponding off-white tiers. Same emerald hue, no new decorative colour.
+* Subtle/strong borders reach at least 3:1 / 4:1 on base panes. Surface hover,
+  pressed mixtures and selected tint deepen in light mode; selected and accent
+  soft surfaces become more distinct in dark mode. Geometry does not change.
+* Accent buttons keep white labels at 7:1+ in rest, hover and pressed states.
+  Danger text gets a brighter dark-theme value and a deeper danger-soft surface
+  so its own badge surface remains readable.
+* Keyboard focus becomes `2px solid var(--color-focus)` with a solid 3px
+  `--ui-focus-ring`; the shared `--color-focus` also strengthens shadcn ring
+  colours. Scrollbar and content-image outlines are reinforced.
+* `designTokensEnhancedContrast.test.mjs` verifies both themes, thresholds and
+  focus tokens. Normal-mode token values, motion timing and layout are untouched.
+
+---
+
+# 50. Typography ladder & settings top rhythm — 2026-12-31
+
+## One semantic type scale
+
+Product chrome uses the shared `--ui-font-size-2xs … 5xl` ladder only. The
+deep pass converted 43 raw UI `font-size` declarations in Settings, account
+switcher, context menu, notifications, login, loading and snooze surfaces to
+their existing semantic tokens. Three real outliers were folded back onto the
+ladder rather than preserved as one-offs:
+
+| Surface | Before | After |
+|---|---|---|
+| Mobile Settings account-scope subtitle | 10px (below the smallest token) | 12px `--ui-font-size-xs`; still one unbroken line on 390px, 150% header grows 111→121px without overlap |
+| Desktop account identity / account menu title | 13.5px | 13px `--ui-font-size-sm`, matching the rest of navigation |
+| Contact import error title / body | 12.5px | 13px `--ui-font-size-sm` |
+| Context-menu record heading weight | 650 | 600, the shared semibold tier |
+
+The only positive literal font sizes left in product CSS are deliberate:
+the 12px date header, 15px reader body and 22px mobile reader title pinned by
+their existing contracts/tests, plus composer `font[size]` 20/24/32 mappings
+that render sizes chosen inside an email document (content, not chrome).
+`typographyContract.test.mjs` enforces 400/500/600/700 weights, semantic font
+sizes and the absence of sub-11px/fractional UI steps. The settings readability
+contract now resolves semantic tokens before checking its 12px floor.
+
+Icon audit across the same surfaces confirmed the existing system needs no
+change: product icons resolve through `components/icons` (Tabler), chrome uses
+16 / 18 / 20px only, 44px touch controls centre 20px glyphs, and the mobile
+compose/send groups keep 10px optical outer margins with 44px hit boxes.
+
+## Settings sidebar top alignment
+
+After removing the repeated heading, the desktop Settings sidebar begins with
+the tiny `偏好` group label. Its optical centre sat 11.8px above the 24px page
+title on the right. Top padding moves from 22px to the grid value 32px; the
+group centre now sits at y≈95.2 versus the page title at y≈97, a 1.8px optical
+difference. Navigation row height, icon size, gaps, content column and page
+header are unchanged.

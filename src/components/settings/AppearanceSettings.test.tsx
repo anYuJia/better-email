@@ -14,6 +14,7 @@ describe('AppearanceSettings', () => {
     expect(screen.getByRole('radio', { name: '浅色：始终使用浅色界面' }).getAttribute('title')).toBe('始终使用浅色界面');
     expect(screen.getByText('界面主题')).toBeDefined();
     expect(screen.getByText('始终使用深色界面')).toBeDefined();
+    expect(screen.queryByText('保持界面在不同环境下清晰舒适。')).toBeNull();
   });
 
   it('changes the selection with arrow keys and moves focus to the next option', () => {

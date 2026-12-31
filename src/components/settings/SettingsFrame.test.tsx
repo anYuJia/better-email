@@ -100,6 +100,12 @@ describe('SettingsFrame application shell', () => {
     expect(container.querySelector('.settings-workspace')).not.toBeNull();
     expect(container.querySelector('.settings-backdrop')).toBeNull();
     expect(screen.queryByRole('dialog', { name: '设置' })).toBeNull();
+    // The window-level title is the single visible "设置" label; the sidebar
+    // starts directly with its first group while the h1 stays screen-reader only.
+    const navHeading = container.querySelector('.settings-nav-heading');
+    expect(navHeading?.classList.contains('sr-only')).toBe(true);
+    expect(navHeading?.textContent).toBe('设置');
+    expect(container.querySelector('.settings-title-copy .settings-desktop-title')?.textContent).toBe('设置');
   });
 
   it('fills a standalone native window without modal entrance state', () => {
@@ -513,7 +519,9 @@ describe('SettingsFrame application shell', () => {
 
     const general = renderFrame({ activeSection: 'general', accounts, accountScope: 1 });
     expect(general.container.querySelector('[data-settings-global-context]')?.textContent)
-      .toBe('应用偏好：与所选账号无关');
+      .toBe('适用于所有账号');
+    expect(general.container.querySelector('#settings-page-description-general')?.textContent)
+      .toBe('界面、发送与通知偏好。');
     general.unmount();
 
     const readOnly = renderFrame({ activeSection: 'providers', accounts, accountScope: 'all' });

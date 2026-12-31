@@ -104,7 +104,7 @@ export default function SettingsPageShell({
           )}
           {scopeKind === 'global' && activeSection === 'general' && (
             <div className="settings-account-context" data-settings-global-context>
-              <span>应用偏好：与所选账号无关</span>
+              <span>适用于所有账号</span>
             </div>
           )}
         </div>

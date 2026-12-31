@@ -875,10 +875,15 @@
   }
 
   .mobile-app-surface .narrow-reader-navigation button:hover,
-  .mobile-app-surface .narrow-reader-navigation button:focus-visible,
-  .mobile-app-surface .narrow-reader-navigation button:active {
+  .mobile-app-surface .narrow-reader-navigation button:focus-visible {
     color: var(--ui-text);
     background: var(--quiet-row-hover);
+    outline: none;
+  }
+
+  .mobile-app-surface .narrow-reader-navigation button:active {
+    color: var(--ui-text);
+    background: var(--ui-control-pressed);
     outline: none;
   }
 

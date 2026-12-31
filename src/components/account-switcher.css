@@ -75,19 +75,19 @@
   border-radius: var(--ui-radius-control);
   color: var(--ui-text);
   background: color-mix(in oklab, var(--ui-sidebar) 90%, var(--ui-text));
-  font-size: 16px;
+  font-size: var(--ui-font-size-xl);
   font-weight: 600;
   flex-shrink: 0;
 }
 
 .account-switcher--identity .account-switcher-copy strong {
-  font-size: 13.5px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
   line-height: 1.35;
 }
 
 .account-switcher--identity .account-switcher-copy > span {
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   font-weight: 400;
   line-height: 1.35;
   color: var(--ui-text-tertiary);

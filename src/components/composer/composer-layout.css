@@ -384,6 +384,32 @@
   font-weight: 600;
 }
 
+.composer .composer-recipient-actions button:focus-visible {
+  color: var(--ui-text);
+  background: var(--ui-control-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* :where keeps hover below the expanded / pressed rules while disabled
+   * buttons already opt out through the shared pointer-events contract. */
+  .composer .composer-recipient-actions button:where(:not(:disabled)):hover {
+    color: var(--ui-text);
+    background: var(--ui-control-hover);
+  }
+}
+
+/* Expanded Cc / Bcc rows keep an accent cue; pressing always wins with the
+ * darker pressed surface so touch and keyboard users see an immediate reply. */
+.composer .composer-recipient-actions button[aria-expanded="true"] {
+  color: var(--ui-text-accent);
+  background: var(--ui-accent-soft);
+}
+
+.composer .composer-recipient-actions button:active:not(:disabled) {
+  color: var(--ui-text);
+  background: var(--ui-control-pressed);
+}
+
 /* Recipient autocomplete: sized to its content instead of stretching into a
    wide panel; active suggestion follows the shared control hover tone. */
 .composer .recipient-suggestions {

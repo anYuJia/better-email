@@ -139,7 +139,7 @@ summary,
  * The explicit false guard keeps a cancelled gesture from re-entering :active. */
 .app-shell .reader-actions :is(.icon-only-action, .reader-translate-action):is(:active:where(:not([data-ui-pressed])), [data-ui-pressed="true"]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]),
 .app-shell .reader-actions :is(.reader-more-menu, .reader-reply-menu) > summary:is(:active:where(:not([data-ui-pressed])), [data-ui-pressed="true"]):not([aria-disabled="true"], [aria-busy="true"]),
-.app-shell :is(.titlebar-refresh, .mobile-header-icon, .narrow-navigation-button):is(:active:where(:not([data-ui-pressed])), [data-ui-pressed="true"]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]),
+.app-shell :is(.titlebar-refresh, .titlebar-sidebar-toggle, .mobile-header-icon, .narrow-navigation-button):is(:active:where(:not([data-ui-pressed])), [data-ui-pressed="true"]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]),
 .composer .composer-header-actions > button:is(:active:where(:not([data-ui-pressed])), [data-ui-pressed="true"]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]),
 .composer .composer-rich-toolbar button:is(:active:where(:not([data-ui-pressed])), [data-ui-pressed="true"]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]),
 .composer .composer-footer-tool-group button:is(:active:where(:not([data-ui-pressed])), [data-ui-pressed="true"]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {

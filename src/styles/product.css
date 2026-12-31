@@ -359,6 +359,18 @@
     background: transparent;
   }
 
+  /* This layer paints the row transparent, so it must also own the row's
+   * pressed state; otherwise the earlier mobile feedback rules are shadowed. */
+  .app-shell.is-mobile-app .mobile-settings-row:active:not(:disabled) {
+    color: var(--ui-text);
+    background: var(--quiet-row-selected);
+  }
+
+  .app-shell.is-mobile-app .mobile-settings-row:focus-visible {
+    color: var(--ui-text);
+    background: var(--quiet-row-hover);
+  }
+
   .app-shell.is-mobile-app .mobile-settings-row:last-child {
     border-bottom: 0;
   }
@@ -806,6 +818,12 @@
     color: var(--ui-text-accent);
   }
 
+  /* Drawer rows keep the selected tint stable and acknowledge every new touch. */
+  .app-shell.is-mobile-app .mobile-mailbox-row:active:not(.active) {
+    color: var(--ui-text);
+    background: var(--ui-control-pressed);
+  }
+
   /* Reader: icon-first mail toolbar, content first. Text remains in the DOM. */
   .app-shell.is-mobile-app .narrow-reader-navigation {
     min-height: 48px;
@@ -949,6 +967,10 @@
     padding-block: 8px;
   }
 
+  .app-shell.is-mobile-app .mobile-settings-account-summary:active {
+    background: var(--quiet-row-selected);
+  }
+
   .app-shell.is-mobile-app .mobile-settings-account-avatar {
     width: 36px;
     min-width: 36px;
@@ -1037,6 +1059,19 @@
     font-size: 0;
     border-radius: var(--ui-radius-control);
     background: transparent;
+  }
+
+  /* Restore the shared footer-tool feedback after the transparent mobile
+   * base above; the selected format tool and a physical press stay distinct. */
+  .app-shell.is-mobile-app .composer .composer-footer-tool-group > button:focus-visible,
+  .app-shell.is-mobile-app .composer .composer-footer-tool-group > button[aria-pressed="true"] {
+    color: var(--ui-text);
+    background: var(--ui-control-hover);
+  }
+
+  .app-shell.is-mobile-app .composer .composer-footer-tool-group > button:active:not(:disabled) {
+    color: var(--ui-text);
+    background: var(--ui-control-pressed);
   }
 
   .app-shell.is-mobile-app .composer .composer-footer-tool-group > button small {

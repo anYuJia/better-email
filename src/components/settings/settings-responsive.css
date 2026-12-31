@@ -46,7 +46,7 @@
     color: var(--ui-text-accent);
     background: transparent;
     box-shadow: none;
-    font-size: 14px;
+    font-size: var(--ui-font-size-base);
     font-weight: 500;
   }
 
@@ -61,7 +61,7 @@
   .settings-mobile-page-title {
     display: block;
     max-width: min(42vw, 190px);
-    font-size: 16px;
+    font-size: var(--ui-font-size-xl);
   }
 
   .settings-header-leading {
@@ -91,11 +91,11 @@
   }
 
   .settings-header-account-switcher .account-switcher-copy strong {
-    font-size: 13px;
+    font-size: var(--ui-font-size-sm);
   }
 
   .settings-header-account-switcher .account-switcher-copy > span {
-    font-size: 10px;
+    font-size: var(--ui-font-size-xs);
   }
 
   .settings-header-search {
@@ -119,10 +119,14 @@
     background: transparent;
   }
 
-  .settings-search-toggle:hover,
-  .settings-search-toggle:active:not(:disabled) {
+  .settings-search-toggle:hover {
     color: var(--st-text);
     background: var(--st-surface-muted);
+  }
+
+  .settings-search-toggle:active:not(:disabled) {
+    color: var(--st-text);
+    background: var(--st-surface-pressed);
   }
 
   .settings-search-field {
@@ -174,7 +178,7 @@
     border-radius: var(--st-radius-md);
     background: transparent;
     color: var(--ui-text-accent);
-    font-size: 14px;
+    font-size: var(--ui-font-size-base);
     white-space: nowrap;
   }
 
@@ -247,12 +251,12 @@
 
   .settings-page-heading p {
     max-width: none;
-    font-size: 13px;
+    font-size: var(--ui-font-size-sm);
     line-height: 1.45;
   }
 
   .settings-account-context {
-    font-size: 12px;
+    font-size: var(--ui-font-size-xs);
   }
 
   .settings-page-content {

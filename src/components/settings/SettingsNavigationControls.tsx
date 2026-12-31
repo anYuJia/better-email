@@ -280,7 +280,9 @@ export const SettingsSidebar = memo(function SettingsSidebar({
 
   return (
     <nav className="settings-nav" aria-label="设置分类">
-      <h1 className="settings-nav-heading">设置</h1>
+      {/* Kept as the dialog's single h1 for assistive tech; the window title
+          above already provides the visible "设置" label. */}
+      <h1 className="settings-nav-heading sr-only">设置</h1>
       <div className="settings-nav-scroll">
         <div className="settings-nav-list">
           {settingsNavigationGroups.map((group) => (

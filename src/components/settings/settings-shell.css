@@ -166,7 +166,7 @@ body[data-settings-window-platform='macos']
 .settings-title-copy strong {
   overflow: hidden;
   color: var(--st-text);
-  font-size: 15px;
+  font-size: var(--ui-font-size-lg);
   font-weight: 600;
   letter-spacing: -.01em;
   text-overflow: ellipsis;
@@ -283,7 +283,7 @@ body[data-settings-window-platform='macos']
   border: 1px solid transparent;
   color: var(--st-text-secondary);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 500;
 }
 
@@ -349,7 +349,7 @@ body[data-settings-window-platform='macos']
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 20px 12px 12px;
+  padding: 32px 12px 12px;
   border-right: 1px solid var(--st-border);
   background: var(--st-sidebar);
 }
@@ -361,17 +361,7 @@ body[data-settings-window-platform='macos']
   color: var(--st-text-tertiary);
   background: var(--st-surface-muted);
   font: inherit;
-  font-size: 11px;
-}
-
-.settings-nav-heading {
-  flex: 0 0 auto;
-  margin: 0 9px 20px;
-  color: var(--st-text);
-  font-size: 20px;
-  font-weight: 650;
-  line-height: 1.4;
-  letter-spacing: -.02em;
+  font-size: var(--ui-font-size-2xs);
 }
 
 .settings-nav-scroll {
@@ -566,7 +556,7 @@ body[data-settings-window-platform='macos']
 .settings-nav-match-count {
   padding: 4px 9px 6px;
   color: var(--st-text-tertiary);
-  font-size: 11px;
+  font-size: var(--ui-font-size-2xs);
 }
 
 .settings-search-result {
@@ -594,13 +584,13 @@ body[data-settings-window-platform='macos']
 }
 
 .settings-search-result strong {
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
 }
 
 .settings-search-result small {
   color: var(--st-text-tertiary);
-  font-size: 11px;
+  font-size: var(--ui-font-size-2xs);
 }
 
 .settings-nav-empty {
@@ -615,12 +605,12 @@ body[data-settings-window-platform='macos']
 
 .settings-nav-empty strong {
   color: var(--st-text-secondary);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .settings-nav-empty span {
   color: var(--st-text-tertiary);
-  font-size: 11px;
+  font-size: var(--ui-font-size-2xs);
 }
 
 .settings-content-area {
@@ -734,7 +724,7 @@ body[data-settings-window-platform='macos']
   display: grid;
   place-items: center;
   color: var(--st-text-tertiary);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .settings-connection-feedback {
@@ -744,7 +734,7 @@ body[data-settings-window-platform='macos']
   padding: 7px 10px;
   border: 1px solid var(--st-border);
   border-radius: var(--st-radius-md);
-  font-size: 12px;
+  font-size: var(--ui-font-size-xs);
   line-height: 1.45;
 }
 
@@ -785,12 +775,12 @@ body[data-settings-window-platform='macos']
 
 .settings-discard-confirm strong {
   color: var(--st-text);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
 }
 
 .settings-discard-confirm small {
   color: var(--st-text-tertiary);
-  font-size: 11px;
+  font-size: var(--ui-font-size-2xs);
 }
 
 .settings-discard-confirm > div {
@@ -806,7 +796,7 @@ body[data-settings-window-platform='macos']
   border-radius: var(--st-radius-md);
   color: var(--st-text-secondary);
   background: var(--st-surface-muted);
-  font-size: 11px;
+  font-size: var(--ui-font-size-2xs);
 }
 
 .settings-discard-confirm button.danger {

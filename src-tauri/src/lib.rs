@@ -446,7 +446,9 @@ mod shell_contract_tests {
         // standalone composer/settings windows; without this permission the
         // call is rejected by the ACL and those windows keep a second,
         // native titlebar above the app titlebar row.
-        assert!(permissions.iter().any(|p| p == "core:window:allow-set-decorations"));
+        assert!(permissions
+            .iter()
+            .any(|p| p == "core:window:allow-set-decorations"));
         for required in [
             "core:default",
             "core:window:allow-start-dragging",
@@ -464,12 +466,18 @@ mod shell_contract_tests {
             // frontend through the webview zoom API.
             "core:webview:allow-set-webview-zoom",
         ] {
-            assert!(permissions.iter().any(|p| p == required), "missing capability {required}");
+            assert!(
+                permissions.iter().any(|p| p == required),
+                "missing capability {required}"
+            );
         }
         // One capability file covers the main window and both standalone surfaces.
         let windows = string_list(&capabilities, "windows");
         for label in ["main", "composer", "settings"] {
-            assert!(windows.iter().any(|w| w == label), "capability missing window {label}");
+            assert!(
+                windows.iter().any(|w| w == label),
+                "capability missing window {label}"
+            );
         }
     }
 
@@ -477,7 +485,9 @@ mod shell_contract_tests {
     fn main_window_keeps_desktop_minimum_and_overlay_titlebar_contract() {
         let conf: serde_json::Value =
             serde_json::from_str(TAURI_CONF).expect("tauri.conf.json parses");
-        let windows = conf["app"]["windows"].as_array().expect("app.windows array");
+        let windows = conf["app"]["windows"]
+            .as_array()
+            .expect("app.windows array");
         let main = windows
             .iter()
             .find(|window| window["label"] == "main")
@@ -572,11 +582,17 @@ mod shell_contract_tests {
             call_sites += 1;
             rest = after;
         }
-        assert!(call_sites >= 1, "enable_macos_default_menu(false) call missing");
-        assert!(source.contains(concat!(".menu(|app| desktop_shell::", "build_app_menu(app))")));
+        assert!(
+            call_sites >= 1,
+            "enable_macos_default_menu(false) call missing"
+        );
+        assert!(source.contains(concat!(".menu(desktop_shell::", "build_app_menu)")));
         assert!(source.contains(concat!("desktop_shell::handle_menu_event", "(app, &event)")));
         // Zoom persists across restarts: page loads re-apply the saved level.
-        assert!(source.contains(concat!("desktop_shell::apply_persisted_zoom_on_page_load", "(webview)")));
+        assert!(source.contains(concat!(
+            "desktop_shell::apply_persisted_zoom_on_page_load",
+            "(webview)"
+        )));
         // Windows/Linux keyboard fallback is injected only off macOS.
         assert!(source.contains(concat!(
             "append_invoke_initialization_script(desktop_shell::",
@@ -1206,7 +1222,7 @@ pub fn run() {
         });
     #[cfg(target_os = "macos")]
     let builder = builder
-        .menu(|app| desktop_shell::build_app_menu(app))
+        .menu(desktop_shell::build_app_menu)
         .on_menu_event(|app, event| desktop_shell::handle_menu_event(app, &event));
     // Windows has no native menu bar (the window is frameless and renders its
     // own titlebar), so Ctrl + = / − / 0 is caught by a tiny injected listener

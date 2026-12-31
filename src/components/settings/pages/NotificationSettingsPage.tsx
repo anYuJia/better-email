@@ -23,7 +23,6 @@ export default function NotificationSettingsPage({
   return (
     <SettingsSection
       title={SETTINGS_NOTIFICATION_SECTION_TITLE}
-      description="只保留真正需要打断你的提醒。"
       dataSection="notifications"
     >
       <SettingsSwitch

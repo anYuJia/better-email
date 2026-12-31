@@ -4,6 +4,7 @@ import { useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ChevronRight,
+  Mailbox,
   X,
 } from '../icons';
 import useCompositionGuard from '../../hooks/useCompositionGuard';
@@ -82,13 +83,15 @@ export default function MobileSettingsRoot({
           onClick={() => onOpenSection('accounts')}
  >
           <span className="mobile-settings-account-avatar" aria-hidden="true">
-            {(accountLabel || 'B').slice(0, 1).toUpperCase()}
+            {accountScope === 'all'
+              ? <Mailbox size={18} aria-hidden="true" />
+              : (accountLabel || 'B').slice(0, 1).toUpperCase()}
           </span>
           <div>
             <strong>{accountLabel}</strong>
             <span>{accountScope === 'all'
-              ? `${accounts.length} 个邮箱账号`
-              : activeAccount?.email || (accounts.length ? `${accounts.length} 个账号` : '添加或管理邮箱账号')}</span>
+              ? accounts.length > 0 ? `${accounts.length} 个账号` : '添加或管理邮箱账号'
+              : activeAccount?.email || (accounts.length > 0 ? `${accounts.length} 个账号` : '添加或管理邮箱账号')}</span>
           </div>
           <ChevronRight size={18} aria-hidden="true" />
         </Button>

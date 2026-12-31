@@ -275,6 +275,13 @@
   font-weight: 600;
 }
 
+/* Navigation rows stay still; a pressed row darkens one step beyond hover.
+ * The selected folder keeps its tint instead of flashing a second state. */
+.folder:active:not(.active) {
+  color: var(--ui-text);
+  background: var(--ui-control-pressed);
+}
+
 .folder-main:focus-visible {
   outline: var(--ui-focus-outline);
   outline-offset: -2px;
@@ -423,9 +430,15 @@
   outline-offset: -2px;
 }
 
+.sidebar-tools[open] > summary,
 .sidebar-tools > summary:hover {
   color: var(--ui-text);
   background: var(--quiet-row-hover);
+}
+
+.sidebar-tools > summary:active {
+  color: var(--ui-text);
+  background: var(--ui-control-pressed);
 }
 
 .sidebar-tools > .sidebar-tool-stack {
@@ -646,6 +659,12 @@
 .settings-button:focus-visible {
   color: var(--ui-text);
   background: var(--quiet-row-hover);
+  box-shadow: var(--ui-box-shadow-none);
+}
+
+.settings-button:active {
+  color: var(--ui-text);
+  background: var(--ui-control-pressed);
   box-shadow: var(--ui-box-shadow-none);
 }
 

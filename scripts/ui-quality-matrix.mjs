@@ -223,7 +223,17 @@ export async function runQualityMatrix(cdp, api) {
       await evalInPage(cdp, 'history.back()');
       await waitForExpression(cdp, "!document.querySelector('.context-menu') && !history.state?.betterEmailOverlay && document.querySelector('.mobile-screen-layer--mail.is-active')");
       await evalInPage(cdp, "document.querySelector('.message-card-main').click()");
-      await waitForExpression(cdp, "document.querySelector('.mobile-screen-layer--reader.is-active .reader h1')");
+      // The push transition starts before the bottom action buttons reach
+      // their final 44px geometry. Measure the settled screen, not a frame
+      // caught mid-transition.
+      await waitForExpression(cdp, `(() => {
+        const layer = document.querySelector('.mobile-screen-layer--reader.is-active');
+        if (!layer || !layer.querySelector('.reader h1')) return false;
+        return layer.getAnimations({ subtree: true }).every((animation) => (
+          animation.playState !== 'running'
+          || animation.effect?.getTiming().iterations === Infinity
+        ));
+      })()`);
       const mobileReaderBar = await evalInPage(cdp, `(() => {
         const actions = document.querySelector('.reader-actions');
         const barLabels = ['回复', '归档', '稍后处理', '更多操作'];

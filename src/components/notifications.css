@@ -104,7 +104,7 @@ body:has(.dialog-backdrop [role="dialog"][aria-modal="true"]) .message-toast-sta
 .undo-snackbar strong,
 .message-toast-undo strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   letter-spacing: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -260,7 +260,7 @@ body:has(.dialog-backdrop [role="dialog"][aria-modal="true"]) .message-toast-sta
 
 .app-update-prompt-title strong {
   color: var(--ui-text);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   font-weight: 600;
 }
 
@@ -403,7 +403,7 @@ body:has(.dialog-backdrop [role="dialog"][aria-modal="true"]) .message-toast-sta
   border: 0;
   border-radius: var(--ui-radius-panel);
   color: var(--ui-text);
-  font-size: 13px;
+  font-size: var(--ui-font-size-sm);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ui-border) 64%, transparent),
     var(--notification-toast-shadow);

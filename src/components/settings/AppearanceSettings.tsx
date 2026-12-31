@@ -76,7 +76,6 @@ export default function AppearanceSettings({
   return (
     <SettingsSection
       title={SETTINGS_APPEARANCE_SECTION_TITLE}
-      description="保持界面在不同环境下清晰舒适。"
       className="settings-appearance-section"
       dataSection="appearance"
     >

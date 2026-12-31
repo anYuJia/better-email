@@ -230,19 +230,33 @@ describe('settings accessibility contract — focus tokens resolve', () => {
 });
 
 describe('settings readability contract — visible copy is at least 12px', () => {
+  const designTokensCss = rulesOnly(readCss('src/design-tokens.css'));
   const readableSelectors = [
     '.contact-import-identity.edited strong::after',
     '.contact-alias-chips span',
   ];
+
+  function resolvedFontSizePx(body) {
+    const literal = body.match(/font-size:\s*([\d.]+)px/);
+    if (literal) return Number(literal[1]);
+    let token = body.match(/font-size:\s*var\(--([\w-]+)\)/)?.[1];
+    for (let depth = 0; token && depth < 4; depth += 1) {
+      const value = designTokensCss.match(new RegExp(`--${token}:\\s*([^;]+);`))?.[1]?.trim();
+      const px = value?.match(/^([\d.]+)px$/);
+      if (px) return Number(px[1]);
+      token = value?.match(/^var\(--([\w-]+)\)$/)?.[1];
+    }
+    return null;
+  }
 
   for (const selector of readableSelectors) {
     it(`${selector} is not microcopy`, () => {
       const rule = findRules(settingsPagesCss, selector)
         .find((candidate) => candidate.selector === selector);
       expect(rule).toBeDefined();
-      const match = rule.body.match(/font-size:\s*(\d+)px/);
-      expect(match).not.toBeNull();
-      expect(parseInt(match[1], 10)).toBeGreaterThanOrEqual(12);
+      const size = resolvedFontSizePx(rule.body);
+      expect(size).not.toBeNull();
+      expect(size).toBeGreaterThanOrEqual(12);
     });
   }
 });

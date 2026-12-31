@@ -7,6 +7,9 @@
 //! * small pure helpers that the shell contract tests can lock.
 //!
 //! Only compiled for desktop targets (`#[cfg(desktop)] mod desktop_shell`).
+//! On non-macOS desktops the native menu is intentionally not installed;
+//! its labels and matcher stay available to the shared shell contract tests.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -72,7 +75,7 @@ pub fn next_zoom_level(current: f64, action: ZoomAction) -> f64 {
 /// Keep a persisted value only when it is a finite zoom inside the supported
 /// range; anything else restores 100%.
 pub fn sanitize_zoom_level(level: f64) -> f64 {
-    if level.is_finite() && level >= UI_ZOOM_MIN && level <= UI_ZOOM_MAX {
+    if level.is_finite() && (UI_ZOOM_MIN..=UI_ZOOM_MAX).contains(&level) {
         level
     } else {
         UI_ZOOM_DEFAULT
@@ -112,7 +115,9 @@ pub fn load_zoom_preference() -> f64 {
 }
 
 fn save_zoom_preference(level: f64) {
-    let Some(path) = zoom_preference_path() else { return };
+    let Some(path) = zoom_preference_path() else {
+        return;
+    };
     if let Err(error) = save_zoom_preference_to(&path, level) {
         crate::logging::log_line(format!("[better-email][zoom] {error}"));
     }
@@ -132,12 +137,18 @@ impl UiZoomState {
     }
 
     pub fn current(&self) -> f64 {
-        let mut guard = self.level.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut guard = self
+            .level
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         *guard.get_or_insert_with(load_zoom_preference)
     }
 
     fn store(&self, level: f64) {
-        let mut guard = self.level.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut guard = self
+            .level
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         *guard = Some(level);
     }
 }
@@ -221,9 +232,21 @@ pub struct MenuShortcut {
 
 /// Order matters: it is the order shown in the 显示 submenu.
 pub const VIEW_MENU_SHORTCUTS: &[MenuShortcut] = &[
-    MenuShortcut { id: MENU_ID_ZOOM_IN, label: "放大", accelerator: Some("CmdOrCtrl+=") },
-    MenuShortcut { id: MENU_ID_ZOOM_OUT, label: "缩小", accelerator: Some("CmdOrCtrl+-") },
-    MenuShortcut { id: MENU_ID_ZOOM_RESET, label: "实际大小", accelerator: Some("CmdOrCtrl+0") },
+    MenuShortcut {
+        id: MENU_ID_ZOOM_IN,
+        label: "放大",
+        accelerator: Some("CmdOrCtrl+="),
+    },
+    MenuShortcut {
+        id: MENU_ID_ZOOM_OUT,
+        label: "缩小",
+        accelerator: Some("CmdOrCtrl+-"),
+    },
+    MenuShortcut {
+        id: MENU_ID_ZOOM_RESET,
+        label: "实际大小",
+        accelerator: Some("CmdOrCtrl+0"),
+    },
 ];
 
 // Localized menu text. Every entry is spelled once here so the contract tests
@@ -406,8 +429,14 @@ mod tests {
             visited.push(level);
         }
         // 100% → … → 125% → 150% is reachable with the menu's zoom-in action.
-        let at_125 = visited.iter().position(|value| *value == 1.25).expect("125% stop");
-        let at_150 = visited.iter().position(|value| *value == 1.5).expect("150% stop");
+        let at_125 = visited
+            .iter()
+            .position(|value| *value == 1.25)
+            .expect("125% stop");
+        let at_150 = visited
+            .iter()
+            .position(|value| *value == 1.5)
+            .expect("150% stop");
         assert!(at_125 < at_150);
         assert_eq!(visited.last().copied(), Some(UI_ZOOM_MAX));
     }
@@ -516,7 +545,10 @@ mod tests {
             WINDOW_MENU_TITLE,
         ];
         for english in ["Edit", "Window", "Help", "Copy", "Paste", "Quit"] {
-            assert!(!all.contains(&english), "English default label {english} still present");
+            assert!(
+                !all.contains(&english),
+                "English default label {english} still present"
+            );
         }
     }
 
@@ -525,8 +557,19 @@ mod tests {
     /// anything it cannot parse, e.g. the word "Plus" is not a valid key code.
     fn accelerator_parses(accelerator: &str) -> bool {
         const MODIFIERS: &[&str] = &[
-            "option", "alt", "control", "ctrl", "command", "cmd", "super", "meta", "shift",
-            "commandorcontrol", "commandorctrl", "cmdorctrl", "cmdorcontrol",
+            "option",
+            "alt",
+            "control",
+            "ctrl",
+            "command",
+            "cmd",
+            "super",
+            "meta",
+            "shift",
+            "commandorcontrol",
+            "commandorctrl",
+            "cmdorctrl",
+            "cmdorcontrol",
         ];
         const KEY_CODES: &[&str] = &["=", "-", "0", "1", "digit0", "minus", "equal"];
         let Some((modifiers, key)) = accelerator.rsplit_once('+') else {
